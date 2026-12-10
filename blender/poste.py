@@ -72,4 +72,4 @@ for cote in (-1, 1):
             c.sac(f"muret{k}", (x, y, rang * 0.13 - 0.01), 0.52, 0.32, 0.15, random.uniform(-6, 6), col, k)
             k += 1
 
-c.exporter(c.sortie(), ombre_sol=0.25)
+c.exporter(c.sortie(), ombre_sol=0.25, vue=c.vue_demandee())

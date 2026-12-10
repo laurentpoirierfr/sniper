@@ -49,7 +49,8 @@ type etat struct {
 	alea          *rand.Rand
 	carnet        *carnet.Carnet // le carnet qui se garde d'une partie à l'autre
 	carnetOuvert  bool
-	modeles       lesModeles
+	modeles       *lesModeles
+	coupT         float64 // instant du dernier coup, pour le recul
 	page          int
 	saisie        string  // note en cours d'écriture
 	distTir       float64 // distance de la cible visée au dernier tir
@@ -104,7 +105,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	mir := chargerMirage()
 	defer mir.fermer()
 	decors := map[string]decor{}
-	mods := lesModeles{poste: chargerModele("poste.glb", brouillard.shader)}
+	mods := nouveauxModeles(brouillard.shader)
 	defer mods.fermer()
 	balles := map[string]*rl.Model{}
 
@@ -132,7 +133,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
-			carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
+			coupT: -10, carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
@@ -274,6 +275,11 @@ func (e *etat) scene(cam rl.Camera3D) {
 	e.decor.vallee.dessiner()
 	dessinerDecor(p)
 	dessinerTable(p, e.modeles.poste)
+	if !e.lunette || !(!e.suivie && e.finSuivi == 0) {
+		// À l'œil nu, le fusil est à l'épaule ; dans la lunette, on ne voit
+		// que ce qu'elle montre.
+		dessinerFusil(e.modeles.fusil(p.Lunette.ID), p.Pointage(), math.Max(0, 1-(p.Temps-e.coupT)/0.25))
+	}
 	e.air.percer(p.Conditions.Pluie, 0.5)
 	dessinerCibles(p, &e.effets)
 	e.air.percer(p.Conditions.Pluie, 1)
@@ -298,6 +304,7 @@ func (e *etat) tirer() {
 		return
 	}
 	e.distTir = dist
+	e.coupT = p.Temps
 	e.sons.jouer(e.sons.tir, 0.8)
 	if e.cameraBalle {
 		vol := dist / (0.75 * p.Munition.VitesseMS) // durée de vol approchée

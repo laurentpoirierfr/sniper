@@ -19,6 +19,7 @@ doc:
 MODELES := poste
 modeles:
 	@for m in $(MODELES); do blender -b --factory-startup -P blender/$$m.py -- $(CURDIR)/internal/rendu/modeles/$$m.glb 2>&1 | grep -E 'faces|Error' ; done
+	@blender -b --factory-startup -P blender/fusils.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 
 ## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
 jouer:

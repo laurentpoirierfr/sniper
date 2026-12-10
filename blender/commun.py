@@ -53,13 +53,24 @@ def scene_vide(graine=1):
     random.seed(graine)
 
 
+# Au-delà de cet angle entre deux faces, l'arête reste vive ; en deçà,
+# l'éclairage passe de l'une à l'autre sans facette.
+ANGLE_VIF = math.radians(35)
+
+
 def objet(nom, bm):
-    """Crée un objet à partir d'un bmesh."""
+    """Crée un objet à partir d'un bmesh, lissé sauf sur les arêtes vives."""
+    for f in bm.faces:
+        f.smooth = True
+    for e in bm.edges:
+        if not e.is_manifold or e.calc_face_angle(0.0) > ANGLE_VIF:
+            e.smooth = False
     me = bpy.data.meshes.new(nom)
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new(nom, me)
     bpy.context.scene.collection.objects.link(ob)
+    ob["ordre"] = len(bpy.context.scene.collection.objects)
     return ob
 
 
@@ -78,15 +89,68 @@ def pave(nom, centre, taille, couleur, biseau=0.0):
     return ob
 
 
-def cylindre(nom, a, b, rayon, couleur, cotes=12):
-    """Un cylindre de a à b."""
+def cylindre(nom, a, b, rayon, couleur, cotes=12, rayon_b=None):
+    """Un cylindre de a à b ; avec rayon_b, un tronc de cône (rayon en a,
+    rayon_b en b)."""
     a, b = Vector(a), Vector(b)
     axe = b - a
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=cotes, radius1=rayon, radius2=rayon, depth=axe.length)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=cotes, radius1=rayon,
+                          radius2=rayon if rayon_b is None else rayon_b, depth=axe.length)
     rot = Vector((0, 0, 1)).rotation_difference(axe.normalized()).to_matrix().to_4x4()
     bmesh.ops.transform(bm, matrix=rot, verts=bm.verts)
     bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b) / 2)
+    ob = objet(nom, bm)
+    ob["couleur"] = couleur
+    return ob
+
+
+def boule(nom, centre, rayon, couleur):
+    """Une sphère, en méridiens et parallèles. Elle est construite à la main :
+    la sphère de Blender sort ses faces dans un ordre qui varie d'une fois
+    à l'autre, et le fichier avec."""
+    bm = bmesh.new()
+    centre = Vector(centre)
+    u, v = 12, 8
+    pole_s = bm.verts.new(centre + Vector((0, 0, -rayon)))
+    pole_n = bm.verts.new(centre + Vector((0, 0, rayon)))
+    rangs = []
+    for j in range(1, v):
+        t = math.pi * j / v - math.pi / 2
+        rangs.append([bm.verts.new(centre + rayon * Vector((math.cos(t) * math.cos(2 * math.pi * i / u),
+                                                              math.cos(t) * math.sin(2 * math.pi * i / u),
+                                                              math.sin(t)))) for i in range(u)])
+    for i in range(u):
+        k = (i + 1) % u
+        bm.faces.new((pole_s, rangs[0][k], rangs[0][i]))
+        for a, b in zip(rangs, rangs[1:]):
+            bm.faces.new((a[i], a[k], b[k], b[i]))
+        bm.faces.new((pole_n, rangs[-1][i], rangs[-1][k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = objet(nom, bm)
+    ob["couleur"] = couleur
+    return ob
+
+
+def profile(nom, sections, couleur, chanfrein=0.35):
+    """Un profilé le long de x (fût, crosse, garde-main) : chaque section
+    (x, z_bas, z_haut, demi_largeur, [y]) est un rectangle aux coins
+    chanfreinés, et les sections sont reliées entre elles."""
+    bm = bmesh.new()
+    anneaux = []
+    for s in sections:
+        x, zb, zh, l = s[:4]
+        y = s[4] if len(s) > 4 else 0.0
+        c = chanfrein * min(l, (zh - zb) / 2)
+        pts = [(l, zb + c), (l, zh - c), (l - c, zh), (-l + c, zh), (-l, zh - c), (-l, zb + c), (-l + c, zb), (l - c, zb)]
+        anneaux.append([bm.verts.new((x, y + py, pz)) for py, pz in pts])
+    for a, b in zip(anneaux, anneaux[1:]):
+        for i in range(8):
+            j = (i + 1) % 8
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(anneaux[0])
+    bm.faces.new(list(reversed(anneaux[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = objet(nom, bm)
     ob["couleur"] = couleur
     return ob
@@ -120,7 +184,6 @@ def sac(nom, centre, longueur, largeur, hauteur, lacet, couleur, graine):
     ob = objet(nom, bm)
     ob["couleur"] = couleur
     ob["trame"] = 0.07  # le grain de la toile de jute
-    ob["lisse"] = True  # éclairage adouci, sans facettes
     ob["graine"] = graine
     return ob
 
@@ -139,15 +202,16 @@ def cuire(ob, ombre_sol=0.0):
     trame = ob.get("trame", 0.0)
     veine = ob.get("veine", 0.0)
     graine = ob.get("graine", 0)
-    lisse = ob.get("lisse", False)
+    brillant = ob.get("brillant", 0.0)
     attr = me.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
+    normales = me.corner_normals  # lissées, sauf sur les arêtes vives
     for poly in me.polygons:
-        lum = 0.45 + 0.65 * max(0.0, poly.normal.dot(SOLEIL))
         for li in poly.loop_indices:
-            sommet = me.vertices[me.loops[li].vertex_index]
-            co = sommet.co
-            if lisse:
-                lum = 0.45 + 0.65 * max(0.0, sommet.normal.dot(SOLEIL))
+            co = me.vertices[me.loops[li].vertex_index].co
+            n = normales[li].vector
+            lum = 0.45 + 0.65 * max(0.0, n.dot(SOLEIL))
+            if brillant:  # reflet du ciel sur l'acier et le verre
+                lum += brillant * max(0.0, n.z) ** 4
             c = base.copy()
             if trame:
                 c *= 1 + trame * noise.noise(co * 60 + Vector((graine, 0, 0)))
@@ -161,50 +225,55 @@ def cuire(ob, ombre_sol=0.0):
     me.color_attributes.active_color = attr
 
 
-def exporter(chemin, ombre_sol=0.0):
+def vue_demandee():
+    """Le point de vue d'un aperçu demandé après « -- sortie.glb » :
+    (image, position de la caméra, point regardé), ou None."""
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if len(args) < 4:
+        return None
+    return args[1], Vector(map(float, args[2].split(","))), Vector(map(float, args[3].split(",")))
+
+
+def exporter(chemin, ombre_sol=0.0, vue=None):
     """Cuit l'éclairage de tous les objets, les réunit et exporte en glTF
-    binaire, sans matériau : les couleurs sont dans les sommets."""
-    obs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    binaire, sans matériau : les couleurs sont dans les sommets. vue :
+    (image, caméra, point regardé) pour rendre aussi un aperçu."""
+    # Les objets sont écrits dans leur ordre de création : l'ordre où
+    # Blender les réunirait varie d'une fois à l'autre, et le fichier avec.
+    obs = sorted((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: o["ordre"])
     for o in obs:
         cuire(o, ombre_sol)
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in obs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
-    if len(obs) > 1:
-        bpy.ops.object.join()
-    ob = bpy.context.view_layer.objects.active
-    ob.name = "modele"
-    ob.data.calc_loop_triangles()
-    sommets = 3 * len(ob.data.loop_triangles)
+        o.data.calc_loop_triangles()
+    sommets = sum(3 * len(o.data.loop_triangles) for o in obs)
     if sommets > 65535:
         sys.exit(f"{chemin} : {sommets} sommets, plus que raylib n'en indexe")
-    ecrire_glb(chemin, ob.data)
-    args = sys.argv[sys.argv.index("--") + 1:]
-    if len(args) >= 4:
-        apercu(args[1], Vector(map(float, args[2].split(","))), Vector(map(float, args[3].split(","))))
-    print(f"{chemin} : {len(ob.data.polygons)} faces, {sommets} sommets")
+    ecrire_glb(chemin, [o.data for o in obs])
+    if vue:
+        apercu(*vue)
+    print(f"{chemin} : {sum(len(o.data.polygons) for o in obs)} faces, {sommets} sommets")
 
 
-def ecrire_glb(chemin, me):
-    """Écrit le maillage en glTF binaire : positions, couleurs des sommets et
-    triangles, rien d'autre. L'exportateur glTF de Blender demande numpy,
+def ecrire_glb(chemin, maillages):
+    """Écrit les maillages, réunis, en glTF binaire : positions, couleurs des
+    sommets et triangles, rien d'autre. Les objets sont tous construits en
+    place (sans transformation d'objet). L'exportateur glTF de Blender demande numpy,
     absent de certaines distributions ; le format est assez simple pour
     l'écrire directement. Repère glTF : Blender (x, y, z) -> (x, z, -y)."""
-    couleurs = me.color_attributes.active_color.data
     pos, col, idx = bytearray(), bytearray(), bytearray()
     mini, maxi = [1e9] * 3, [-1e9] * 3
     n = 0
-    for tri in me.loop_triangles:
-        for li in tri.loops:
-            v = me.vertices[me.loops[li].vertex_index].co
-            p = (v.x, v.z, -v.y)
-            mini = [min(a, b) for a, b in zip(mini, p)]
-            maxi = [max(a, b) for a, b in zip(maxi, p)]
-            pos += struct.pack("<3f", *p)
-            col += bytes(round(255 * x) for x in couleurs[li].color)
-            idx += struct.pack("<H", n)
-            n += 1
+    for me in maillages:
+        couleurs = me.color_attributes.active_color.data
+        for tri in me.loop_triangles:
+            for li in tri.loops:
+                v = me.vertices[me.loops[li].vertex_index].co
+                p = (v.x, v.z, -v.y)
+                mini = [min(a, b) for a, b in zip(mini, p)]
+                maxi = [max(a, b) for a, b in zip(maxi, p)]
+                pos += struct.pack("<3f", *p)
+                col += bytes(round(255 * x) for x in couleurs[li].color)
+                idx += struct.pack("<H", n)
+                n += 1
     if len(idx) % 4:
         idx += bytes(2)
     binaire = bytes(pos + col + idx)
@@ -213,7 +282,7 @@ def ecrire_glb(chemin, me):
         "asset": {"version": "2.0", "generator": "Le Carnet de Volkov, blender/commun.py"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0, "name": me.name}],
+        "nodes": [{"mesh": 0, "name": "modele"}],
         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "COLOR_0": 1}, "indices": 2, "mode": 4}]}],
         "buffers": [{"byteLength": len(binaire)}],
         "bufferViews": [{"buffer": 0, "byteOffset": o, "byteLength": l, "target": t} for o, l, t in vues],
