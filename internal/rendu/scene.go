@@ -139,25 +139,29 @@ func dessinerTable(p *jeu.Partie) {
 	}
 }
 
-// dessinerBalle : la balle et sa trace dans l'air, qui s'efface après l'impact.
-func dessinerBalle(p *jeu.Partie, grosse bool, depuisImpact float64) {
+// dessinerBalle : la balle et sa trace dans l'air, qui s'efface après
+// l'impact. Quand la caméra la suit, la trace n'est pas dessinée : elle
+// passerait juste devant l'objectif.
+func dessinerBalle(p *jeu.Partie, modele *rl.Model, suivie bool, depuisImpact float64) {
 	opacite := float32(1)
 	if p.Balle == nil {
 		opacite = float32(math.Max(0, 1-depuisImpact/0.6))
+	}
+	if suivie {
+		opacite = 0
 	}
 	for i := 1; i < len(p.Trace) && opacite > 0; i++ {
 		a := float32(i) / float32(len(p.Trace))
 		rl.DrawLine3D(v3(p.Trace[i-1]), v3(p.Trace[i]), rl.Fade(rl.NewColor(230, 230, 220, 255), (0.15+0.5*a)*opacite))
 	}
-	if p.Balle == nil {
+	if p.Balle == nil || modele == nil {
 		return
 	}
-	r := float32(0.004)
-	if grosse {
-		r = 0.012 // exagérée pour la caméra qui suit la balle
-	}
+	// La balle en vraie grandeur, pointe dans le sens du vol, qui est à
+	// peu près celui de son axe (la balle stable suit sa trajectoire).
 	v := p.Balle.Vel.Mul(1 / p.Balle.Vel.Norme())
-	rl.DrawCylinderEx(v3(p.Balle.Pos.Sub(v.Mul(0.03))), v3(p.Balle.Pos), r, r*0.6, 10, rl.NewColor(150, 152, 158, 255))
+	axe, angle := orienter(v)
+	rl.DrawModelEx(*modele, v3(p.Balle.Pos), axe, angle, rl.NewVector3(1, 1, 1), rl.White)
 }
 
 // dessinerPoussieres : nuages qui grossissent et s'effacent en deux secondes.

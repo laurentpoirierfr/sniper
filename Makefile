@@ -27,7 +27,7 @@ grigori:
 captures: build
 	cd assets && ../bin/volkov -capture exercice-choix.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -vue-lunette -cible 6 -hausse 48 -grossissement 12 -calme -capture exercice-lunette-600m.png
-	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -cible 6 -hausse 48 -calme -camera-balle -capture exercice-camera-balle.png
+	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -cible 6 -hausse 48 -calme -camera-balle -capture-vol -capture exercice-camera-balle.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -pluie 3 -vent 6 -heure 3 -vue-lunette -grossissement 10 -cible 8 -hausse 70 -capture exercice-averse-lunette.png
 	cd assets && ../bin/volkov -mode grigori -capture stand-vue.png
 	cd assets && ../bin/volkov -mode grigori -vue-lunette -capture stand-lunette.png

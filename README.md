@@ -45,9 +45,9 @@ Le stand compte dix plaques en acier, de 100 à 1 000 m, de plus en plus grandes
 
 ![La plaque de 600 m dans la lunette tactique](assets/exercice-lunette-600m.png)
 
-Avec la caméra qui suit la balle, le ralenti s'adapte à la distance : le vol dure environ trois secondes, que la plaque soit à 100 ou à 1 000 m.
+Avec la caméra qui suit la balle, on voit la balle du calibre choisi en vraie grandeur, de trois quarts arrière : le profil de l'écran de choix (ogive tangente, culot en dépouille pour les balles de fusil, plomb nu pour la .22 LR) tourné autour de son axe, avec les empreintes des rayures du canon. Le ralenti s'adapte à la distance : le vol dure environ trois secondes, que la plaque soit à 100 ou à 1 000 m. À l'impact, la caméra recule pour montrer la plaque.
 
-![La caméra qui suit la balle jusqu'à la plaque de 600 m](assets/exercice-camera-balle.png)
+![La balle de .308 en vol vers la plaque de 600 m](assets/exercice-camera-balle.png)
 
 ### Le stand du vieil homme
 

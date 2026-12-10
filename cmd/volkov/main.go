@@ -22,6 +22,7 @@ func main() {
 	lunette := flag.String("lunette", "", "identifiant de la lunette")
 	calme := flag.Bool("calme", false, "air calme, sans vent")
 	capture := flag.String("capture", "", "enregistre une image PNG et quitte : l'écran de choix, ou un tir si la partie commence directement")
+	captureVol := flag.Bool("capture-vol", false, "avec -capture, prend l'image pendant le vol de la balle")
 	vueLunette := flag.Bool("vue-lunette", false, "commencer dans la lunette")
 	cameraBalle := flag.Bool("camera-balle", false, "la caméra suit la balle")
 	cible := flag.Int("cible", 0, "numéro de la plaque visée au départ (1 = la plus proche)")
@@ -56,7 +57,7 @@ func main() {
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
-	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement}
+	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol}
 
 	fabrique := jeu.NouvelExercice
 	if *mode == "grigori" {

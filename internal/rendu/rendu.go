@@ -40,6 +40,8 @@ type etat struct {
 	sons          *sons
 	air           air
 	averse        *averse
+	balle         *rl.Model // la balle du calibre, en vraie grandeur
+	distTir       float64   // distance de la cible visée au dernier tir
 	police        texte
 }
 
@@ -52,6 +54,9 @@ type Options struct {
 	Capture     string
 	Lunette     bool // commencer dans la lunette
 	CameraBalle bool
+	// CaptureVol : avec Capture, l'image est prise pendant le vol de la
+	// balle, aux deux tiers de la distance, au lieu d'après l'impact.
+	CaptureVol bool
 	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
 	Grossissement float64
 }
@@ -79,6 +84,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	brouillard := chargerAir()
 	defer rl.UnloadShader(brouillard.shader)
 	decors := map[string]decor{}
+	balles := map[string]*rl.Model{}
 
 	var menu *ecranMenu
 	if m != nil {
@@ -99,6 +105,15 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie)}
 		brouillard.regler(p.Conditions.Pluie)
+		b, ok := balles[p.Calibre.ID]
+		if !ok {
+			if m, ok := modeleBalle(p.Calibre); ok {
+				m.Materials.Shader = brouillard.shader
+				b = &m
+			}
+			balles[p.Calibre.ID] = b
+		}
+		e.balle = b
 		rl.SetWindowTitle("Le Carnet de Volkov — " + p.Lieu)
 		rl.DisableCursor()
 	}
@@ -139,6 +154,9 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			dt = 1.0 / 60 // temps régulier, indépendant de la machine
 			if images == 30 {
 				e.tirer()
+			}
+			if b := e.p.Balle; o.CaptureVol && capture < 0 && b != nil && b.Pos.Sub(e.p.Oeil).Norme() > e.distTir*2/3 {
+				capture = images
 			}
 			if capture < 0 && len(e.p.Carnet) > 0 {
 				capture = images + 20
@@ -193,7 +211,7 @@ func (e *etat) image(dt float64) {
 	dessinerCibles(p, &e.effets)
 	dessinerDrapeaux(p)
 	dessinerPoussieres(p, &e.effets)
-	dessinerBalle(p, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
+	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
 	rl.EndShaderMode()
 	rl.EndMode3D()
 	vueTireur := !e.suivie && e.finSuivi == 0
@@ -213,6 +231,7 @@ func (e *etat) tirer() {
 	if !p.Tirer() {
 		return
 	}
+	e.distTir = dist
 	e.sons.jouer(e.sons.tir, 0.8)
 	if e.cameraBalle {
 		vol := dist / (0.75 * p.Munition.VitesseMS) // durée de vol approchée
@@ -283,6 +302,12 @@ func (e *etat) impact(imp jeu.Impact) {
 	}
 	if e.suivie {
 		e.suivie, e.finSuivi = false, p.Temps+attenteImpact
+		// On recule pour voir l'impact en entier, dans l'axe du vol.
+		c := e.camSuivi
+		dir := vec{X: float64(c.Target.X - c.Position.X), Y: float64(c.Target.Y - c.Position.Y), Z: float64(c.Target.Z - c.Position.Z)}
+		dir = dir.Mul(1 / dir.Norme())
+		pos := imp.Pos.Sub(dir.Mul(1.6)).Add(haut.Mul(0.15))
+		e.camSuivi = rl.Camera3D{Position: v3(pos), Target: v3(imp.Pos), Up: v3(haut), Fovy: 40, Projection: rl.CameraPerspective}
 	}
 }
 
@@ -300,8 +325,10 @@ func (e *etat) camera() rl.Camera3D {
 	if e.suivie && p.Balle != nil {
 		v := p.Balle.Vel.Mul(1 / p.Balle.Vel.Norme())
 		droite := v.Vectoriel(haut)
-		pos := p.Balle.Pos.Sub(v.Mul(0.5)).Add(haut.Mul(0.06)).Add(droite.Mul(0.05))
-		e.camSuivi = rl.Camera3D{Position: v3(pos), Target: v3(p.Balle.Pos.Add(v.Mul(3))), Up: v3(haut), Fovy: 35, Projection: rl.CameraPerspective}
+		// Juste derrière la balle, un peu au-dessus et à droite : on la voit
+		// de trois quarts arrière, en vraie grandeur, avec la cible devant elle.
+		pos := p.Balle.Pos.Sub(v.Mul(0.05)).Add(haut.Mul(0.016)).Add(droite.Mul(0.065))
+		e.camSuivi = rl.Camera3D{Position: v3(pos), Target: v3(p.Balle.Pos.Add(v.Mul(0.045))), Up: v3(haut), Fovy: 40, Projection: rl.CameraPerspective}
 		return e.camSuivi
 	}
 	if e.finSuivi > 0 {
@@ -347,6 +374,14 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		cond += fmt.Sprintf(" · %s, visibilité %s m", pl, milliers(pl.VisibiliteM()))
 	}
 	t.panneau(20, 16, []string{p.Lieu, cond}, 18)
+	if !vueTireur {
+		// Pendant le suivi, seulement la balle et le paysage.
+		if e.dernier != "" && p.Temps-e.dernierT < 6 {
+			l := t.largeur(e.dernier, 24)
+			t.panneau(w/2-l/2, h*0.16, []string{e.dernier}, 24)
+		}
+		return
+	}
 	infos := reglages(p)
 	if e.aideVent {
 		infos = append(infos, lignesVent(p))

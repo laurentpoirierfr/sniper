@@ -127,10 +127,14 @@ func ProfilCartouche(c *munitions.Calibre) (etui, balle []Point, err error) {
 	}
 	xo := c.LongueurMM - og
 	balle = []Point{{c.EtuiMM - 2, rb}, {xo, rb}}
-	for i := 1; i <= 12; i++ {
-		t := float64(i) / 12
-		// Ogive tangente approchée : le rayon décroît en arc.
-		balle = append(balle, Point{xo + og*t, meplat + (rb-meplat)*math.Sqrt(1-t*t)})
+	// Ogive tangente : un arc de cercle de rayon rho, centré sous le début
+	// de l'ogive (donc tangent à la partie cylindrique), qui finit en pointe
+	// (ou sur un méplat) au bout de og.
+	h := rb - meplat
+	rho := (h*h + og*og) / (2 * h)
+	for i := 1; i <= 16; i++ {
+		d := og * float64(i) / 16 // distance au début de l'ogive
+		balle = append(balle, Point{xo + d, rb - rho + math.Sqrt(rho*rho-d*d)})
 	}
 	return p, balle, nil
 }
