@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "note": "Valeurs indicatives pour le jeu (ordres de grandeur de munitions du commerce). Masse en grammes, vitesse à la bouche en m/s, coefficient balistique G1 en lb/in².",
+  "calibres": [
+    {
+      "id": "22lr",
+      "portee_m": 150,
+      "nom": ".22 Long Rifle",
+      "origine": "occidental",
+      "diametre_mm": 5.7,
+      "zero_m": 50,
+      "description": "La plus petite et la plus ancienne cartouche de la liste (1887). Balle en plomb très légère, à peine plus rapide que le son. Silencieuse, sans recul, bon marché : c'est la cartouche d'apprentissage par excellence.",
+      "histoire": "Elle descend de la .22 Short de 1857, première cartouche métallique d'Amérique, créée pour le petit revolver Smith & Wesson n° 1. La Stevens Arms la rallonge en 1887 et donne naissance à la .22 Long Rifle, qui est encore aujourd'hui la cartouche la plus fabriquée au monde, à plusieurs milliards d'exemplaires par an. En URSS, la carabine TOZ-8 de l'usine de Toula (1932) a formé des générations de tireurs dans les clubs de tir de la DOSAAF, l'association de préparation militaire : beaucoup de tireurs d'élite soviétiques ont tiré leurs premières balles avec elle.",
+      "en_jeu": "Arme d'entraînement de Grigori au chapitre 1. Chute énorme au-delà de 100 m et dérive spectaculaire au moindre vent : idéale pour apprendre à lire le vent de près.",
+      "armes": ["TOZ-8M", "CZ 457", "Ruger 10/22"],
+      "munitions": [
+        { "id": "std", "nom": "Standard 40 gr", "masse_g": 2.59, "vitesse_ms": 330, "bc_g1": 0.125, "note": "Juste au-dessus du son à la bouche, la repasse très vite." },
+        { "id": "sub", "nom": "Subsonique 40 gr", "masse_g": 2.59, "vitesse_ms": 315, "bc_g1": 0.125, "note": "Presque inaudible, stable car jamais transsonique." },
+        { "id": "hv", "nom": "Haute vitesse 36 gr", "masse_g": 2.33, "vitesse_ms": 390, "bc_g1": 0.110, "note": "Plus tendue de près, mais traverse le mur du son en vol." }
+      ]
+    },
+    {
+      "id": "9x39",
+      "portee_m": 300,
+      "nom": "9×39 mm",
+      "origine": "russe",
+      "diametre_mm": 9.25,
+      "zero_m": 100,
+      "description": "Cartouche soviétique subsonique conçue pour les armes silencieuses des forces spéciales. Balle lourde et lente qui garde son énergie à courte distance tout en restant discrète.",
+      "histoire": "Elle naît à la fin des années 1980 à l'institut TsNIITochMash de Klimovsk, près de Moscou. Les ingénieurs partent de l'étui de la 7,62×39 et l'élargissent pour recevoir une balle de 9 mm, lourde et lente, qui perce encore un gilet pare-balles à 400 m. Deux versions sont créées : la SP-5 pour la précision et la SP-6 à noyau perforant. Le fusil VSS Vintorez et le fusil d'assaut AS Val sont adoptés en 1987 par les unités spéciales du KGB et du ministère de l'Intérieur, puis employés en Tchétchénie.",
+      "en_jeu": "Missions d'infiltration de nuit. Aucun claquement supersonique : les ennemis ne savent pas d'où vient le tir. Trajectoire en cloche, réglages de hausse importants dès 200 m.",
+      "armes": ["VSS Vintorez", "AS Val"],
+      "munitions": [
+        { "id": "sp5", "nom": "SP-5 16 g", "masse_g": 16.2, "vitesse_ms": 290, "bc_g1": 0.300, "note": "Munition de précision." }
+      ]
+    },
+    {
+      "id": "545x39",
+      "portee_m": 400,
+      "nom": "5,45×39 mm",
+      "origine": "russe",
+      "diametre_mm": 5.6,
+      "zero_m": 100,
+      "description": "Cartouche d'infanterie soviétique des années 1970, très répandue en Afghanistan depuis la guerre de 1979-1989. Balle légère et rapide, trajectoire tendue jusqu'à 300 m.",
+      "histoire": "Adoptée en 1974 avec l'AK-74, elle répond à la 5,56 mm américaine apparue au Vietnam : une balle plus petite et plus rapide, qui permet de porter plus de munitions et de mieux tenir l'arme en rafale. La balle 7N6 a une cavité vide sous sa pointe, qui la fait basculer dans la cible. Les moudjahidines afghans, qui découvrent ses blessures pendant la guerre de 1979-1989, la surnomment la « balle empoisonnée ».",
+      "en_jeu": "Arme de dépannage récupérée sur le terrain. Précise de près, vite emportée par le vent au-delà de 400 m.",
+      "armes": ["AK-74", "AKS-74U"],
+      "munitions": [
+        { "id": "7n6", "nom": "7N6 3,4 g", "masse_g": 3.4, "vitesse_ms": 880, "bc_g1": 0.300, "note": "Munition standard." }
+      ]
+    },
+    {
+      "id": "762x39",
+      "portee_m": 400,
+      "nom": "7,62×39 mm",
+      "origine": "russe",
+      "diametre_mm": 7.92,
+      "zero_m": 100,
+      "description": "La cartouche de la Kalachnikov AK-47, la plus répandue au monde. Robuste, mais lente et peu aérodynamique : sa trajectoire s'effondre au-delà de 300 m.",
+      "histoire": "Conçue en URSS en 1943, sous l'influence de la cartouche allemande 7,92×33 Kurz du fusil d'assaut StG 44, elle est d'abord utilisée par la carabine SKS en 1945. Mikhaïl Kalachnikov l'adopte pour l'AK-47 en 1949. Avec plus de cent millions d'armes de la famille Kalachnikov fabriquées, c'est la cartouche militaire la plus répandue de l'histoire. Les arsenaux soviétiques, chinois et est-européens en ont inondé l'Afghanistan, où elle se trouve encore dans chaque village.",
+      "en_jeu": "Omniprésente chez les ennemis. Arme d'appoint pour le joueur, inadaptée au tir lointain : elle sert à montrer pourquoi on choisit un vrai calibre de précision.",
+      "armes": ["AKM", "SKS"],
+      "munitions": [
+        { "id": "57n231", "nom": "57-N-231 8 g", "masse_g": 7.9, "vitesse_ms": 715, "bc_g1": 0.290, "note": "Munition standard." }
+      ]
+    },
+    {
+      "id": "762x54r",
+      "portee_m": 1000,
+      "nom": "7,62×54R",
+      "origine": "russe",
+      "diametre_mm": 7.92,
+      "zero_m": 100,
+      "description": "Cartouche à bourrelet de 1891, toujours en service. C'est le calibre du Mosin-Nagant et du Dragounov. Le R signifie « rimmed » : le culot a un bourrelet qui dépasse.",
+      "histoire": "Adoptée en 1891 avec le fusil Mosin-Nagant, elle reçoit en 1908 une balle pointue qui la rend bien plus tendue. Elle traverse ensuite toutes les guerres russes et soviétiques. Pendant la Seconde Guerre mondiale, c'est la cartouche des tireurs d'élite soviétiques comme Vassili Zaïtsev à Stalingrad ou Lioudmila Pavlitchenko à Odessa et Sébastopol. En 1963, l'Armée rouge adopte le fusil semi-automatique SVD d'Evgueni Dragounov, puis, à la fin des années 1960, la munition de précision 7N1 qui lui est destinée. Plus de cent trente ans après sa création, elle reste en service, ce qui en fait l'une des plus anciennes cartouches militaires encore utilisées.",
+      "en_jeu": "Calibre principal de l'histoire. Le Dragounov de Grigori, avec sa lunette PSO-1, l'utilise. Le cadran de hausse de la PSO-1 est gradué pour cette cartouche (1 à 10, en centaines de mètres).",
+      "armes": ["SVD Dragounov", "Mosin-Nagant 91/30", "SV-98"],
+      "munitions": [
+        { "id": "7n1", "nom": "7N1 sniper 9,8 g", "masse_g": 9.8, "vitesse_ms": 830, "bc_g1": 0.420, "note": "Munition de précision d'origine du Dragounov." },
+        { "id": "lps", "nom": "LPS ordinaire 9,6 g", "masse_g": 9.6, "vitesse_ms": 828, "bc_g1": 0.400, "note": "Munition de mitrailleuse, groupements plus larges." },
+        { "id": "7n14", "nom": "7N14 9,8 g", "masse_g": 9.8, "vitesse_ms": 820, "bc_g1": 0.420, "note": "Version moderne de la 7N1." }
+      ]
+    },
+    {
+      "id": "127x108",
+      "portee_m": 1800,
+      "nom": "12,7×108 mm",
+      "origine": "russe",
+      "diametre_mm": 12.98,
+      "zero_m": 300,
+      "description": "L'équivalent soviétique de la .50 BMG, conçu pour les mitrailleuses lourdes. Repris par les fusils antimatériel russes. Énorme masse, énorme énergie.",
+      "histoire": "Mise au point au début des années 1930 pour les mitrailleuses lourdes soviétiques, elle équipe à partir de 1938 la DChK, que les soldats surnomment « Douchka » (la « chérie »). En Afghanistan, les moudjahidines utilisent la Douchka comme arme antiaérienne contre les hélicoptères soviétiques, et beaucoup de crêtes de la région gardent encore des emplacements de tir. Dans les années 1990, la Russie la reprend pour ses premiers fusils antimatériel, l'OSV-96 puis le KSVK.",
+      "en_jeu": "Fusil antimatériel du dernier acte : neutraliser des véhicules, des générateurs, ou un tireur abrité derrière un muret. Recul violent et nuage de poussière qui trahit la position.",
+      "armes": ["OSV-96", "KSVK"],
+      "munitions": [
+        { "id": "b32", "nom": "B-32 48 g", "masse_g": 48.3, "vitesse_ms": 820, "bc_g1": 0.700, "note": "Munition standard." }
+      ]
+    },
+    {
+      "id": "223rem",
+      "portee_m": 600,
+      "nom": ".223 Remington / 5,56×45 OTAN",
+      "origine": "occidental",
+      "diametre_mm": 5.7,
+      "zero_m": 100,
+      "description": "Cartouche d'infanterie de l'OTAN. Avec des balles lourdes de type match, elle devient étonnamment précise jusqu'à 600 m.",
+      "histoire": "La .223 Remington est créée à la fin des années 1950 à partir de la .222 Remington, une cartouche de tir aux nuisibles, pour le fusil AR-15 d'Eugene Stoner. L'armée américaine l'adopte en 1964 avec le M16 pendant la guerre du Vietnam. L'OTAN en fait sa cartouche standard en 1980 sous le nom de 5,56×45 OTAN, avec la balle belge SS109, dont la M855 américaine est la version. Pendant la guerre en Afghanistan, les forces spéciales américaines tirent avec leurs fusils de précision légers Mk 12 SPR une balle lourde de 77 grains, la Mk 262, pour porter plus loin dans les vallées.",
+      "en_jeu": "Fusil de précision léger, recul faible, idéal pour enchaîner les tirs. Sensible au vent en altitude.",
+      "armes": ["M4 SPR", "HK416"],
+      "munitions": [
+        { "id": "m855", "nom": "62 gr M855", "masse_g": 4.0, "vitesse_ms": 920, "bc_g1": 0.300, "note": "Munition standard." },
+        { "id": "77gr", "nom": "77 gr match", "masse_g": 4.99, "vitesse_ms": 840, "bc_g1": 0.370, "note": "Meilleure au-delà de 400 m." }
+      ]
+    },
+    {
+      "id": "243win",
+      "portee_m": 700,
+      "nom": ".243 Winchester",
+      "origine": "occidental",
+      "diametre_mm": 6.17,
+      "zero_m": 100,
+      "description": "Cartouche de chasse rapide et précise, dérivée de la .308. Recul modéré, trajectoire très tendue.",
+      "histoire": "Winchester la lance en 1955 en resserrant le collet de la .308 pour recevoir une balle de 6 mm. Elle devient très vite l'une des cartouches de chasse préférées en Amérique du Nord et en Europe, parce qu'elle convient aussi bien aux petits animaux nuisibles qu'au chevreuil avec un recul faible.",
+      "en_jeu": "Arme civile trouvée dans une maison de chasseur. Bonne option intermédiaire, peu de recul.",
+      "armes": ["Tikka T3x", "Remington 700"],
+      "munitions": [
+        { "id": "105gr", "nom": "105 gr", "masse_g": 6.8, "vitesse_ms": 900, "bc_g1": 0.500, "note": "Balle longue à bon BC." }
+      ]
+    },
+    {
+      "id": "65cm",
+      "portee_m": 1100,
+      "nom": "6,5 Creedmoor",
+      "origine": "occidental",
+      "diametre_mm": 6.71,
+      "zero_m": 100,
+      "description": "Cartouche moderne (2007) conçue pour le tir sportif longue distance. Balles très aérodynamiques, peu de recul, excellente résistance au vent.",
+      "histoire": "Elle a été dessinée en 2007 par Dave Emary, ingénieur chez Hornady, et Dennis DeMille, champion de tir de l'entreprise Creedmoor Sports. Son nom rappelle le stand de Creedmoor, près de New York, où se disputaient dans les années 1870 les grands matchs de tir à longue distance entre Américains et Irlandais. D'abord réservée aux compétitions, elle s'impose ensuite à la chasse, puis les forces spéciales américaines l'adoptent à la fin des années 2010 pour leurs fusils de précision.",
+      "en_jeu": "Le fusil « facile » : moins de dérive au vent que la .308 et plus de vitesse au-delà de 800 m.",
+      "armes": ["Accuracy International AT-X", "Tikka T3x TAC A1"],
+      "munitions": [
+        { "id": "140eldm", "nom": "140 gr match", "masse_g": 9.07, "vitesse_ms": 825, "bc_g1": 0.620, "note": "Munition de compétition." }
+      ]
+    },
+    {
+      "id": "308win",
+      "portee_m": 1000,
+      "munition_defaut": "175",
+      "nom": ".308 Winchester / 7,62×51 OTAN",
+      "origine": "occidental",
+      "diametre_mm": 7.82,
+      "zero_m": 100,
+      "description": "La référence du tir de précision militaire et policier depuis les années 1960. Équilibre entre précision, puissance, recul et disponibilité. Elle repasse sous la vitesse du son vers 800 à 900 m.",
+      "histoire": "Elle vient d'une cartouche militaire américaine expérimentale, plus courte que la .30-06 mais presque aussi puissante. Winchester la commercialise en 1952 sous le nom de .308 Winchester, deux ans avant que l'OTAN n'adopte la version militaire, la 7,62×51 OTAN, en 1954. Elle équipe le M14 américain, le FN FAL belge et le G3 allemand, puis presque tous les fusils de précision occidentaux de la guerre froide, dont le M24 américain en 1988. Les tireurs d'élite français l'ont utilisée sur le FR F2.",
+      "en_jeu": "Le fusil personnel de Lina. Quatre munitions au choix : chacune change la trajectoire et la table de réglages.",
+      "armes": ["Remington 700 / M24", "Accuracy International AW", "Sako TRG-22"],
+      "munitions": [
+        { "id": "150", "nom": "150 gr chasse", "masse_g": 9.72, "vitesse_ms": 860, "bc_g1": 0.400, "note": "Très tendue de près, chute vite au-delà de 500 m." },
+        { "id": "168", "nom": "168 gr match", "masse_g": 10.89, "vitesse_ms": 810, "bc_g1": 0.462, "note": "Polyvalente jusqu'à 800 m." },
+        { "id": "175", "nom": "175 gr match longue distance", "masse_g": 11.34, "vitesse_ms": 790, "bc_g1": 0.505, "note": "La meilleure au-delà de 800 m (défaut)." },
+        { "id": "sub200", "nom": "200 gr subsonique", "masse_g": 12.96, "vitesse_ms": 320, "bc_g1": 0.500, "note": "Silencieuse avec modérateur, 200 m maximum." }
+      ]
+    },
+    {
+      "id": "3006",
+      "portee_m": 900,
+      "nom": ".30-06 Springfield",
+      "origine": "occidental",
+      "diametre_mm": 7.82,
+      "zero_m": 100,
+      "description": "Cartouche militaire américaine de 1906, devenue un grand classique de la chasse. Un peu plus puissante que la .308 et plus longue.",
+      "histoire": "Adoptée par l'armée américaine en 1906, d'où le « 06 » de son nom, elle reçoit une balle pointue inspirée de la balle allemande de 1905. Elle sert pendant les deux guerres mondiales et la guerre de Corée, dans le fusil M1903 Springfield, le M1 Garand et le fusil-mitrailleur BAR. Au Vietnam, le tireur d'élite des Marines Carlos Hathcock l'utilise encore sur sa Winchester 70. Elle reste aujourd'hui l'une des grandes cartouches de chasse.",
+      "en_jeu": "Vieux fusil à verrou trouvé chez un ancien. Fiable, recul marqué.",
+      "armes": ["M1903 Springfield", "Winchester 70"],
+      "munitions": [
+        { "id": "168", "nom": "168 gr", "masse_g": 10.89, "vitesse_ms": 820, "bc_g1": 0.460, "note": "Munition de précision." }
+      ]
+    },
+    {
+      "id": "300wm",
+      "portee_m": 1200,
+      "nom": ".300 Winchester Magnum",
+      "origine": "occidental",
+      "diametre_mm": 7.82,
+      "zero_m": 100,
+      "description": "Cartouche « magnum » : même diamètre que la .308, mais beaucoup plus de poudre. Elle reste supersonique bien au-delà de 1 000 m.",
+      "histoire": "Winchester la présente en 1963. Elle utilise un étui à ceinture, c'est-à-dire avec un bourrelet renforcé au-dessus du culot, dérivé de la .375 H&H Magnum, une cartouche anglaise de chasse en Afrique. D'abord cartouche de grand gibier, elle est adoptée par les tireurs d'élite des Navy SEALs, puis par l'armée américaine avec le M2010, une version modernisée du M24 qui sert en Afghanistan à partir de 2011.",
+      "en_jeu": "Débloquée au chapitre 5 pour les tirs de vallée à vallée. Recul fort, usure du canon.",
+      "armes": ["M2010", "Sako TRG-42"],
+      "munitions": [
+        { "id": "190", "nom": "190 gr", "masse_g": 12.31, "vitesse_ms": 880, "bc_g1": 0.533, "note": "Munition de précision longue distance." }
+      ]
+    },
+    {
+      "id": "338lm",
+      "portee_m": 1500,
+      "nom": ".338 Lapua Magnum",
+      "origine": "occidental",
+      "diametre_mm": 8.61,
+      "zero_m": 100,
+      "description": "Conçue dans les années 1980 pour le tir de précision au-delà de 1 000 m. Plus puissante que la .300 Win Mag tout en restant épaulable.",
+      "histoire": "Le projet démarre en 1983 aux États-Unis : l'armée cherche une cartouche capable de percer un gilet pare-balles à 1 000 m. C'est le fabricant finlandais Lapua qui la met au point à la fin des années 1980, à partir de l'étui de la .416 Rigby. En novembre 2009, dans la province du Helmand en Afghanistan, le caporal britannique Craig Harrison atteint deux combattants à 2 475 m avec une .338 Lapua. C'est alors le tir réussi le plus long jamais confirmé.",
+      "en_jeu": "Arme reine du tir lointain en montagne. La balle de 300 gr est la plus stable au vent.",
+      "armes": ["Accuracy International AXMC", "Sako TRG-42", "SV-98M"],
+      "munitions": [
+        { "id": "250", "nom": "250 gr", "masse_g": 16.2, "vitesse_ms": 900, "bc_g1": 0.620, "note": "Plus rapide, plus tendue de près." },
+        { "id": "300", "nom": "300 gr", "masse_g": 19.44, "vitesse_ms": 825, "bc_g1": 0.768, "note": "Moins de dérive au vent au-delà de 1 000 m." }
+      ]
+    },
+    {
+      "id": "50bmg",
+      "portee_m": 2000,
+      "nom": ".50 BMG (12,7×99 OTAN)",
+      "origine": "occidental",
+      "diametre_mm": 12.95,
+      "zero_m": 300,
+      "description": "Cartouche de mitrailleuse lourde Browning (1921), reprise par les fusils antimatériel. Portée et énergie extrêmes.",
+      "histoire": "John Browning la dessine à la fin de la Première Guerre mondiale pour une mitrailleuse lourde, en agrandissant la .30-06. La mitrailleuse M2 de 1933, toujours en service, la rend célèbre. En 1967, au Vietnam, Carlos Hathcock monte une lunette sur une M2 et atteint une cible à 2 286 m. Dans les années 1980, Ronnie Barrett crée le fusil M82. En 2002, pendant l'opération Anaconda en Afghanistan, le caporal canadien Rob Furlong réussit un tir à 2 430 m avec un McMillan TAC-50 : un record qui tiendra sept ans.",
+      "en_jeu": "Équivalent occidental de la 12,7×108 pour les missions antimatériel. Le fusil est très lourd et oblige à rester immobile.",
+      "armes": ["Barrett M82", "McMillan TAC-50"],
+      "munitions": [
+        { "id": "750", "nom": "750 gr match", "masse_g": 48.6, "vitesse_ms": 860, "bc_g1": 1.050, "note": "Munition de précision." }
+      ]
+    }
+  ]
+}

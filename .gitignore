@@ -1,0 +1,14 @@
+# Binaires
+/table
+/doc-calibres
+/volkov
+/bin/
+*.exe
+*.test
+*.out
+
+# Éditeurs et système
+.idea/
+.vscode/
+*.swp
+.DS_Store
