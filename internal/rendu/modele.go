@@ -1,6 +1,7 @@
 package rendu
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/monde"
 	"github.com/laurentpoirierfr/sniper/internal/rendu/modeles"
 )
 
@@ -44,11 +46,60 @@ func chargerModele(nom string, shader rl.Shader) *rl.Model {
 type lesModeles struct {
 	poste  *rl.Model            // le poste de tir, à l'aplomb de l'œil
 	fusils map[string]*rl.Model // par lunette, chargés à la demande
-	shader rl.Shader
+	cedres map[string]*rl.Model // par variante, sec ou enneigé
+	air    air
 }
 
-func nouveauxModeles(shader rl.Shader) *lesModeles {
-	return &lesModeles{poste: chargerModele("poste.glb", shader), fusils: map[string]*rl.Model{}, shader: shader}
+func nouveauxModeles(a air) *lesModeles {
+	return &lesModeles{poste: chargerModele("poste.glb", a.shader), fusils: map[string]*rl.Model{},
+		cedres: map[string]*rl.Model{}, air: a}
+}
+
+// Les cèdres : trois variantes d'un arbre de référence (hauteur et rayon
+// de couronne en m), que chaque arbre met à son échelle.
+const (
+	variantesCedre = 3
+	hauteurCedre   = 20.0
+	couronneCedre  = 3.5
+)
+
+// placerCedres renvoie, pour chaque variante, la matrice de placement de
+// chacun des arbres : à l'échelle de sa hauteur et de sa couronne, tourné
+// au hasard autour de son tronc.
+func placerCedres(arbres []monde.Arbre) [variantesCedre][]rl.Matrix {
+	var res [variantesCedre][]rl.Matrix
+	for i, a := range arbres {
+		k := float32(a.Couronne / couronneCedre)
+		t := rl.MatrixScale(k, float32(a.Hauteur/hauteurCedre), k)
+		t = rl.MatrixMultiply(t, rl.MatrixRotateY(float32(i)*2.39996)) // angle d'or : pas deux pareils côte à côte
+		t = rl.MatrixMultiply(t, rl.MatrixTranslate(float32(a.Pied.X), float32(a.Pied.Y), float32(a.Pied.Z)))
+		res[i%variantesCedre] = append(res[i%variantesCedre], t)
+	}
+	return res
+}
+
+// dessinerCedres dessine la forêt, chaque variante d'un seul appel. Elle
+// renvoie faux si un modèle manque : le jeu dessine alors ses cèdres en cônes.
+func (m *lesModeles) dessinerCedres(foret [variantesCedre][]rl.Matrix, neige bool) bool {
+	for v, places := range foret {
+		if len(places) == 0 {
+			continue
+		}
+		nom := fmt.Sprintf("cedre-%d", v+1)
+		if neige {
+			nom += "-neige"
+		}
+		c, ok := m.cedres[nom]
+		if !ok {
+			c = chargerModele(nom+".glb", m.air.instances.shader)
+			m.cedres[nom] = c
+		}
+		if c == nil {
+			return false
+		}
+		rl.DrawMeshInstanced(c.GetMeshes()[0], c.GetMaterials()[0], places, len(places))
+	}
+	return true
 }
 
 // fusilDeLunette : le fusil sur lequel se monte chaque lunette du catalogue.
@@ -68,7 +119,7 @@ func (m *lesModeles) fusil(lunette string) *rl.Model {
 	}
 	var f *rl.Model
 	if nom, ok := fusilDeLunette[lunette]; ok {
-		f = chargerModele(nom, m.shader)
+		f = chargerModele(nom, m.air.shader)
 	}
 	m.fusils[lunette] = f
 	return f
@@ -78,6 +129,9 @@ func (m *lesModeles) fermer() {
 	tous := []*rl.Model{m.poste}
 	for _, f := range m.fusils {
 		tous = append(tous, f)
+	}
+	for _, c := range m.cedres {
+		tous = append(tous, c)
 	}
 	for _, x := range tous {
 		if x != nil {

@@ -7,11 +7,14 @@ import (
 	"github.com/laurentpoirierfr/sniper/internal/monde"
 )
 
-// dessinerDecor : les cèdres, les immeubles et la tour du tireur.
-func dessinerDecor(p *jeu.Partie) {
+// dessinerDecor : les immeubles et la tour du tireur, et les cèdres en
+// cônes si leurs modèles manquent.
+func dessinerDecor(p *jeu.Partie, cedres bool) {
 	neige := p.Conditions.Neige
 	for i, a := range p.Arbres {
-		dessinerCedre(a, i, neige)
+		if cedres {
+			dessinerCedre(a, i, neige)
+		}
 	}
 	for i, b := range p.Blocs {
 		dessinerImmeuble(b, i, i == p.Tour, neige)

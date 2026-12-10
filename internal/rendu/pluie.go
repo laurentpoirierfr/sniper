@@ -46,18 +46,50 @@ void main() {
 }`
 
 // air : le shader de brouillard et l'éclairage du temps qu'il fait.
+// air : le brouillard, pour les modèles ordinaires et pour les modèles
+// dessinés en nombre.
 type air struct {
+	programme
+	instances programme
+}
+
+type programme struct {
 	shader                             rl.Shader
 	locCouleur, locDensite, locLumiere int32
 }
 
+// vsInstances : le même brouillard pour les modèles dessinés en nombre
+// (les cèdres) : chaque exemplaire a sa propre matrice de placement.
+const vsInstances = `#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+in vec4 vertexColor;
+in mat4 instanceTransform;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+out vec4 fragColor;
+out float profondeur;
+void main() {
+	fragTexCoord = vertexTexCoord;
+	fragColor = vertexColor;
+	gl_Position = mvp * instanceTransform * vec4(vertexPosition, 1.0);
+	profondeur = gl_Position.w;
+}`
+
 func chargerAir() air {
-	a := air{shader: rl.LoadShaderFromMemory(vsBrouillard, fsBrouillard)}
-	a.locCouleur = rl.GetShaderLocation(a.shader, "couleurAir")
-	a.locDensite = rl.GetShaderLocation(a.shader, "densite")
-	a.locLumiere = rl.GetShaderLocation(a.shader, "lumiere")
-	rl.SetShaderValue(a.shader, rl.GetShaderLocation(a.shader, "colDiffuse"), []float32{1, 1, 1, 1}, rl.ShaderUniformVec4)
+	prog := func(vs string) programme {
+		sh := rl.LoadShaderFromMemory(vs, fsBrouillard)
+		rl.SetShaderValue(sh, rl.GetShaderLocation(sh, "colDiffuse"), []float32{1, 1, 1, 1}, rl.ShaderUniformVec4)
+		return programme{sh, rl.GetShaderLocation(sh, "couleurAir"), rl.GetShaderLocation(sh, "densite"), rl.GetShaderLocation(sh, "lumiere")}
+	}
+	a := air{programme: prog(vsBrouillard), instances: prog(vsInstances)}
+	a.instances.shader.UpdateLocation(rl.ShaderLocMatrixModel, rl.GetShaderLocationAttrib(a.instances.shader, "instanceTransform"))
 	return a
+}
+
+func (a air) fermer() {
+	rl.UnloadShader(a.shader)
+	rl.UnloadShader(a.instances.shader)
 }
 
 // ciel renvoie les couleurs du ciel (haut, horizon) ; l'horizon est aussi la
@@ -89,9 +121,11 @@ func (a air) percer(pl jeu.Pluie, f float64) {
 func (a air) regler(pl jeu.Pluie) {
 	_, horizon := ciel(pl)
 	c := []float32{float32(horizon.R) / 255, float32(horizon.G) / 255, float32(horizon.B) / 255}
-	rl.SetShaderValue(a.shader, a.locCouleur, c, rl.ShaderUniformVec3)
-	rl.SetShaderValue(a.shader, a.locDensite, []float32{float32(3 / pl.VisibiliteM())}, rl.ShaderUniformFloat)
-	rl.SetShaderValue(a.shader, a.locLumiere, []float32{lumierePluie(pl)}, rl.ShaderUniformFloat)
+	for _, p := range []programme{a.programme, a.instances} {
+		rl.SetShaderValue(p.shader, p.locCouleur, c, rl.ShaderUniformVec3)
+		rl.SetShaderValue(p.shader, p.locDensite, []float32{float32(3 / pl.VisibiliteM())}, rl.ShaderUniformFloat)
+		rl.SetShaderValue(p.shader, p.locLumiere, []float32{lumierePluie(pl)}, rl.ShaderUniformFloat)
+	}
 }
 
 // goutte : une traînée de pluie à l'écran, en fractions de l'écran.

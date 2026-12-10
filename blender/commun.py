@@ -193,11 +193,18 @@ def _rot_z(deg):
     return Matrix.Rotation(math.radians(deg), 3, "Z")
 
 
-def cuire(ob, ombre_sol=0.0):
+NEIGE = Vector((0.90, 0.92, 0.95))
+
+
+def cuire(ob, ombre_sol=0.0, neige=False):
     """Cuit dans les couleurs des sommets la couleur de l'objet, son grain
     éventuel et l'éclairage du soleil ; ombre_sol : assombrit ce qui est
-    près du sol (occlusion grossière), sur cette hauteur en m."""
+    près du sol (occlusion grossière), sur cette hauteur en m ; neige : la
+    neige couvre ce qui regarde vers le ciel (objets marqués « enneigeable »)."""
     me = ob.data
+    if "Color" in me.color_attributes:
+        me.color_attributes.remove(me.color_attributes["Color"])
+    neige = neige and ob.get("enneigeable", False)
     base = Vector(ob.get("couleur", (0.8, 0.8, 0.8)))
     trame = ob.get("trame", 0.0)
     veine = ob.get("veine", 0.0)
@@ -217,6 +224,11 @@ def cuire(ob, ombre_sol=0.0):
                 c *= 1 + trame * noise.noise(co * 60 + Vector((graine, 0, 0)))
             if veine:  # veines du bois, dans le sens de la longueur (x)
                 c *= 1 + veine * math.sin(co.y * 90 + 4 * noise.noise(co * Vector((2, 25, 25))))
+            if neige:
+                # Par plaques : le dessus des branches, pas tout.
+                plaque = min(1.0, max(0.0, 0.5 + 1.5 * noise.noise(co * 0.9 + Vector((7, 3, 1)))))
+                f = min(1.0, max(0.0, (n.z - 0.4) / 0.4)) * 0.85 * plaque
+                c = c.lerp(NEIGE, f)
             l = lum
             if ombre_sol > 0:
                 l *= 0.6 + 0.4 * min(1.0, max(0.0, co.z / ombre_sol))
@@ -234,7 +246,7 @@ def vue_demandee():
     return args[1], Vector(map(float, args[2].split(","))), Vector(map(float, args[3].split(",")))
 
 
-def exporter(chemin, ombre_sol=0.0, vue=None):
+def exporter(chemin, ombre_sol=0.0, vue=None, neige=False):
     """Cuit l'éclairage de tous les objets, les réunit et exporte en glTF
     binaire, sans matériau : les couleurs sont dans les sommets. vue :
     (image, caméra, point regardé) pour rendre aussi un aperçu."""
@@ -242,7 +254,7 @@ def exporter(chemin, ombre_sol=0.0, vue=None):
     # Blender les réunirait varie d'une fois à l'autre, et le fichier avec.
     obs = sorted((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: o["ordre"])
     for o in obs:
-        cuire(o, ombre_sol)
+        cuire(o, ombre_sol, neige)
         o.data.calc_loop_triangles()
     sommets = sum(3 * len(o.data.loop_triangles) for o in obs)
     if sommets > 65535:
