@@ -57,6 +57,9 @@ type ecranMenu struct {
 	erreur             string
 	// Défilement des panneaux à la molette, et hauteur de leur contenu.
 	defil, contenu [2]float32
+	// Météo et altitude choisies, et bouton de réglage maintenu.
+	conditions jeu.Conditions
+	repete     repetition
 }
 
 func nouvelEcranMenu(m *Menu) *ecranMenu {
@@ -75,6 +78,11 @@ func nouvelEcranMenu(m *Menu) *ecranMenu {
 		}
 	}
 	e.majMunitions(m.Choix.Munition)
+	e.conditions = jeu.ConditionsStand
+	if m.Choix.Conditions != nil {
+		e.conditions = *m.Choix.Conditions
+	}
+	e.repete.cible = -1
 	return e
 }
 
@@ -101,27 +109,29 @@ func (e *ecranMenu) majMunitions(id string) {
 
 // Choix renvoie les options correspondant à la sélection.
 func (e *ecranMenu) choix() jeu.OptionsStand {
-	return jeu.OptionsStand{Calibre: e.calibre().ID, Munition: e.munition().ID, Lunette: e.lunette().ID}
+	c := e.conditions
+	return jeu.OptionsStand{Calibre: e.calibre().ID, Munition: e.munition().ID, Lunette: e.lunette().ID, Conditions: &c}
 }
 
 // mise en page, recalculée à chaque image (la fenêtre peut changer de taille).
-func (e *ecranMenu) disposer(w, h float32) (gauche, droite rl.Rectangle) {
+func (e *ecranMenu) disposer(w, h float32) (gauche, droite, cond rl.Rectangle) {
 	marge := float32(32)
 	col := (w - 3*marge) / 2
 	e.calibres.rect = rl.NewRectangle(marge, 112, col*0.58, 34)
 	e.mun.rect = rl.NewRectangle(marge+col*0.58+12, 112, col*0.42-12, 34)
 	e.lun.rect = rl.NewRectangle(2*marge+col, 112, col, 34)
-	e.bouton = rl.NewRectangle(w-marge-260, h-70, 260, 46)
-	gauche = rl.NewRectangle(marge, 160, col, h-160-90)
-	droite = rl.NewRectangle(2*marge+col, 160, col, h-160-90)
-	return gauche, droite
+	e.bouton = rl.NewRectangle(w-marge-260, h-72, 260, 46)
+	gauche = rl.NewRectangle(marge, 160, col, h-160-218)
+	droite = rl.NewRectangle(2*marge+col, 160, col, h-160-218)
+	cond = rl.NewRectangle(marge, h-206, w-2*marge, 120)
+	return gauche, droite, cond
 }
 
 // afficher dessine l'écran de choix et traite la souris ; renvoie vrai
 // quand le joueur part au pas de tir.
 func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
-	gauche, droite := e.disposer(w, h)
+	gauche, droite, cond := e.disposer(w, h)
 	souris := rl.GetMousePosition()
 	clic := rl.IsMouseButtonPressed(rl.MouseButtonLeft)
 
@@ -183,12 +193,10 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	e.contenu[0] = e.panneauCalibre(t, gauche, e.defil[0])
 	e.contenu[1] = e.panneauLunette(t, droite, e.defil[1])
 
-	// Conditions du stand : réglables dans une prochaine version.
-	t.ecrire("Conditions : 2 200 m d'altitude · 18 °C · 25 % d'humidité · vent de 4 m/s en rafales (réglables bientôt)",
-		32, h-60, 16, rl.Fade(papier, 0.7))
-	t.ecrire("Entrée : au pas de tir · Échap : quitter · au stand, Échap revient ici", 32, h-36, 16, rl.Fade(papier, 0.5))
+	e.bandeConditions(t, cond, ouverte == nil)
+	t.ecrire("Entrée : au pas de tir · Échap : quitter · au stand, Échap revient ici", 32, h-48, 16, rl.Fade(papier, 0.5))
 	if e.erreur != "" {
-		t.ecrire(e.erreur, 32, h-84, 16, rl.NewColor(240, 120, 100, 255))
+		t.ecrire(e.erreur, 32, h-26, 16, rl.NewColor(240, 120, 100, 255))
 	}
 
 	survol := rl.CheckCollisionPointRec(souris, e.bouton) && ouverte == nil

@@ -14,19 +14,21 @@ type OptionsStand struct {
 	SansVent                   bool // air calme (pour les tests et l'apprentissage)
 	SansTremblement            bool
 	Calibre, Munition, Lunette string // vides : l'arme par défaut du stand
+	// Conditions : météo et altitude ; nil pour celles du stand.
+	Conditions *Conditions
 }
 
 // plan d'un stand : relief, table, cibles et drapeaux.
 type plan struct {
-	lieu      string
-	vallee    monde.Vallee
-	table     float64 // abscisse (X) de la table de tir, sur l'axe de la vallée
-	cibles    []planCible
-	drapeaux  []float64 // distances des drapeaux
-	decalDrap float64   // décalage latéral des drapeaux
-	vent      Vent
-	defaut    [3]string // calibre, munition, lunette par défaut
-	premiere  int       // cible visée au départ
+	lieu       string
+	vallee     monde.Vallee
+	table      float64 // abscisse (X) de la table de tir, sur l'axe de la vallée
+	cibles     []planCible
+	drapeaux   []float64 // distances des drapeaux
+	decalDrap  float64   // décalage latéral des drapeaux
+	conditions Conditions
+	defaut     [3]string // calibre, munition, lunette par défaut
+	premiere   int       // cible visée au départ
 }
 
 type planCible struct{ dist, decal, rayon float64 }
@@ -37,11 +39,16 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	tx, tz := pl.table, 0.0
 	relief.Aplanir(tx, tz, 6)
 
+	cond := pl.conditions
+	if o.Conditions != nil {
+		cond = *o.Conditions
+	}
 	p := &Partie{
 		Lieu:        pl.lieu,
-		Atmo:        balistique.Atmosphere{AltitudeM: 2200, TempC: 18, HumiditePct: 25},
+		Conditions:  cond,
+		Atmo:        cond.Atmosphere(),
 		Relief:      relief,
-		Vent:        pl.vent,
+		Vent:        cond.vent(0), // la ligne de tir des stands suit le nord
 		Oscillation: 0.5,
 		souffle:     1,
 	}
@@ -95,12 +102,12 @@ func NouveauStand(cat *munitions.Catalogue, lun *optiques.Catalogue, o OptionsSt
 			Graine: 1986, Points: 129, Pas: 4,
 			PenteFond: 0.04, HauteurParoi: 140, DemiCouloir: 35,
 		},
-		table:     -200,
-		cibles:    []planCible{{50, -3, 0.10}, {100, 4, 0.15}, {150, -2, 0.20}},
-		drapeaux:  []float64{25, 75, 125},
-		decalDrap: 9,
-		vent:      Vent{VitesseMS: 3, ProvenanceDeg: 75, Rafales: 0.35, Tournant: 25},
-		defaut:    [3]string{"22lr", "std", "toz-grigori"},
+		table:      -200,
+		cibles:     []planCible{{50, -3, 0.10}, {100, 4, 0.15}, {150, -2, 0.20}},
+		drapeaux:   []float64{25, 75, 125},
+		decalDrap:  9,
+		conditions: Conditions{AltitudeM: 2200, TempC: 18, HumiditePct: 25, VentMS: 3, VentHeure: 2.5, Rafales: RafalesMoyennes},
+		defaut:     [3]string{"22lr", "std", "toz-grigori"},
 	}, cat, lun, o)
 }
 
@@ -128,11 +135,11 @@ func NouvelExercice(cat *munitions.Catalogue, lun *optiques.Catalogue, o Options
 			Graine: 2026, Points: 176, Pas: 8,
 			PenteFond: 0.04, HauteurParoi: 320, DemiCouloir: 70,
 		},
-		table:     -600,
-		cibles:    cibles,
-		drapeaux:  drapeaux,
-		decalDrap: 32,
-		vent:      Vent{VitesseMS: 4, ProvenanceDeg: 70, Rafales: 0.35, Tournant: 25},
-		defaut:    [3]string{"762x54r", "7n1", "pso1"},
+		table:      -600,
+		cibles:     cibles,
+		drapeaux:   drapeaux,
+		decalDrap:  32,
+		conditions: ConditionsStand,
+		defaut:     [3]string{"762x54r", "7n1", "pso1"},
 	}, cat, lun, o)
 }

@@ -72,13 +72,15 @@ type Entree struct {
 
 // Partie : l'état complet d'une partie au stand.
 type Partie struct {
-	Lieu     string
-	Atmo     balistique.Atmosphere
-	Relief   *monde.Grille
-	Cibles   []Cible
-	Drapeaux []Drapeau
-	Vent     Vent
-	Temps    float64
+	Lieu string
+	// Conditions : la météo et l'altitude choisies, dont viennent Atmo et Vent.
+	Conditions Conditions
+	Atmo       balistique.Atmosphere
+	Relief     *monde.Grille
+	Cibles     []Cible
+	Drapeaux   []Drapeau
+	Vent       Vent
+	Temps      float64
 
 	// Le tireur.
 	Oeil        vec

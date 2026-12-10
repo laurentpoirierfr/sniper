@@ -7,6 +7,7 @@
 package rendu
 
 import (
+	"fmt"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -322,7 +323,8 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		t.ecrire("Caméra qui suit la balle", w/2-t.largeur("Caméra qui suit la balle", 20)/2, h*0.16+50, 20, blanc)
 	}
 
-	t.panneau(20, 16, []string{p.Lieu, "Altitude 2 200 m · " + virgule("%.0f", p.Atmo.TempC) + " °C"}, 18)
+	t.panneau(20, 16, []string{p.Lieu, fmt.Sprintf("Altitude %s m · %.0f °C · %.0f %% · air %s kg/m³",
+		milliers(p.Atmo.AltitudeM), p.Atmo.TempC, p.Atmo.HumiditePct, virgule("%.2f", p.Atmo.Densite()))}, 18)
 	infos := reglages(p)
 	if e.aideVent {
 		infos = append(infos, lignesVent(p))

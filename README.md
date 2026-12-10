@@ -9,6 +9,7 @@ make jouer                                          # stand d'exercice : choix d
 make grigori                                        # le stand de Grigori (chapitre 1), à la .22 LR
 go run ./cmd/volkov -calibre 308win -lunette tactique-525   # stand d'exercice sans passer par le choix
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
+go run ./cmd/volkov -alt 3400 -temp -12 -vent 7 -heure 9 -rafales 3   # conditions données au lancement
 ```
 
 | Commande | Action |
@@ -29,7 +30,9 @@ go run ./cmd/volkov -calme                          # sans vent, pour régler l'
 
 ### Le stand d'exercice
 
-On choisit d'abord le calibre, la munition et la lunette dans des listes déroulantes. Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser. Les conditions (2 200 m d'altitude, 18 °C, vent en rafales) seront réglables dans une prochaine version.
+On choisit d'abord le calibre, la munition et la lunette dans des listes déroulantes. Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
+
+Les conditions se règlent sous les fiches, avec les boutons − et + (maintenus, ils défilent) ou à la molette : altitude, température, humidité, vent moyen, provenance du vent (façon horloge, par rapport à la ligne de tir) et force des rafales. Quatre préréglages servent de point de départ : Darra-ye Sang en automne, le niveau de la mer sans vent, le col en hiver et une plaine en été. La densité de l'air qui en résulte s'affiche en direct : c'est elle qui fait varier la chute de la balle. L'arme reste réglée au niveau de la mer : au niveau de la mer, le tambour de la PSO-1 tombe juste ; à 2 200 m, la balle passe au-dessus de la plaque de 1 000 m ; par grand froid, elle tombe plus bas que par temps chaud.
 
 ![Le choix de l'arme et de la lunette](assets/exercice-choix.png)
 
@@ -85,7 +88,7 @@ La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go b
 - **`docs/LUNETTES.md`** : fiche de chaque lunette, avec les repères des tambours et leur écart en montagne.
 - **Illustrations** : chaque calibre et chaque lunette a une image SVG dessinée par `internal/illustrations` à partir de ses données (profil de la cartouche à l'échelle, réticule vu dans la lunette), rangée dans le JSON (champ `image`, data URI base64) et dans `docs/images/`.
 - **`docs/HISTOIRE.md`** : base de l'histoire, des personnages et des chapitres.
-- **`internal/jeu`** : l'état et les règles d'une partie, sans rendu et testés : réglages de la lunette, tremblement et souffle, vent qui change, tir, impact, carnet de tir avec l'écart de chaque balle dans le plan de la cible visée.
+- **`internal/jeu`** : l'état et les règles d'une partie, sans rendu et testés : conditions (altitude, température, humidité, vent et rafales) et leurs préréglages, réglages de la lunette, tremblement et souffle, vent qui change, tir, impact, carnet de tir avec l'écart de chaque balle dans le plan de la cible visée.
 - **`internal/rendu`** et **`cmd/volkov`** : le jeu en 3D avec raylib. Le relief dessiné est exactement celui que touche la balle : le maillage est construit à partir de la même grille, découpée en triangles de la même façon.
 
 ## Commandes
@@ -137,7 +140,7 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Conditions du stand d'exercice** : altitude, température, humidité et vent réglables dans l'écran de choix.
+1. **Pluie** : visibilité réduite, buée sur la lunette, bruits couverts, pas de poussière ni de mirage ; l'humidité passe à 100 %.
 2. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
 3. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
 4. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.

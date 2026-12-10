@@ -27,6 +27,13 @@ func main() {
 	cible := flag.Int("cible", 0, "numéro de la plaque visée au départ (1 = la plus proche)")
 	hausse := flag.Float64("hausse", -1, "position de départ de la hausse : repère du tambour, ou clics de la tourelle")
 	grossissement := flag.Float64("grossissement", 0, "grossissement de départ d'une lunette variable")
+	d := jeu.ConditionsStand
+	alt := flag.Float64("alt", d.AltitudeM, "altitude du stand (m)")
+	temp := flag.Float64("temp", d.TempC, "température (°C)")
+	hum := flag.Float64("hum", d.HumiditePct, "humidité relative (%)")
+	vent := flag.Float64("vent", d.VentMS, "vent moyen (m/s)")
+	heure := flag.Float64("heure", d.VentHeure, "provenance du vent façon horloge, par rapport à la ligne de tir (3 = de la droite)")
+	rafales := flag.Int("rafales", int(d.Rafales), "force des rafales : 0 aucune, 1 légères, 2 moyennes, 3 fortes")
 	flag.Parse()
 
 	cat, err := munitions.Charger()
@@ -37,7 +44,17 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette}
+	// Les conditions ne s'appliquent que si l'une d'elles est donnée : sinon,
+	// chaque stand garde les siennes.
+	var cond *jeu.Conditions
+	flag.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "alt", "temp", "hum", "vent", "heure", "rafales":
+			cond = &jeu.Conditions{AltitudeM: *alt, TempC: *temp, HumiditePct: *hum,
+				VentMS: *vent, VentHeure: *heure, Rafales: jeu.Rafales(*rafales)}
+		}
+	})
+	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
 	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement}
 
 	fabrique := jeu.NouvelExercice
@@ -70,7 +87,7 @@ func main() {
 	if *mode == "exercice" && *calibre == "" && *lunette == "" {
 		rendu.Lancer(nil, &rendu.Menu{
 			Munitions: cat, Lunettes: lun, Fabrique: preparer,
-			Choix: jeu.OptionsStand{Calibre: "762x54r", Munition: "7n1", Lunette: "pso1"},
+			Choix: jeu.OptionsStand{Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", Conditions: cond},
 		}, opts)
 		return
 	}

@@ -1,0 +1,55 @@
+package jeu
+
+import (
+	"math"
+	"testing"
+)
+
+func TestConditionsAppliquees(t *testing.T) {
+	c := Conditions{AltitudeM: 3400, TempC: -12, HumiditePct: 60, VentMS: 7, VentHeure: 9, Rafales: RafalesFortes}
+	p := exercice(t, OptionsStand{Conditions: &c})
+	if p.Atmo.AltitudeM != 3400 || p.Atmo.TempC != -12 || p.Atmo.HumiditePct != 60 {
+		t.Fatalf("atmosphère : %+v", p.Atmo)
+	}
+	// Vent de 9 h : il vient de la gauche, donc de l'ouest quand on tire vers le nord.
+	if math.Abs(p.Vent.ProvenanceDeg-270) > 1e-9 || p.Vent.VitesseMS != 7 || p.Vent.Rafales == 0 {
+		t.Fatalf("vent : %+v", p.Vent)
+	}
+	if h := p.HeureVent(p.Vent.ProvenanceDeg); math.Abs(h-9) > 0.2 {
+		t.Fatalf("heure du vent vue du tireur : %.2f", h)
+	}
+	// Sans option, les conditions du stand.
+	if q := exercice(t, OptionsStand{}); q.Conditions != ConditionsStand {
+		t.Fatalf("conditions par défaut : %+v", q.Conditions)
+	}
+}
+
+func TestTambourAuNiveauDeLaMer(t *testing.T) {
+	// Au niveau de la mer, air sec à 15 °C, le tambour de la PSO-1 tombe juste
+	// à 1 000 m ; à 2 200 m, la même visée passe au-dessus (TestTambourEnAltitude).
+	c := Prereglages[1].Conditions
+	p := exercice(t, OptionsStand{Conditions: &c, SansTremblement: true})
+	p.TournerHausse(1000)
+	_, e := tirerSur(t, p, 9)
+	if !e.Touche {
+		t.Fatalf("au niveau de la mer, le repère 10 devrait toucher la plaque de 1 000 m : %s", e.Resume())
+	}
+}
+
+func TestFroidPlusDeChute(t *testing.T) {
+	// L'air froid est plus dense : à hausse égale, la balle tombe plus bas.
+	chaud := Conditions{AltitudeM: 2200, TempC: 35, HumiditePct: 20}
+	froid := Conditions{AltitudeM: 2200, TempC: -15, HumiditePct: 20}
+	ecart := func(c Conditions) float64 {
+		p := exercice(t, OptionsStand{Conditions: &c, SansTremblement: true})
+		p.TournerHausse(1000)
+		_, e := tirerSur(t, p, 7) // 800 m
+		if !e.Ecart {
+			t.Fatalf("pas d'écart noté : %s", e.Resume())
+		}
+		return e.EcartHaut
+	}
+	if hc, hf := ecart(chaud), ecart(froid); hf >= hc-0.1 {
+		t.Fatalf("à 800 m : %.2f m par temps chaud, %.2f m par grand froid", hc, hf)
+	}
+}
