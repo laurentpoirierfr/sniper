@@ -86,13 +86,27 @@ var reglagesMeteo = []reglage{
 		},
 	},
 	{
+		nom: "Sol",
+		valeur: func(c *jeu.Conditions) string {
+			if c.Neige {
+				return "enneigé"
+			}
+			return "sec"
+		},
+		pas: func(c *jeu.Conditions, _ int) { c.Neige = !c.Neige },
+	},
+	{
 		nom:    "Pluie",
 		valeur: func(c *jeu.Conditions) string { return c.Pluie.String() },
 		detail: func(c *jeu.Conditions) string {
 			if c.Pluie <= jeu.SansPluie {
 				return ""
 			}
-			return "visibilité " + milliers(c.Pluie.VisibiliteM()) + " m"
+			v := "visibilité " + milliers(c.Pluie.VisibiliteM()) + " m"
+			if c.NeigeQuiTombe() {
+				v = "en neige · " + v
+			}
+			return v
 		},
 		pas: func(c *jeu.Conditions, s int) {
 			n := len(jeu.NomsPluie)

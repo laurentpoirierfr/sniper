@@ -7,6 +7,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/jeu"
 	"github.com/laurentpoirierfr/sniper/internal/monde"
 )
 
@@ -105,6 +106,39 @@ func couleurVallee(x, z, _, pente float64) rl.Color {
 	terre := melange(rl.NewColor(184, 156, 112, 255), rl.NewColor(160, 136, 98, 255), n)
 	roche := melange(rl.NewColor(128, 116, 104, 255), rl.NewColor(104, 96, 90, 255), n)
 	return melange(terre, roche, lisse(0.25, 0.7, pente))
+}
+
+// couleurSol renvoie la couleur du sol d'un paysage, enneigé ou non. La
+// neige tient sur les pentes douces ; les pentes raides restent en roche.
+func couleurSol(paysage string, neige bool) func(x, z, h, pente float64) rl.Color {
+	base := couleurVallee
+	switch paysage {
+	case jeu.Foret:
+		base = func(x, z, _, pente float64) rl.Color {
+			n := tache(x, z)
+			humus := melange(rl.NewColor(96, 98, 62, 255), rl.NewColor(78, 72, 52, 255), n)
+			roche := melange(rl.NewColor(110, 106, 96, 255), rl.NewColor(92, 88, 82, 255), n)
+			return melange(humus, roche, lisse(0.3, 0.8, pente))
+		}
+	case jeu.Ville:
+		base = func(x, z, h, pente float64) rl.Color {
+			return melange(couleurVallee(x, z, h, pente), rl.NewColor(150, 142, 130, 255), 0.4)
+		}
+	}
+	if !neige {
+		return base
+	}
+	return func(x, z, h, pente float64) rl.Color {
+		n := tache(x, z)
+		blanc := melange(rl.NewColor(240, 242, 246, 255), rl.NewColor(214, 222, 232, 255), n)
+		return melange(blanc, base(x, z, h, pente), lisse(0.6, 1.1, pente))
+	}
+}
+
+// couleurMontagnesNeige : tout le relief lointain sous la neige, sauf les à-pics.
+func couleurMontagnesNeige(x, z, h, pente float64) rl.Color {
+	c := couleurSol(jeu.Aride, true)(x, z, h, pente)
+	return melange(c, brume, 0.75*lisse(400, 4500, math.Hypot(x, z)))
 }
 
 // brume : couleur de l'air au loin, qui se mélange au relief avec la distance.

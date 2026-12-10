@@ -52,6 +52,7 @@ func (l *liste) zoneOuverte() rl.Rectangle {
 type ecranMenu struct {
 	m                  *Menu
 	calibres, mun, lun liste
+	stand              liste
 	chevrons           map[string][]float64
 	bouton             rl.Rectangle
 	erreur             string
@@ -64,7 +65,13 @@ type ecranMenu struct {
 
 func nouvelEcranMenu(m *Menu) *ecranMenu {
 	e := &ecranMenu{m: m, chevrons: map[string][]float64{}}
-	e.calibres.titre, e.mun.titre, e.lun.titre = "Calibre", "Munition", "Lunette"
+	e.calibres.titre, e.mun.titre, e.lun.titre, e.stand.titre = "Calibre", "Munition", "Lunette", "Stand"
+	for _, s := range jeu.Stands {
+		e.stand.elements = append(e.stand.elements, s.Nom)
+		if s.ID == m.Choix.Stand {
+			e.stand.choisi = len(e.stand.elements) - 1
+		}
+	}
 	for _, c := range m.Munitions.Calibres {
 		e.calibres.elements = append(e.calibres.elements, c.Nom)
 		if c.ID == m.Choix.Calibre {
@@ -78,7 +85,7 @@ func nouvelEcranMenu(m *Menu) *ecranMenu {
 		}
 	}
 	e.majMunitions(m.Choix.Munition)
-	e.conditions = jeu.ConditionsStand
+	e.conditions = jeu.Stands[e.stand.choisi].Conditions()
 	if m.Choix.Conditions != nil {
 		e.conditions = *m.Choix.Conditions
 	}
@@ -110,7 +117,7 @@ func (e *ecranMenu) majMunitions(id string) {
 // Choix renvoie les options correspondant à la sélection.
 func (e *ecranMenu) choix() jeu.OptionsStand {
 	c := e.conditions
-	return jeu.OptionsStand{Calibre: e.calibre().ID, Munition: e.munition().ID, Lunette: e.lunette().ID, Conditions: &c}
+	return jeu.OptionsStand{Stand: jeu.Stands[e.stand.choisi].ID, Calibre: e.calibre().ID, Munition: e.munition().ID, Lunette: e.lunette().ID, Conditions: &c}
 }
 
 // mise en page, recalculée à chaque image (la fenêtre peut changer de taille).
@@ -120,6 +127,7 @@ func (e *ecranMenu) disposer(w, h float32) (gauche, droite, cond rl.Rectangle) {
 	e.calibres.rect = rl.NewRectangle(marge, 112, col*0.58, 34)
 	e.mun.rect = rl.NewRectangle(marge+col*0.58+12, 112, col*0.42-12, 34)
 	e.lun.rect = rl.NewRectangle(2*marge+col, 112, col, 34)
+	e.stand.rect = rl.NewRectangle(2*marge+col, 40, col, 34)
 	e.bouton = rl.NewRectangle(w-marge-260, h-72, 260, 46)
 	gauche = rl.NewRectangle(marge, 160, col, h-160-218)
 	droite = rl.NewRectangle(2*marge+col, 160, col, h-160-218)
@@ -137,7 +145,7 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 
 	// Une liste ouverte capte la souris.
 	ouverte := (*liste)(nil)
-	for _, l := range []*liste{&e.calibres, &e.mun, &e.lun} {
+	for _, l := range []*liste{&e.stand, &e.calibres, &e.mun, &e.lun} {
 		if l.ouverte {
 			ouverte = l
 		}
@@ -154,6 +162,10 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 					ouverte.choisi = i
 					if ouverte == &e.calibres {
 						e.majMunitions("")
+					}
+					if ouverte == &e.stand {
+						// Chaque stand a sa météo, que le joueur peut ensuite régler.
+						e.conditions = jeu.Stands[i].Conditions()
 					}
 					e.defil = [2]float32{}
 				}
@@ -172,7 +184,7 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 		}
 	}
 	if ouverte == nil && clic {
-		for _, l := range []*liste{&e.calibres, &e.mun, &e.lun} {
+		for _, l := range []*liste{&e.stand, &e.calibres, &e.mun, &e.lun} {
 			if rl.CheckCollisionPointRec(souris, l.rect) {
 				l.ouverte = true
 				l.premier = max(0, min(len(l.elements)-visibles, l.choisi-visibles/2))
@@ -187,8 +199,9 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	}
 
 	rl.ClearBackground(fondMenu)
-	t.ecrire("Stand d'exercice", 32, 22, 34, papier)
-	t.ecrire("Choisis ton arme et ta lunette. Dix plaques t'attendent, de 100 à 1 000 m. La molette fait défiler les fiches.", 34, 62, 17, rl.Fade(papier, 0.75))
+	t.ecrire("Stand de tir", 32, 14, 32, papier)
+	t.paragraphe(jeu.Stands[e.stand.choisi].Description+" La molette fait défiler les fiches.",
+		34, 54, e.lun.rect.X-34-24, 14, rl.Fade(papier, 0.75))
 
 	e.contenu[0] = e.panneauCalibre(t, gauche, e.defil[0])
 	e.contenu[1] = e.panneauLunette(t, droite, e.defil[1])
@@ -209,7 +222,7 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	t.ecrire(lb, e.bouton.X+(e.bouton.Width-t.largeur(lb, 22))/2, e.bouton.Y+11, 22, papier)
 
 	// Les listes, puis la liste ouverte par-dessus tout le reste.
-	for _, l := range []*liste{&e.calibres, &e.mun, &e.lun} {
+	for _, l := range []*liste{&e.stand, &e.calibres, &e.mun, &e.lun} {
 		e.dessinerListe(t, l, souris)
 	}
 	if ouverte != nil && ouverte.ouverte {

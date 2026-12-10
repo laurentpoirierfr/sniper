@@ -127,6 +127,9 @@ func dessinerDrapeaux(p *jeu.Partie) {
 
 // dessinerTable : la table de tir de Grigori, devant le tireur.
 func dessinerTable(p *jeu.Partie) {
+	if p.SansTable {
+		return
+	}
 	sol := p.Oeil.Y - 1.25
 	devant := balistique.Direction(0)
 	c := p.Oeil.Add(devant.Mul(0.55))
@@ -174,7 +177,10 @@ func dessinerPoussieres(p *jeu.Partie, e *effets) {
 		a := float32(0.55 * (1 - age/2))
 		// Sous la pluie, une gerbe de boue basse au lieu d'un nuage de poussière.
 		couleur, monte := rl.NewColor(196, 170, 128, 255), 0.35
-		if p.Conditions.Pluie > jeu.SansPluie {
+		switch {
+		case p.Conditions.Neige: // une gerbe de neige poudreuse
+			couleur, monte = rl.NewColor(240, 243, 247, 255), 0.45
+		case p.Conditions.Pluie > jeu.SansPluie:
 			couleur, monte = rl.NewColor(92, 76, 60, 255), 0.12
 		}
 		for k := range 5 {

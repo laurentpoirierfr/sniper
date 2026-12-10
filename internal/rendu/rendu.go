@@ -95,13 +95,18 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	}
 	var e *etat
 	demarrer := func(p *jeu.Partie) {
-		d, ok := decors[p.Lieu]
+		cle := fmt.Sprintf("%s/%v", p.Lieu, p.Conditions.Neige)
+		d, ok := decors[cle]
 		if !ok {
 			rayon := p.Relief.Pas * float64(p.Relief.NX-1) / 2
-			d = decor{nouveauTerrain(p.Relief, couleurVallee, 4), nouveauTerrain(montagnes(rayon), couleurMontagnes, 2)}
+			fond := couleurMontagnes
+			if p.Conditions.Neige {
+				fond = couleurMontagnesNeige
+			}
+			d = decor{nouveauTerrain(p.Relief, couleurSol(p.Paysage, p.Conditions.Neige), 4), nouveauTerrain(montagnes(rayon), fond, 2)}
 			d.vallee.modele.Materials.Shader = brouillard.shader
 			d.fond.modele.Materials.Shader = brouillard.shader
-			decors[p.Lieu] = d
+			decors[cle] = d
 		}
 		g := math.Max(p.Lunette.GrossMin, math.Min(p.Lunette.GrossMax, o.Grossissement))
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
@@ -199,7 +204,11 @@ func (e *etat) image(dt float64) {
 	}
 	e.sons.avancer(p.Temps)
 	pl := p.Conditions.Pluie
-	e.sons.ambiance([]float32{0, 0.25, 0.45, 0.7}[max(0, min(int(pl), 3))])
+	ambiance := []float32{0, 0.25, 0.45, 0.7}[max(0, min(int(pl), 3))]
+	if p.Conditions.NeigeQuiTombe() {
+		ambiance *= 0.25 // la neige tombe sans bruit : il ne reste que le vent
+	}
+	e.sons.ambiance(ambiance)
 
 	cam := e.camera()
 	rl.BeginDrawing()
@@ -210,6 +219,7 @@ func (e *etat) image(dt float64) {
 	rl.BeginShaderMode(e.air.shader)
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
+	dessinerDecor(p)
 	dessinerTable(p)
 	dessinerCibles(p, &e.effets)
 	dessinerDrapeaux(p)
@@ -218,7 +228,7 @@ func (e *etat) image(dt float64) {
 	rl.EndShaderMode()
 	rl.EndMode3D()
 	vueTireur := !e.suivie && e.finSuivi == 0
-	e.averse.dessiner(pl, dt*ralenti, penteVent(p, cam), vueTireur && e.lunette)
+	e.averse.dessiner(pl, p.Conditions.NeigeQuiTombe(), dt*ralenti, penteVent(p, cam), vueTireur && e.lunette)
 	e.interface2D(cam)
 	rl.EndDrawing()
 }
@@ -372,7 +382,11 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	cond := fmt.Sprintf("Altitude %s m · %.0f °C · %.0f %% · air %s kg/m³",
 		milliers(p.Atmo.AltitudeM), p.Atmo.TempC, p.Atmo.HumiditePct, virgule("%.2f", p.Atmo.Densite()))
 	if pl := p.Conditions.Pluie; pl > jeu.SansPluie {
-		cond += fmt.Sprintf(" · %s, visibilité %s m", pl, milliers(pl.VisibiliteM()))
+		nom := pl.String()
+		if p.Conditions.NeigeQuiTombe() {
+			nom = "neige qui tombe"
+		}
+		cond += fmt.Sprintf(" · %s, visibilité %s m", nom, milliers(pl.VisibiliteM()))
 	}
 	t.panneau(20, 16, []string{p.Lieu, cond}, 18)
 	if !vueTireur {

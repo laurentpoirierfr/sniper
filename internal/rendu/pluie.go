@@ -133,8 +133,15 @@ func penteVent(p *jeu.Partie, cam rl.Camera3D) float32 {
 // dessiner fait tomber la pluie de dt secondes et la dessine sur l'écran.
 // Dans la lunette, les gouttes proches sont floues : peu de traînées, mais
 // des taches qui coulent sur l'objectif.
-func (a *averse) dessiner(pl jeu.Pluie, dt float64, pente float32, lunette bool) {
+//
+// Quand il neige, les flocons tombent cinq fois moins vite, flottent de
+// côté et se dessinent comme de petits disques.
+func (a *averse) dessiner(pl jeu.Pluie, neige bool, dt float64, pente float32, lunette bool) {
 	if pl <= jeu.SansPluie {
+		return
+	}
+	if neige {
+		a.flocons(dt, pente, lunette)
 		return
 	}
 	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
@@ -190,4 +197,31 @@ func (a *averse) dessiner(pl jeu.Pluie, dt float64, pente float32, lunette bool)
 		rl.DrawCircleLinesV(c, t.r*rayon, rl.Fade(rl.NewColor(60, 64, 70, 255), 0.18*f))
 	}
 	a.taches = reste
+}
+
+// flocons fait tomber et dessine la neige.
+func (a *averse) flocons(dt float64, pente float32, lunette bool) {
+	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
+	d := float32(dt)
+	t := float32(rl.GetTime())
+	blanc := rl.NewColor(246, 248, 252, 255)
+	taille, opacite, pas := float32(1), float32(0.85), 1
+	if lunette {
+		taille, opacite, pas = 3.5, 0.35, 3 // flocons proches, flous
+	}
+	for i := range a.gouttes {
+		g := &a.gouttes[i]
+		v := g.vitesse * 0.18
+		g.y += v * d
+		g.x += v*d*pente*1.6*h/w + 0.02*d*float32(math.Sin(float64(t*1.3+float32(i))))
+		if g.y > 1.05 || g.x < -0.3 || g.x > 1.3 {
+			*g = a.nouvelle(-0.05 * a.alea.Float32())
+			g.x -= 0.3 * pente
+		}
+		if i%pas != 0 {
+			continue
+		}
+		r := taille * (1 + 2.5*g.longueur/0.07)
+		rl.DrawCircleV(rl.NewVector2(g.x*w, g.y*h), r, rl.Fade(blanc, opacite))
+	}
 }

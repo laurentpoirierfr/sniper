@@ -11,6 +11,9 @@ type Vallee struct {
 	PenteFond    float64 // montée du fond vers le sud, en m/m (0,04 = 4 %)
 	HauteurParoi float64 // hauteur des parois au bord de la grille, en m
 	DemiCouloir  float64 // demi-largeur du couloir de fond peu accidenté, en m
+	// Profil : altitude ajoutée le long de l'axe (X), pour une pente ou une
+	// crête ; nil pour un fond régulier.
+	Profil func(x float64) float64
 }
 
 // Generer construit la grille de la vallée, centrée sur l'origine.
@@ -23,6 +26,9 @@ func (v Vallee) Generer() *Grille {
 			x, z := g.X0+float64(i)*v.Pas, g.Z0+float64(j)*v.Pas
 			// Le fond monte vers le sud (X négatif).
 			h := -v.PenteFond * x
+			if v.Profil != nil {
+				h += v.Profil(x)
+			}
 			// Les parois : de plus en plus raides en s'éloignant de l'axe.
 			e := math.Abs(z) / demi
 			h += v.HauteurParoi * math.Pow(e, 2.2)

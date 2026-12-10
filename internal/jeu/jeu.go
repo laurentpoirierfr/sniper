@@ -79,8 +79,16 @@ type Partie struct {
 	Relief     *monde.Grille
 	Cibles     []Cible
 	Drapeaux   []Drapeau
-	Vent       Vent
-	Temps      float64
+	// Le décor qui arrête la balle : arbres, immeubles, et la tour du
+	// tireur (indice dans Blocs, −1 sans tour). Paysage : Aride, Foret, Ville.
+	Arbres  []monde.Arbre
+	Blocs   []monde.Bloc
+	Tour    int
+	Paysage string
+	// SansTable : pas de table de tir devant le tireur.
+	SansTable bool
+	Vent      Vent
+	Temps     float64
 
 	// Le tireur.
 	Oeil        vec
@@ -119,6 +127,12 @@ func (p *Partie) obstacles() []balistique.Obstacle {
 	obs := []balistique.Obstacle{monde.Sol{Relief: p.Relief}}
 	for _, c := range p.Cibles {
 		obs = append(obs, c.Plaque)
+	}
+	for _, a := range p.Arbres {
+		obs = append(obs, a)
+	}
+	for _, b := range p.Blocs {
+		obs = append(obs, b)
 	}
 	return obs
 }
@@ -325,7 +339,8 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 	}
 	// Impact, ou balle perdue (sortie du terrain ou trop longue).
 	res := Impact{Pos: p.Balle.Pos, Cible: -1, Temps: p.Temps, Distance: p.Balle.Pos.Sub(p.Oeil).Norme()}
-	if touche && imp.Obstacle > 0 {
+	// Les obstacles sont le sol, puis les plaques, puis le décor.
+	if touche && imp.Obstacle > 0 && imp.Obstacle <= len(p.Cibles) {
 		res.Cible = imp.Obstacle - 1
 		c := &p.Cibles[res.Cible]
 		c.Touches++

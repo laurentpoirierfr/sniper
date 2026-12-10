@@ -5,9 +5,10 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 ## Jouer
 
 ```
-make jouer                                          # stand d'exercice : choix de l'arme, plaques de 100 à 1 000 m
+make jouer                                          # choix du stand, de l'arme et des conditions
 make grigori                                        # le stand de Grigori (chapitre 1), à la .22 LR
-go run ./cmd/volkov -calibre 308win -lunette tactique-525   # stand d'exercice sans passer par le choix
+go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
+go run ./cmd/volkov -stand montee -neige -temp -8   # le versant enneigé
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
 go run ./cmd/volkov -alt 3400 -temp -12 -vent 7 -heure 9 -rafales 3   # conditions données au lancement
 go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous une averse
@@ -30,11 +31,32 @@ go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous un
 | Échap | revenir au choix de l'arme, ou quitter |
 | F11 | plein écran |
 
-### Le stand d'exercice
+### Les stands de tir
 
-On choisit d'abord le calibre, la munition et la lunette dans des listes déroulantes. Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
+On choisit d'abord le stand, puis le calibre, la munition et la lunette dans des listes déroulantes. Les cibles sont partout les mêmes plaques d'acier suspendues, placées à leur distance en ligne droite depuis l'œil du tireur, dénivelé compris :
 
-Les conditions se règlent sous les fiches, avec les boutons − et + (maintenus, ils défilent) ou à la molette : altitude, température, humidité, vent moyen, provenance du vent (façon horloge, par rapport à la ligne de tir), force des rafales et pluie. Cinq préréglages servent de point de départ : Darra-ye Sang en automne, le niveau de la mer sans vent, le col en hiver, une plaine en été et une averse de printemps. La densité de l'air qui en résulte s'affiche en direct : c'est elle qui fait varier la chute de la balle. L'arme reste réglée au niveau de la mer : au niveau de la mer, le tambour de la PSO-1 tombe juste ; à 2 200 m, la balle passe au-dessus de la plaque de 1 000 m ; par grand froid, elle tombe plus bas que par temps chaud.
+| Stand | Situation | Plaques |
+|---|---|---|
+| La vallée | fond presque plat, 2 200 m d'altitude | 10, de 100 à 1 000 m |
+| La forêt de cèdres | couloirs de tir dans la forêt ; les troncs arrêtent la balle | 10, de 50 à 500 m |
+| Le versant | tir vers le haut, de +12° à +30° | 8, de 100 à 800 m |
+| La crête | tir vers le bas, de −25° à −14°, depuis le rebord | 8, de 100 à 800 m |
+| La tour | sur le toit d'une tour de 60 m en lisière de ville ; les immeubles arrêtent la balle | 8, de 100 à 800 m |
+| Le stand du vieil homme | le stand de Grigori, vallée étroite | 3, à 50, 100 et 150 m |
+
+En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composante horizontale du trajet : il faut moins de hausse qu'à plat pour la même distance, à peu près dans le rapport du cosinus de l'angle (la règle du tireur). Chaque stand a sa météo, que l'on règle ensuite ; avec « Sol : enneigé », n'importe quel stand passe sous la neige, et sous 1 °C la pluie tombe en neige.
+
+![La forêt de cèdres](assets/stand-foret.png)
+
+![La tour : la ville vue du toit](assets/stand-tour.png)
+
+![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
+
+### L'écran de choix
+
+Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
+
+Les conditions se règlent sous les fiches, avec les boutons − et + (maintenus, ils défilent) ou à la molette : altitude, température, humidité, vent moyen, provenance du vent (façon horloge, par rapport à la ligne de tir), force des rafales, sol enneigé et pluie. Six préréglages servent de point de départ : Darra-ye Sang en automne, le niveau de la mer sans vent, le col en hiver, une plaine en été, une tempête de neige et une averse de printemps. La densité de l'air qui en résulte s'affiche en direct : c'est elle qui fait varier la chute de la balle. L'arme reste réglée au niveau de la mer : au niveau de la mer, le tambour de la PSO-1 tombe juste ; à 2 200 m, la balle passe au-dessus de la plaque de 1 000 m ; par grand froid, elle tombe plus bas que par temps chaud.
 
 La pluie (bruine, pluie ou averse) sature l'air (humidité de 100 %) et réduit la visibilité à 4 000, 1 500 ou 600 m : un brouillard calculé selon la distance efface le fond de la vallée, puis les plaques lointaines. La lumière baisse, la pluie tombe inclinée par le vent, des gouttes coulent sur l'objectif de la lunette, la balle soulève de la boue au lieu de la poussière, et le bruit de la pluie couvre en partie le gong lointain. Les gouttes ne dévient pas la balle de façon mesurable : le jeu n'en tient pas compte.
 

@@ -1,0 +1,79 @@
+package monde
+
+import (
+	"math"
+
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
+)
+
+// Arbre : un conifère. Seul le tronc arrête la balle ; les branches et les
+// aiguilles la laissent passer, mais cachent la vue.
+type Arbre struct {
+	Pied     balistique.Vec3
+	Rayon    float64 // rayon du tronc, en m
+	Hauteur  float64 // hauteur totale, en m
+	Couronne float64 // rayon des branches basses, en m
+}
+
+// Traverse implémente balistique.Obstacle : le segment [a, b] coupe-t-il le
+// tronc, un cylindre vertical ?
+func (t Arbre) Traverse(a, b balistique.Vec3) (float64, bool) {
+	dx, dz := b.X-a.X, b.Z-a.Z
+	fx, fz := a.X-t.Pied.X, a.Z-t.Pied.Z
+	qa := dx*dx + dz*dz
+	if qa == 0 {
+		return 0, false
+	}
+	qb := 2 * (fx*dx + fz*dz)
+	qc := fx*fx + fz*fz - t.Rayon*t.Rayon
+	disc := qb*qb - 4*qa*qc
+	if disc < 0 {
+		return 0, false
+	}
+	f := (-qb - math.Sqrt(disc)) / (2 * qa)
+	if f < 0 || f > 1 {
+		return 0, false
+	}
+	y := a.Y + f*(b.Y-a.Y)
+	if y < t.Pied.Y || y > t.Pied.Y+0.9*t.Hauteur {
+		return 0, false
+	}
+	return f, true
+}
+
+// Bloc : un bâtiment, une boîte alignée sur les axes.
+type Bloc struct {
+	Min, Max balistique.Vec3
+}
+
+// Traverse implémente balistique.Obstacle (méthode des tranches).
+func (k Bloc) Traverse(a, b balistique.Vec3) (float64, bool) {
+	t0, t1 := 0.0, 1.0
+	for _, ax := range [3][4]float64{
+		{a.X, b.X, k.Min.X, k.Max.X},
+		{a.Y, b.Y, k.Min.Y, k.Max.Y},
+		{a.Z, b.Z, k.Min.Z, k.Max.Z},
+	} {
+		o, d, lo, hi := ax[0], ax[1]-ax[0], ax[2], ax[3]
+		if d == 0 {
+			if o < lo || o > hi {
+				return 0, false
+			}
+			continue
+		}
+		ta, tb := (lo-o)/d, (hi-o)/d
+		if ta > tb {
+			ta, tb = tb, ta
+		}
+		t0, t1 = math.Max(t0, ta), math.Min(t1, tb)
+		if t0 > t1 {
+			return 0, false
+		}
+	}
+	return t0, true
+}
+
+// Contient dit si un point est dans le bloc.
+func (k Bloc) Contient(p balistique.Vec3) bool {
+	return p.X >= k.Min.X && p.X <= k.Max.X && p.Y >= k.Min.Y && p.Y <= k.Max.Y && p.Z >= k.Min.Z && p.Z <= k.Max.Z
+}

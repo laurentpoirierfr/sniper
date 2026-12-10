@@ -1,8 +1,8 @@
 // Commande volkov : le jeu.
 //
-//	go run ./cmd/volkov                    # stand d'exercice : choix de l'arme, plaques de 100 à 1 000 m
+//	go run ./cmd/volkov                    # choix du stand, de l'arme et des conditions
 //	go run ./cmd/volkov -mode grigori      # le stand de Grigori (chapitre 1), à la .22 LR
-//	go run ./cmd/volkov -calibre 308win -lunette tactique-525   # stand d'exercice sans passer par le choix
+//	go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 package main
 
 import (
@@ -16,7 +16,9 @@ import (
 )
 
 func main() {
-	mode := flag.String("mode", "exercice", "exercice (stand de 1 000 m) ou grigori (chapitre 1)")
+	mode := flag.String("mode", "exercice", "exercice (choix du stand et de l'arme) ou grigori (chapitre 1)")
+	stand := flag.String("stand", "", "stand de tir : vallee, foret, montee, descente, tour ou grigori")
+	neige := flag.Bool("neige", false, "sol enneigé")
 	calibre := flag.String("calibre", "", "identifiant du calibre ; donné, la partie commence sans écran de choix")
 	munition := flag.String("munition", "", "identifiant de la munition (défaut du calibre si vide)")
 	lunette := flag.String("lunette", "", "identifiant de la lunette")
@@ -51,23 +53,28 @@ func main() {
 	var cond *jeu.Conditions
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "alt", "temp", "hum", "vent", "heure", "rafales", "pluie":
+		case "alt", "temp", "hum", "vent", "heure", "rafales", "pluie", "neige":
 			cond = &jeu.Conditions{AltitudeM: *alt, TempC: *temp, HumiditePct: *hum,
-				VentMS: *vent, VentHeure: *heure, Rafales: jeu.Rafales(*rafales), Pluie: jeu.Pluie(*pluie)}
+				VentMS: *vent, VentHeure: *heure, Rafales: jeu.Rafales(*rafales), Pluie: jeu.Pluie(*pluie), Neige: *neige}
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
 	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol}
 
-	fabrique := jeu.NouvelExercice
-	if *mode == "grigori" {
-		fabrique = jeu.NouveauStand
-	} else if *mode != "exercice" {
+	switch *mode {
+	case "grigori":
+		*stand = "grigori"
+	case "exercice":
+	default:
 		log.Fatalf("mode %q inconnu : exercice ou grigori", *mode)
 	}
+	if _, err := jeu.TrouverStand(*stand); err != nil {
+		log.Fatal(err)
+	}
+	o.Stand = *stand
 	preparer := func(o jeu.OptionsStand) (*jeu.Partie, error) {
 		o.SansVent = *calme
-		p, err := fabrique(cat, lun, o)
+		p, err := jeu.Ouvrir(cat, lun, o)
 		if err == nil && *cible > 0 {
 			err = p.Viser(*cible - 1)
 		}
@@ -89,7 +96,7 @@ func main() {
 	if *mode == "exercice" && *calibre == "" && *lunette == "" {
 		rendu.Lancer(nil, &rendu.Menu{
 			Munitions: cat, Lunettes: lun, Fabrique: preparer,
-			Choix: jeu.OptionsStand{Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", Conditions: cond},
+			Choix: jeu.OptionsStand{Stand: *stand, Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", Conditions: cond},
 		}, opts)
 		return
 	}

@@ -78,7 +78,12 @@ type Conditions struct {
 	// Pluie : elle réduit la visibilité et sature l'air d'eau. Les gouttes
 	// elles-mêmes ne dévient pas la balle de façon mesurable.
 	Pluie Pluie
+	// Neige : le sol est enneigé. Sous 1 °C, la pluie tombe en neige.
+	Neige bool
 }
+
+// NeigeQuiTombe dit si les précipitations sont de la neige.
+func (c Conditions) NeigeQuiTombe() bool { return c.Pluie > SansPluie && c.TempC <= 1 }
 
 // Atmosphere renvoie l'atmosphère correspondante. Sous la pluie, l'air est
 // saturé : l'humidité est de 100 %.
@@ -117,8 +122,9 @@ type Prereglage struct {
 var Prereglages = []Prereglage{
 	{"Darra-ye Sang en automne", Conditions{AltitudeM: 2200, TempC: 18, HumiditePct: 25, VentMS: 4, VentHeure: 2.33, Rafales: RafalesMoyennes}},
 	{"Niveau de la mer, air calme", Conditions{AltitudeM: 0, TempC: 15, HumiditePct: 0, VentMS: 0, VentHeure: 3}},
-	{"Le col en hiver", Conditions{AltitudeM: 3400, TempC: -12, HumiditePct: 60, VentMS: 7, VentHeure: 9, Rafales: RafalesFortes}},
+	{"Le col en hiver", Conditions{AltitudeM: 3400, TempC: -12, HumiditePct: 60, VentMS: 7, VentHeure: 9, Rafales: RafalesFortes, Neige: true}},
 	{"Plaine en été", Conditions{AltitudeM: 300, TempC: 40, HumiditePct: 15, VentMS: 2.5, VentHeure: 4, Rafales: RafalesLegeres}},
+	{"Tempête de neige", Conditions{AltitudeM: 3000, TempC: -6, HumiditePct: 100, VentMS: 6, VentHeure: 10, Rafales: RafalesFortes, Pluie: PluieModeree, Neige: true}},
 	{"Averse de printemps", Conditions{AltitudeM: 1800, TempC: 9, HumiditePct: 100, VentMS: 5, VentHeure: 1, Rafales: RafalesFortes, Pluie: Averse}},
 }
 
