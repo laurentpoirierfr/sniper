@@ -42,6 +42,9 @@ type etat struct {
 	averse        *averse
 	balle         *rl.Model // la balle du calibre, en vraie grandeur
 	distTir       float64   // distance de la cible visée au dernier tir
+	orbite        orbite    // position de la caméra qui suit la balle, à la souris
+	dirVol        vec       // direction du vol, pour orienter l'orbite après l'impact
+	centreImpact  vec
 	police        texte
 }
 
@@ -101,7 +104,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			decors[p.Lieu] = d
 		}
 		g := math.Max(p.Lunette.GrossMin, math.Min(p.Lunette.GrossMax, o.Grossissement))
-		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true,
+		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie)}
 		brouillard.regler(p.Conditions.Pluie)
@@ -248,11 +251,13 @@ func (e *etat) commandes() {
 		sens := 0.07 * e.champ() / champNormal
 		p.AzimutDeg += float64(d.X) * sens
 		p.SiteDeg = math.Max(-60, math.Min(60, p.SiteDeg-float64(d.Y)*sens))
+	} else {
+		e.commandesOrbite()
 	}
-	if rl.IsMouseButtonPressed(rl.MouseButtonRight) {
+	if rl.IsMouseButtonPressed(rl.MouseButtonRight) && regarde {
 		e.lunette = !e.lunette
 	}
-	if w := rl.GetMouseWheelMove(); w != 0 && e.lunette {
+	if w := rl.GetMouseWheelMove(); w != 0 && e.lunette && regarde {
 		l := p.Lunette
 		e.grossissement = math.Max(l.GrossMin, math.Min(l.GrossMax, e.grossissement*math.Pow(1.15, float64(w))))
 	}
@@ -302,12 +307,7 @@ func (e *etat) impact(imp jeu.Impact) {
 	}
 	if e.suivie {
 		e.suivie, e.finSuivi = false, p.Temps+attenteImpact
-		// On recule pour voir l'impact en entier, dans l'axe du vol.
-		c := e.camSuivi
-		dir := vec{X: float64(c.Target.X - c.Position.X), Y: float64(c.Target.Y - c.Position.Y), Z: float64(c.Target.Z - c.Position.Z)}
-		dir = dir.Mul(1 / dir.Norme())
-		pos := imp.Pos.Sub(dir.Mul(1.6)).Add(haut.Mul(0.15))
-		e.camSuivi = rl.Camera3D{Position: v3(pos), Target: v3(imp.Pos), Up: v3(haut), Fovy: 40, Projection: rl.CameraPerspective}
+		e.centreImpact = imp.Pos // la caméra recule et tourne autour de l'impact
 	}
 }
 
@@ -323,16 +323,15 @@ func (e *etat) champ() float64 {
 func (e *etat) camera() rl.Camera3D {
 	p := e.p
 	if e.suivie && p.Balle != nil {
-		v := p.Balle.Vel.Mul(1 / p.Balle.Vel.Norme())
-		droite := v.Vectoriel(haut)
-		// Juste derrière la balle, un peu au-dessus et à droite : on la voit
-		// de trois quarts arrière, en vraie grandeur, avec la cible devant elle.
-		pos := p.Balle.Pos.Sub(v.Mul(0.05)).Add(haut.Mul(0.016)).Add(droite.Mul(0.065))
-		e.camSuivi = rl.Camera3D{Position: v3(pos), Target: v3(p.Balle.Pos.Add(v.Mul(0.045))), Up: v3(haut), Fovy: 40, Projection: rl.CameraPerspective}
+		// Autour du milieu de la balle, à quelques centimètres.
+		e.dirVol = p.Balle.Vel.Mul(1 / p.Balle.Vel.Norme())
+		e.camSuivi = e.auDessusDuSol(e.orbite.camera(p.Balle.Pos.Add(e.dirVol.Mul(0.015)), e.dirVol, reculBalle))
 		return e.camSuivi
 	}
 	if e.finSuivi > 0 {
-		return e.camSuivi // on regarde l'impact encore un instant
+		// On regarde l'impact encore un instant, de plus loin.
+		e.camSuivi = e.auDessusDuSol(e.orbite.camera(e.centreImpact, e.dirVol, reculImpact))
+		return e.camSuivi
 	}
 	pt := p.Pointage()
 	if !e.lunette {
@@ -366,6 +365,8 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	}
 	if !vueTireur {
 		t.ecrire("Caméra qui suit la balle", w/2-t.largeur("Caméra qui suit la balle", 20)/2, h*0.16+50, 20, blanc)
+		aide := "Souris : tourner autour · molette : recul · R : vue par défaut · clic gauche : revenir au tireur"
+		t.ecrire(aide, w/2-t.largeur(aide, 16)/2, h-36, 16, rl.Fade(blanc, 0.8))
 	}
 
 	cond := fmt.Sprintf("Altitude %s m · %.0f °C · %.0f %% · air %s kg/m³",
