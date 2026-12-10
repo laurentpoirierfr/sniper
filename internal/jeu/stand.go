@@ -330,6 +330,12 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	case Ville:
 		p.batirVille(pl.vallee.Graine, portee)
 	}
+	switch p.Paysage {
+	case Aride:
+		p.semerRochers(pl.vallee.Graine, portee, pl.vallee.DemiCouloir+80, 600)
+	case Foret:
+		p.semerRochers(pl.vallee.Graine, portee, pl.vallee.DemiCouloir+60, 300)
+	}
 
 	cal, mun, l := o.Calibre, o.Munition, o.Lunette
 	if cal == "" {
@@ -365,6 +371,35 @@ func (p *Partie) degage(x, z float64) float64 {
 		vers(f.Pied)
 	}
 	return d
+}
+
+// semerRochers sème des blocs de pierre dans la vallée, beaucoup de petits
+// et quelques gros, en partie enterrés, hors des couloirs de tir et du
+// pied des arbres ; essais : nombre de tirages.
+func (p *Partie) semerRochers(graine uint64, portee, largeur float64, essais int) {
+	alea := rand.New(rand.NewPCG(graine, 13))
+	for range essais {
+		x := p.Oeil.X - 60 + alea.Float64()*(portee+220)
+		z := (alea.Float64()*2 - 1) * largeur
+		u := alea.Float64()
+		r := 0.35 + 2.6*u*u*u
+		if p.degage(x, z) < r+3 {
+			continue
+		}
+		libre := true
+		for _, a := range p.Arbres {
+			if math.Hypot(a.Pied.X-x, a.Pied.Z-z) < r+a.Rayon+0.5 {
+				libre = false
+				break
+			}
+		}
+		if !libre {
+			continue
+		}
+		aplat := 0.45 + 0.4*alea.Float64()
+		y := p.Relief.Hauteur(x, z) + r*aplat*0.35
+		p.Rochers = append(p.Rochers, monde.Rocher{Centre: balistique.Vec3{X: x, Y: y, Z: z}, Rayon: r, Aplat: aplat})
+	}
 }
 
 // planterForet couvre la vallée de cèdres, sauf dans les couloirs de tir.

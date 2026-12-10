@@ -50,8 +50,9 @@ type etat struct {
 	carnet        *carnet.Carnet // le carnet qui se garde d'une partie à l'autre
 	carnetOuvert  bool
 	modeles       *lesModeles
-	coupT         float64 // instant du dernier coup, pour le recul
-	foret         [variantesCedre][]rl.Matrix
+	coupT         float64       // instant du dernier coup, pour le recul
+	foret         [][]rl.Matrix // cèdres, par variante
+	rochers       [][]rl.Matrix
 	page          int
 	saisie        string  // note en cours d'écriture
 	distTir       float64 // distance de la cible visée au dernier tir
@@ -134,7 +135,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
-			coupT: -10, foret: placerCedres(p.Arbres), carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
+			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
@@ -274,7 +275,8 @@ func (e *etat) scene(cam rl.Camera3D) {
 	rl.BeginShaderMode(e.air.shader)
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
-	cedres := e.modeles.dessinerCedres(e.foret, p.Conditions.Neige)
+	cedres := e.modeles.dessinerLot("cedre", e.foret, p.Conditions.Neige)
+	e.modeles.dessinerLot("rocher", e.rochers, p.Conditions.Neige)
 	dessinerDecor(p, !cedres)
 	dessinerTable(p, e.modeles.poste)
 	if !e.lunette || !(!e.suivie && e.finSuivi == 0) {

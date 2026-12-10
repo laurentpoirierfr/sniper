@@ -35,3 +35,23 @@ func TestBloc(t *testing.T) {
 		t.Fatalf("toit touché en %v, %v", f, ok)
 	}
 }
+
+func TestRocher(t *testing.T) {
+	r := Rocher{Centre: balistique.Vec3{X: 100, Y: 0, Z: 0}, Rayon: 2, Aplat: 0.5}
+	// De face, à mi-hauteur : la balle entre à x = 98.
+	f, ok := r.Traverse(balistique.Vec3{X: 90}, balistique.Vec3{X: 110})
+	if !ok || math.Abs(90+20*f-98) > 1e-9 {
+		t.Fatalf("de face : %v %.4f", ok, f)
+	}
+	// Au-dessus du rocher aplati (demi-hauteur 1 m) : rien.
+	if _, ok := r.Traverse(balistique.Vec3{X: 90, Y: 1.2}, balistique.Vec3{X: 110, Y: 1.2}); ok {
+		t.Fatal("la balle passe au-dessus")
+	}
+	// À côté, ou trop court.
+	if _, ok := r.Traverse(balistique.Vec3{X: 90, Z: 2.1}, balistique.Vec3{X: 110, Z: 2.1}); ok {
+		t.Fatal("la balle passe à côté")
+	}
+	if _, ok := r.Traverse(balistique.Vec3{X: 90}, balistique.Vec3{X: 97}); ok {
+		t.Fatal("segment trop court")
+	}
+}

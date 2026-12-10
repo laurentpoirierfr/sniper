@@ -83,6 +83,7 @@ type Partie struct {
 	// tireur (indice dans Blocs, −1 sans tour). Paysage : Aride, Foret, Ville.
 	Arbres  []monde.Arbre
 	Blocs   []monde.Bloc
+	Rochers []monde.Rocher
 	Tour    int
 	Paysage string
 	// SansTable : pas de table de tir devant le tireur.
@@ -139,6 +140,9 @@ func (p *Partie) obstacles() []balistique.Obstacle {
 	}
 	for _, b := range p.Blocs {
 		obs = append(obs, b)
+	}
+	for _, r := range p.Rochers {
+		obs = append(obs, r)
 	}
 	return obs
 }

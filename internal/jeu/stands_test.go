@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/monde"
 	"github.com/laurentpoirierfr/sniper/internal/munitions"
 	"github.com/laurentpoirierfr/sniper/internal/optiques"
 )
@@ -156,6 +157,27 @@ func TestObstaclesArretentLaBalle(t *testing.T) {
 	imp = tirerVers(t, v, mur)
 	if imp.Cible >= 0 || !k.Contient(imp.Pos.Add(imp.Pos.Sub(v.Oeil).Mul(0.001))) && !proche(k, imp.Pos) {
 		t.Fatalf("balle arrêtée en %+v, immeuble %+v", imp.Pos, k)
+	}
+}
+
+func TestRocherArreteLaBalle(t *testing.T) {
+	p := ouvrir(t, "vallee", OptionsStand{SansVent: true, SansTremblement: true})
+	// Le plus proche des gros rochers devant le tireur.
+	var r monde.Rocher
+	best := math.Inf(1)
+	for _, x := range p.Rochers {
+		if d := x.Centre.X - p.Oeil.X; x.Rayon > 1.2 && d > 25 && d < best && math.Abs(x.Centre.Z-p.Oeil.Z) < d/2 {
+			r, best = x, d
+		}
+	}
+	if math.IsInf(best, 1) {
+		t.Fatal("pas de gros rocher devant le tireur")
+	}
+	imp := tirerVers(t, p, r.Centre.Add(balistique.Vec3{Y: r.Rayon * r.Aplat * 0.4}))
+	q := imp.Pos.Sub(r.Centre)
+	n := math.Sqrt(q.X*q.X/(r.Rayon*r.Rayon) + q.Y*q.Y/(r.Rayon*r.Aplat*r.Rayon*r.Aplat) + q.Z*q.Z/(r.Rayon*r.Rayon))
+	if imp.Cible >= 0 || math.Abs(n-1) > 0.05 {
+		t.Fatalf("balle arrêtée en %+v (%.2f du rocher), rocher %+v", imp.Pos, n, r)
 	}
 }
 

@@ -210,6 +210,7 @@ def cuire(ob, ombre_sol=0.0, neige=False):
     veine = ob.get("veine", 0.0)
     graine = ob.get("graine", 0)
     brillant = ob.get("brillant", 0.0)
+    strates = ob.get("strates", 0.0)
     attr = me.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
     normales = me.corner_normals  # lissées, sauf sur les arêtes vives
     for poly in me.polygons:
@@ -224,6 +225,8 @@ def cuire(ob, ombre_sol=0.0, neige=False):
                 c *= 1 + trame * noise.noise(co * 60 + Vector((graine, 0, 0)))
             if veine:  # veines du bois, dans le sens de la longueur (x)
                 c *= 1 + veine * math.sin(co.y * 90 + 4 * noise.noise(co * Vector((2, 25, 25))))
+            if strates:  # couches de la roche, presque horizontales
+                c *= 1 + strates * math.sin(co.z * 11 + co.x * 2 + 3 * noise.noise(co * 1.5))
             if neige:
                 # Par plaques : le dessus des branches, pas tout.
                 plaque = min(1.0, max(0.0, 0.5 + 1.5 * noise.noise(co * 0.9 + Vector((7, 3, 1)))))

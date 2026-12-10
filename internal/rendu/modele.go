@@ -46,13 +46,13 @@ func chargerModele(nom string, shader rl.Shader) *rl.Model {
 type lesModeles struct {
 	poste  *rl.Model            // le poste de tir, à l'aplomb de l'œil
 	fusils map[string]*rl.Model // par lunette, chargés à la demande
-	cedres map[string]*rl.Model // par variante, sec ou enneigé
+	lots   map[string]*rl.Model // cèdres et rochers, par variante, secs ou enneigés
 	air    air
 }
 
 func nouveauxModeles(a air) *lesModeles {
 	return &lesModeles{poste: chargerModele("poste.glb", a.shader), fusils: map[string]*rl.Model{},
-		cedres: map[string]*rl.Model{}, air: a}
+		lots: map[string]*rl.Model{}, air: a}
 }
 
 // Les cèdres : trois variantes d'un arbre de référence (hauteur et rayon
@@ -66,8 +66,8 @@ const (
 // placerCedres renvoie, pour chaque variante, la matrice de placement de
 // chacun des arbres : à l'échelle de sa hauteur et de sa couronne, tourné
 // au hasard autour de son tronc.
-func placerCedres(arbres []monde.Arbre) [variantesCedre][]rl.Matrix {
-	var res [variantesCedre][]rl.Matrix
+func placerCedres(arbres []monde.Arbre) [][]rl.Matrix {
+	res := make([][]rl.Matrix, variantesCedre)
 	for i, a := range arbres {
 		k := float32(a.Couronne / couronneCedre)
 		t := rl.MatrixScale(k, float32(a.Hauteur/hauteurCedre), k)
@@ -78,26 +78,42 @@ func placerCedres(arbres []monde.Arbre) [variantesCedre][]rl.Matrix {
 	return res
 }
 
-// dessinerCedres dessine la forêt, chaque variante d'un seul appel. Elle
-// renvoie faux si un modèle manque : le jeu dessine alors ses cèdres en cônes.
-func (m *lesModeles) dessinerCedres(foret [variantesCedre][]rl.Matrix, neige bool) bool {
-	for v, places := range foret {
-		if len(places) == 0 {
+// variantesRocher : les rochers de référence ont un rayon de 1 m.
+const variantesRocher = 4
+
+// placerRochers renvoie, pour chaque variante, la matrice de placement de
+// chacun des rochers : à l'échelle de son rayon et de son aplatissement.
+func placerRochers(rochers []monde.Rocher) [][]rl.Matrix {
+	res := make([][]rl.Matrix, variantesRocher)
+	for i, r := range rochers {
+		t := rl.MatrixScale(float32(r.Rayon), float32(r.Rayon*r.Aplat), float32(r.Rayon))
+		t = rl.MatrixMultiply(t, rl.MatrixRotateY(float32(i)*2.39996))
+		t = rl.MatrixMultiply(t, rl.MatrixTranslate(float32(r.Centre.X), float32(r.Centre.Y), float32(r.Centre.Z)))
+		res[i%variantesRocher] = append(res[i%variantesRocher], t)
+	}
+	return res
+}
+
+// dessinerLot dessine des modèles en nombre (cedre-1.glb, cedre-2.glb…),
+// chaque variante d'un seul appel. Elle renvoie faux si un modèle manque.
+func (m *lesModeles) dessinerLot(prefixe string, places [][]rl.Matrix, neige bool) bool {
+	for v, pl := range places {
+		if len(pl) == 0 {
 			continue
 		}
-		nom := fmt.Sprintf("cedre-%d", v+1)
+		nom := fmt.Sprintf("%s-%d", prefixe, v+1)
 		if neige {
 			nom += "-neige"
 		}
-		c, ok := m.cedres[nom]
+		c, ok := m.lots[nom]
 		if !ok {
 			c = chargerModele(nom+".glb", m.air.instances.shader)
-			m.cedres[nom] = c
+			m.lots[nom] = c
 		}
 		if c == nil {
 			return false
 		}
-		rl.DrawMeshInstanced(c.GetMeshes()[0], c.GetMaterials()[0], places, len(places))
+		rl.DrawMeshInstanced(c.GetMeshes()[0], c.GetMaterials()[0], pl, len(pl))
 	}
 	return true
 }
@@ -130,7 +146,7 @@ func (m *lesModeles) fermer() {
 	for _, f := range m.fusils {
 		tous = append(tous, f)
 	}
-	for _, c := range m.cedres {
+	for _, c := range m.lots {
 		tous = append(tous, c)
 	}
 	for _, x := range tous {

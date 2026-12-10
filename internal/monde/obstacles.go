@@ -77,3 +77,36 @@ func (k Bloc) Traverse(a, b balistique.Vec3) (float64, bool) {
 func (k Bloc) Contient(p balistique.Vec3) bool {
 	return p.X >= k.Min.X && p.X <= k.Max.X && p.Y >= k.Min.Y && p.Y <= k.Max.Y && p.Z >= k.Min.Z && p.Z <= k.Max.Z
 }
+
+// Rocher : un bloc de pierre, un ellipsoïde aplati en partie enterré.
+type Rocher struct {
+	Centre balistique.Vec3
+	Rayon  float64 // demi-largeur, en m
+	Aplat  float64 // demi-hauteur / demi-largeur
+}
+
+// Traverse implémente balistique.Obstacle : on ramène l'ellipsoïde à une
+// sphère unité en divisant les hauteurs par l'aplatissement.
+func (r Rocher) Traverse(a, b balistique.Vec3) (float64, bool) {
+	unite := func(p balistique.Vec3) balistique.Vec3 {
+		q := p.Sub(r.Centre)
+		return balistique.Vec3{X: q.X / r.Rayon, Y: q.Y / (r.Rayon * r.Aplat), Z: q.Z / r.Rayon}
+	}
+	pa, pb := unite(a), unite(b)
+	d := pb.Sub(pa)
+	qa := d.Dot(d)
+	if qa == 0 {
+		return 0, false
+	}
+	qb := 2 * pa.Dot(d)
+	qc := pa.Dot(pa) - 1
+	disc := qb*qb - 4*qa*qc
+	if disc < 0 {
+		return 0, false
+	}
+	f := (-qb - math.Sqrt(disc)) / (2 * qa)
+	if f < 0 || f > 1 {
+		return 0, false
+	}
+	return f, true
+}
