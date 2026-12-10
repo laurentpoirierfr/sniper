@@ -110,6 +110,10 @@ type Partie struct {
 	PositionTambour float64   // repère du tambour (ou clics de hausse si tourelle)
 	ClicsDerive     int
 	angleZero       float64
+	// MiseAuPoint : distance de parallaxe de la lunette, en m.
+	MiseAuPoint float64
+	// Eclairage : intensité du réticule éclairé, de 0 (éteint) à 5.
+	Eclairage int
 
 	// La balle en vol.
 	Balle      *balistique.Balle
@@ -175,6 +179,11 @@ func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, cali
 		p.PositionTambour = 0
 	}
 	p.ClicsDerive = 0
+	p.MiseAuPoint = l.Parallaxe.DistanceM
+	p.Eclairage = 0
+	if l.Eclairage {
+		p.Eclairage = 3
+	}
 	return nil
 }
 

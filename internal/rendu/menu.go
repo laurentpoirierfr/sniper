@@ -346,7 +346,7 @@ func (e *ecranMenu) apercuReticule(l *optiques.Lunette, cx, cy, rayon float32, p
 	// l'entoure, puis un anneau couleur papier masque les coins.
 	rl.EndScissorMode()
 	rl.BeginScissorMode(int32(cx-rayon), int32(cy-rayon), int32(2*rayon)+1, int32(2*rayon)+1)
-	dessinerReticule(l, ch, cx, cy, px)
+	dessinerReticule(l, ch, cx, cy, px, 3)
 	rl.DrawRing(rl.NewVector2(cx, cy), rayon, rayon*1.5, 0, 360, 96, papier)
 	rl.EndScissorMode()
 	rl.BeginScissorMode(int32(panneau.X), int32(panneau.Y), int32(panneau.Width), int32(panneau.Height))

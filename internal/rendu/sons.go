@@ -15,6 +15,7 @@ type sons struct {
 	actifs           bool
 	tir, gong, terre rl.Sound
 	pluie            rl.Sound // bruit de fond, joué en boucle
+	clic, cran       rl.Sound // réglages de la lunette
 	aJouer           []sonDiffere
 }
 
@@ -47,6 +48,14 @@ func chargerSons() *sons {
 	s.terre = synthese(0.15, func(t float64) float64 {
 		prec += 0.15 * ((alea.Float64()*2 - 1) - prec) // bruit adouci
 		return 3 * prec * math.Exp(-t/0.03)
+	})
+	// Clic de tourelle : une impulsion très brève et aiguë, un petit ressort.
+	s.clic = synthese(0.03, func(t float64) float64 {
+		return (alea.Float64()*2-1)*math.Exp(-t/0.0012) + 0.4*math.Sin(2*math.Pi*3200*t)*math.Exp(-t/0.004)
+	})
+	// Cran du tambour ou de la molette : plus grave et plus mat.
+	s.cran = synthese(0.05, func(t float64) float64 {
+		return 0.7*(alea.Float64()*2-1)*math.Exp(-t/0.003) + 0.5*math.Sin(2*math.Pi*900*t)*math.Exp(-t/0.01)
 	})
 	// Pluie : un bruit large, grave et doux, semé de petits impacts.
 	doux := 0.0

@@ -26,6 +26,8 @@ go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous un
 | C | caméra qui suit la balle au ralenti |
 | Souris, molette (caméra qui suit la balle) | tourner autour de la balle, puis de l'impact ; reculer ou approcher. R : vue par défaut ; clic gauche : revenir au tireur |
 | V | afficher ou masquer les aides (vent, cible visée, réglage conseillé) |
+| Page ↑ ↓ | molette de parallaxe (lunette tactique), de 10 m à l'infini |
+| L | intensité du réticule éclairé (éteint, puis 1 à 5) |
 | R | régler la lunette comme conseillé pour la plaque visée |
 | T | corriger d'après l'écart du dernier tir sur la plaque visée |
 | Tab (maintenu) | carnet de tir |
@@ -53,6 +55,12 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 ![La tour : la ville vue du toit](assets/stand-tour.png)
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
+
+### La lunette
+
+Chaque cran s'entend : le clic sec des tourelles, le cran plus sourd du tambour et de la molette de parallaxe. Le réticule éclairé (PSO-1, lunette tactique) se règle de éteint à 5 : par temps sombre, sous la pluie ou en forêt, il ressort mieux.
+
+La parallaxe : l'image de la cible ne se forme dans le plan du réticule qu'à la distance de mise au point de la lunette. Ailleurs, quand l'œil n'est pas centré derrière l'oculaire, l'image glisse sous le réticule et le tir part à côté, d'autant plus que l'objectif est grand et la cible loin de la distance de mise au point : jusqu'à 0,25 mrad, 25 cm à 1 000 m, pour la lunette tactique (objectif de 56 mm) réglée à 100 m. Une ombre en croissant au bord du champ montre que l'œil est décentré ; retenir son souffle stabilise la tête. Les lunettes militaires et la TOZ ont une mise au point fixe (300 m et 50 m) ; la lunette tactique a une molette, de 10 m à l'infini, qu'on règle sur la distance de la cible.
 
 ### Lire le vent
 
@@ -182,7 +190,6 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
-2. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
-3. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi, et les cerfs-volants de Bilal pour lire le vent.
-4. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
+2. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi, et les cerfs-volants de Bilal pour lire le vent.
+3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

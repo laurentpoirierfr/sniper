@@ -92,3 +92,27 @@ func TestMauvaisReglage(t *testing.T) {
 		t.Fatal("lunette incohérente acceptée")
 	}
 }
+
+func TestParallaxe(t *testing.T) {
+	cat, err := Charger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range cat.Lunettes {
+		if l.Parallaxe.DistanceM <= 0 || l.Parallaxe.Reglable && (l.Parallaxe.MinM <= 0 || l.Parallaxe.MinM > l.Parallaxe.DistanceM) {
+			t.Errorf("%s : parallaxe %+v", l.ID, l.Parallaxe)
+		}
+	}
+	l, _ := cat.Trouver("tactique-525")
+	if e := l.ErreurParallaxeMrad(100, 100, 1); e != 0 {
+		t.Fatalf("à la distance de mise au point, erreur %.3f", e)
+	}
+	// Objectif de 56 mm, mise au point à 100 m, cible à 1 000 m, œil au bord :
+	// 0,028 × (0,01 − 0,001) = 0,25 mrad, soit 25 cm à 1 000 m.
+	if e := l.ErreurParallaxeMrad(100, 1000, 1); math.Abs(e-0.252) > 0.001 {
+		t.Fatalf("erreur %.3f mrad", e)
+	}
+	if a, b := l.ErreurParallaxeMrad(300, 100, 1), l.ErreurParallaxeMrad(300, 1000, 1); a*b >= 0 {
+		t.Fatal("l'erreur doit changer de sens de part et d'autre de la mise au point")
+	}
+}

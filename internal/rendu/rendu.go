@@ -308,6 +308,7 @@ func (e *etat) commandes() {
 		e.tirer()
 	}
 	touche := func(k int32) bool { return rl.IsKeyPressed(k) || rl.IsKeyPressedRepeat(k) }
+	hausse, derive, mise := p.PositionTambour, p.ClicsDerive, p.MiseAuPoint
 	switch {
 	case touche(rl.KeyUp):
 		p.TournerHausse(1)
@@ -317,6 +318,25 @@ func (e *etat) commandes() {
 		p.TournerDerive(1)
 	case touche(rl.KeyLeft):
 		p.TournerDerive(-1)
+	case touche(rl.KeyPageUp):
+		p.TournerParallaxe(1)
+	case touche(rl.KeyPageDown):
+		p.TournerParallaxe(-1)
+	}
+	// Chaque cran s'entend : clic sec des tourelles, cran plus sourd du
+	// tambour et de la molette de parallaxe.
+	switch {
+	case p.ClicsDerive != derive || p.PositionTambour != hausse && p.Tambour == nil:
+		e.sons.jouer(e.sons.clic, 0.5)
+	case p.PositionTambour != hausse || p.MiseAuPoint != mise:
+		e.sons.jouer(e.sons.cran, 0.5)
+	}
+	if rl.IsKeyPressed(rl.KeyL) {
+		if p.Eclairage == 5 {
+			p.RegleEclairage(-5)
+		} else {
+			p.RegleEclairage(1)
+		}
 	}
 	p.RetenirSouffle(rl.IsKeyDown(rl.KeyLeftShift) || rl.IsKeyDown(rl.KeyRightShift))
 	if rl.IsKeyPressed(rl.KeyC) {
@@ -391,6 +411,11 @@ func (e *etat) camera() rl.Camera3D {
 	if !e.lunette {
 		// Sans lunette, le tremblement ne se voit presque pas.
 		pt = balistique.Pointage{Oeil: p.Oeil, AzimutDeg: p.AzimutDeg, SiteDeg: p.SiteDeg}
+	} else {
+		// Parallaxe : l'image glisse sous le réticule, qui reste l'axe du tir.
+		d, h := p.ErreurParallaxe()
+		pt.AzimutDeg -= d / 1000 * 180 / math.Pi
+		pt.SiteDeg -= h / 1000 * 180 / math.Pi
 	}
 	return rl.Camera3D{
 		Position: v3(pt.Oeil), Target: v3(pt.Oeil.Add(pt.Visee())), Up: v3(haut),
@@ -408,7 +433,8 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	if vueTireur && e.lunette {
 		// Pixels par mrad : la moitié de la hauteur de l'écran couvre la moitié du champ.
 		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
-		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px)
+		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px, p.Eclairage)
+		ombreOeil(p.Excentrage())
 		masqueLunette() // après le réticule, qui ne doit pas déborder du champ
 		if p.Lunette.GrossMax > p.Lunette.GrossMin {
 			g := virgule("%.1f×", e.grossissement)
