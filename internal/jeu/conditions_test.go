@@ -70,3 +70,18 @@ func TestPluie(t *testing.T) {
 		t.Fatal("visibilités incohérentes avec le stand")
 	}
 }
+
+func TestMirage(t *testing.T) {
+	ete := Conditions{TempC: 38, VentMS: 1}
+	if m := ete.Mirage(); m < 0.8 {
+		t.Fatalf("plaine en été : mirage %.2f", m)
+	}
+	if m := (Conditions{TempC: 38, VentMS: 9}).Mirage(); m > 0.3 {
+		t.Fatalf("vent fort : mirage %.2f", m)
+	}
+	for _, c := range []Conditions{{TempC: -5}, {TempC: 30, Neige: true}, {TempC: 30, Pluie: Bruine}} {
+		if m := c.Mirage(); m != 0 {
+			t.Fatalf("%+v : mirage %.2f", c, m)
+		}
+	}
+}

@@ -9,6 +9,7 @@ package rendu
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
@@ -41,9 +42,13 @@ type etat struct {
 	air           air
 	averse        *averse
 	balle         *rl.Model // la balle du calibre, en vraie grandeur
-	distTir       float64   // distance de la cible visée au dernier tir
-	orbite        orbite    // position de la caméra qui suit la balle, à la souris
-	dirVol        vec       // direction du vol, pour orienter l'orbite après l'impact
+	mirage        *mirage
+	herbes        []touffe
+	bouffees      []bouffee
+	alea          *rand.Rand
+	distTir       float64 // distance de la cible visée au dernier tir
+	orbite        orbite  // position de la caméra qui suit la balle, à la souris
+	dirVol        vec     // direction du vol, pour orienter l'orbite après l'impact
 	centreImpact  vec
 	police        texte
 }
@@ -86,6 +91,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	defer son.fermer()
 	brouillard := chargerAir()
 	defer rl.UnloadShader(brouillard.shader)
+	mir := chargerMirage()
+	defer mir.fermer()
 	decors := map[string]decor{}
 	balles := map[string]*rl.Model{}
 
@@ -111,7 +118,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		g := math.Max(p.Lunette.GrossMin, math.Min(p.Lunette.GrossMax, o.Grossissement))
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
-			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie)}
+			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie),
+			mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6))}
 		brouillard.regler(p.Conditions.Pluie)
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
@@ -210,9 +218,36 @@ func (e *etat) image(dt float64) {
 	}
 	e.sons.ambiance(ambiance)
 
+	e.bouffees = souffler(p, e.bouffees, e.alea, dt*ralenti)
+
 	cam := e.camera()
-	rl.BeginDrawing()
-	cielHaut, horizon := ciel(pl)
+	vueTireur := !e.suivie && e.finSuivi == 0
+	ampl := float32(0)
+	if vueTireur {
+		ampl = e.amplitudeMirage()
+	}
+	if ampl > 0 {
+		// Dans la lunette, par temps chaud : la scène passe par le mirage.
+		rl.BeginTextureMode(e.mirage.image())
+		e.scene(cam)
+		rl.EndTextureMode()
+		rl.BeginDrawing()
+		rl.ClearBackground(rl.Black)
+		// Le vent de travers fait défiler les ondes (+ = vers la droite).
+		e.mirage.afficher(float32(p.Temps), ampl, 3*penteVent(p, cam)*7)
+	} else {
+		rl.BeginDrawing()
+		e.scene(cam)
+	}
+	e.averse.dessiner(pl, p.Conditions.NeigeQuiTombe(), dt*ralenti, penteVent(p, cam), vueTireur && e.lunette)
+	e.interface2D(cam)
+	rl.EndDrawing()
+}
+
+// scene dessine le ciel et le monde vus par la caméra.
+func (e *etat) scene(cam rl.Camera3D) {
+	p := e.p
+	cielHaut, horizon := ciel(p.Conditions.Pluie)
 	rl.ClearBackground(horizon)
 	rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
 	rl.BeginMode3D(cam)
@@ -223,14 +258,12 @@ func (e *etat) image(dt float64) {
 	dessinerTable(p)
 	dessinerCibles(p, &e.effets)
 	dessinerDrapeaux(p)
+	dessinerHerbes(p, e.herbes)
 	dessinerPoussieres(p, &e.effets)
+	dessinerBouffees(p, e.bouffees)
 	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
 	rl.EndShaderMode()
 	rl.EndMode3D()
-	vueTireur := !e.suivie && e.finSuivi == 0
-	e.averse.dessiner(pl, p.Conditions.NeigeQuiTombe(), dt*ralenti, penteVent(p, cam), vueTireur && e.lunette)
-	e.interface2D(cam)
-	rl.EndDrawing()
 }
 
 // tirer lâche le coup. Avec la caméra qui suit la balle, le ralenti est

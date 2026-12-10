@@ -54,6 +54,14 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
 
+### Lire le vent
+
+Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est sa force, comme sur un vrai pas de tir :
+
+- **le mirage**, dans la lunette à fort grossissement : l'air chauffé par le sol ondule. Les ondes défilent dans le sens du vent de travers, et « bouillent » sur place quand l'air est calme. Le mirage est fort par temps chaud et sec ; un vent de plus de 6 m/s l'aplatit, la pluie et la neige au sol l'effacent ;
+- **les herbes**, au pied des plaques et le long des lignes de tir, qui se couchent dans le sens du vent et battent avec les rafales ;
+- **la poussière** soulevée par le vent, qui file au ras du sol sur terrain sec quand il dépasse 3 m/s.
+
 ### Le réglage conseillé
 
 Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
@@ -174,8 +182,7 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
-2. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
-3. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
-4. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
-5. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
+2. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
+3. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi, et les cerfs-volants de Bilal pour lire le vent.
+4. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
