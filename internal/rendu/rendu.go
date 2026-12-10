@@ -289,6 +289,17 @@ func (e *etat) commandes() {
 	if rl.IsKeyPressed(rl.KeyC) {
 		e.cameraBalle = !e.cameraBalle
 	}
+	// Régler la lunette comme conseillé, ou corriger d'après le dernier tir.
+	if regarde && (rl.IsKeyPressed(rl.KeyR) || rl.IsKeyPressed(rl.KeyT)) {
+		if c, ok := p.Conseiller(); ok {
+			switch {
+			case rl.IsKeyPressed(rl.KeyR):
+				p.Appliquer(c.Reglage)
+			case c.Correction != nil:
+				p.Appliquer(*c.Correction)
+			}
+		}
+	}
 	if rl.IsKeyPressed(rl.KeyV) {
 		e.aideVent = !e.aideVent
 	}
@@ -402,6 +413,7 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		infos = append(infos, lignesVent(p))
 		if i := p.CibleVisee(); i >= 0 {
 			infos = append(infos, "Visée : "+p.Cibles[i].Nom)
+			infos = append(infos, lignesConseil(p)...)
 		}
 	}
 	if e.cameraBalle {

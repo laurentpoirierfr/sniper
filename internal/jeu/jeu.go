@@ -118,6 +118,8 @@ type Partie struct {
 	ecartNote  bool
 	entree     Entree
 
+	conseil *Conseil // dernier conseil calculé
+
 	Impacts []Impact
 	Carnet  []Entree
 }

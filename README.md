@@ -25,7 +25,9 @@ go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous un
 | Maj | retenir son souffle (six secondes, puis la visée tremble davantage) |
 | C | caméra qui suit la balle au ralenti |
 | Souris, molette (caméra qui suit la balle) | tourner autour de la balle, puis de l'impact ; reculer ou approcher. R : vue par défaut ; clic gauche : revenir au tireur |
-| V | afficher ou masquer les aides (vent, cible visée) |
+| V | afficher ou masquer les aides (vent, cible visée, réglage conseillé) |
+| R | régler la lunette comme conseillé pour la plaque visée |
+| T | corriger d'après l'écart du dernier tir sur la plaque visée |
 | Tab (maintenu) | carnet de tir |
 | H | afficher ou masquer l'aide |
 | Échap | revenir au choix de l'arme, ou quitter |
@@ -51,6 +53,10 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 ![La tour : la ville vue du toit](assets/stand-tour.png)
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
+
+### Le réglage conseillé
+
+Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
 
 ### L'écran de choix
 

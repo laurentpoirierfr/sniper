@@ -174,10 +174,14 @@ func (t texte) panneau(x, y float32, lignes []string, taille float32) {
 
 func reglages(p *jeu.Partie) []string {
 	var hausse string
+	elev := p.ElevationMrad()
+	if math.Abs(elev) < 0.05 {
+		elev = 0 // pas de « −0,0 »
+	}
 	if p.Tambour != nil {
-		hausse = fmt.Sprintf("Hausse : repère %s (%.0f m), %s mrad", virgule("%.2f", p.PositionTambour), p.DistanceTambour(), virgule("%.1f", p.ElevationMrad()))
+		hausse = fmt.Sprintf("Hausse : repère %s (%.0f m), %s mrad", virgule("%.2f", p.PositionTambour), p.DistanceTambour(), virgule("%.1f", elev))
 	} else {
-		hausse = fmt.Sprintf("Hausse : %d clics, %s mrad", int(p.PositionTambour), virgule("%.1f", p.ElevationMrad()))
+		hausse = fmt.Sprintf("Hausse : %d clics, %s mrad", int(p.PositionTambour), virgule("%.1f", elev))
 	}
 	cote := "à droite"
 	if p.ClicsDerive < 0 {
@@ -191,6 +195,43 @@ func reglages(p *jeu.Partie) []string {
 		fmt.Sprintf("%s %s · %s", p.Calibre.Nom, p.Munition.Nom, p.Lunette.Nom),
 		hausse, derive,
 	}
+}
+
+// texteReglage décrit un réglage dans les unités de la lunette.
+func texteReglage(p *jeu.Partie, r jeu.Reglage) string {
+	var h string
+	if p.Tambour != nil {
+		h = fmt.Sprintf("tambour au repère %s (%s mrad)", virgule("%.2f", r.Hausse), virgule("%.1f", r.HausseMrad))
+	} else {
+		h = fmt.Sprintf("hausse %d clics (%s mrad)", int(r.Hausse), virgule("%.1f", r.HausseMrad))
+	}
+	d := "dérive au zéro"
+	if r.ClicsDerive != 0 {
+		cote := "à droite"
+		if r.ClicsDerive < 0 {
+			cote = "à gauche"
+		}
+		d = fmt.Sprintf("dérive %d clics %s", abs(r.ClicsDerive), cote)
+	}
+	s := h + ", " + d
+	if r.HorsPlage {
+		s += " (au-delà de la lunette)"
+	}
+	return s
+}
+
+// lignesConseil : le réglage conseillé pour la plaque visée, et la
+// correction tirée du dernier tir sur elle.
+func lignesConseil(p *jeu.Partie) []string {
+	c, ok := p.Conseiller()
+	if !ok {
+		return nil
+	}
+	l := []string{"Conseil (R) : " + texteReglage(p, c.Reglage)}
+	if c.Correction != nil {
+		l = append(l, "Après le dernier tir (T) : "+texteReglage(p, *c.Correction))
+	}
+	return l
 }
 
 func lignesVent(p *jeu.Partie) string {
@@ -212,6 +253,7 @@ func commandes() []string {
 		"Souris : viser · clic droit : lunette · clic gauche : tirer",
 		"↑ ↓ : hausse · ← → : dérive · molette : grossissement",
 		"Maj : retenir son souffle · C : caméra qui suit la balle",
+		"R : réglage conseillé · T : correction du dernier tir",
 		"V : aides (vent, cible visée) · Tab : carnet · H : cette aide · Échap : retour",
 	}
 }
