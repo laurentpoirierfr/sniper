@@ -9,8 +9,8 @@ import (
 	"log"
 	"os"
 
-	"sniper/internal/balistique"
-	"sniper/internal/munitions"
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/munitions"
 )
 
 func main() {

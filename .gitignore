@@ -12,3 +12,11 @@
 .vscode/
 *.swp
 .DS_Store
+
+# Couverture et profils
+coverage.*
+*.prof
+
+# Réglages locaux
+.env
+.claude/settings.local.json
