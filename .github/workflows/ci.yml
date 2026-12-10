@@ -24,6 +24,13 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: En-têtes graphiques pour raylib (cgo)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libegl-dev libx11-dev \
+            libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libdrm-dev libgbm-dev \
+            libwayland-dev libxkbcommon-dev
+
       - name: Formatage (gofmt)
         run: |
           fichiers=$(gofmt -l .)
@@ -39,10 +46,10 @@ jobs:
       - name: Tests, avec le détecteur de courses
         run: go test -race ./...
 
-      - name: Fiche des calibres à jour
+      - name: Images et fiches des catalogues à jour
         run: |
-          go run ./cmd/doc-calibres > docs/CALIBRES.md
-          git diff --exit-code docs/CALIBRES.md || { echo "Lancer make doc et committer docs/CALIBRES.md"; exit 1; }
+          make doc
+          git diff --exit-code docs/ data/ || { echo "Lancer make doc et committer docs/ et data/"; exit 1; }
 
       - name: Vulnérabilités (govulncheck)
         run: go tool govulncheck ./...
@@ -56,5 +63,8 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: golangci/golangci-lint-action@v9
+        env:
+          # Sans cgo, raylib-go se compile en Go pur : l'analyse n'a pas besoin des en-têtes graphiques.
+          CGO_ENABLED: "0"
         with:
           version: v2.15.0

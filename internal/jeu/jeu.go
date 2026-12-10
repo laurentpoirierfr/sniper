@@ -1,0 +1,411 @@
+// Package jeu contient l'état et les règles d'une partie, sans rendu :
+// le tireur, son arme et sa lunette, le vent, les cibles et le carnet.
+// Le rendu (internal/rendu) lit cet état et transmet les commandes du joueur.
+package jeu
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/monde"
+	"github.com/laurentpoirierfr/sniper/internal/munitions"
+	"github.com/laurentpoirierfr/sniper/internal/optiques"
+)
+
+type vec = balistique.Vec3
+
+// Cible : une plaque en acier sur son poteau.
+type Cible struct {
+	Nom      string
+	Plaque   monde.Plaque
+	Pied     vec     // pied du poteau, au sol
+	Distance float64 // distance à l'œil du tireur
+	// Balancement de la plaque après un impact : angle (rad) et vitesse angulaire.
+	Angle, VitesseAngle float64
+	Touches             int
+}
+
+// Drapeau : un indicateur de vent planté sur le pas de tir.
+type Drapeau struct {
+	Pied    vec
+	Hauteur float64
+}
+
+// Vent : vent moyen et rafales, qui changent lentement avec le temps.
+type Vent struct {
+	VitesseMS     float64 // vitesse moyenne
+	ProvenanceDeg float64 // azimut d'où il vient
+	Rafales       float64 // amplitude relative des rafales (0,3 = ±30 %)
+	Tournant      float64 // amplitude des changements de direction, en degrés
+}
+
+// Au renvoie la vitesse et la provenance du vent à l'instant t.
+func (v Vent) Au(t float64) (vitesse, provenance float64) {
+	r := 1 + v.Rafales*(0.6*math.Sin(t*0.43)+0.3*math.Sin(t*1.37+1)+0.1*math.Sin(t*3.1+2))
+	d := v.Tournant * (0.7*math.Sin(t*0.21+0.5) + 0.3*math.Sin(t*0.83))
+	return math.Max(0, v.VitesseMS*r), v.ProvenanceDeg + d
+}
+
+// Impact : ce que la balle a touché, pour les effets (poussière, son, plaque).
+type Impact struct {
+	Pos      vec
+	Cible    int     // indice de la cible touchée, -1 pour le sol
+	Temps    float64 // instant de l'impact (temps de la partie)
+	Distance float64
+}
+
+// Entree : une ligne du carnet de tir, notée automatiquement.
+type Entree struct {
+	Cible       string  // cible visée
+	Distance    float64 // m
+	VentMS      float64 // vent au moment du tir
+	VentHeure   float64 // provenance façon horloge, par rapport à la visée
+	Tambour     float64 // position du tambour de hausse
+	ClicsDerive int
+	Touche      bool
+	// Écart du passage de la balle dans le plan de la cible visée, vu du tireur
+	// (+ = à droite, + = en haut), en mètres. Absent si la balle n'y est pas arrivée.
+	Ecart                  bool
+	EcartDroite, EcartHaut float64
+}
+
+// Partie : l'état complet d'une partie au stand.
+type Partie struct {
+	Lieu string
+	// Conditions : la météo et l'altitude choisies, dont viennent Atmo et Vent.
+	Conditions Conditions
+	Atmo       balistique.Atmosphere
+	Relief     *monde.Grille
+	Cibles     []Cible
+	Drapeaux   []Drapeau
+	// Le décor qui arrête la balle : arbres, immeubles, et la tour du
+	// tireur (indice dans Blocs, −1 sans tour). Paysage : Aride, Foret, Ville.
+	Arbres  []monde.Arbre
+	Blocs   []monde.Bloc
+	Tour    int
+	Paysage string
+	// SansTable : pas de table de tir devant le tireur.
+	SansTable bool
+	Vent      Vent
+	Temps     float64
+
+	// Le tireur.
+	Oeil        vec
+	AzimutDeg   float64 // où il regarde
+	SiteDeg     float64
+	Oscillation float64 // amplitude du tremblement, en mrad (0 = parfaitement stable)
+	souffle     float64 // réserve de souffle, de 0 à 1
+	retient     bool
+
+	// Son arme.
+	Calibre         *munitions.Calibre
+	Munition        *munitions.Munition
+	Arme            balistique.Arme
+	Lunette         *optiques.Lunette
+	Tambour         *balistique.TambourBDC // nil si la hausse est une tourelle
+	Hausse          balistique.Tourelle    // si la hausse est une tourelle
+	Derive          balistique.Tourelle
+	ChevronsAuDela  []float64 // mrad sous le chevron, à hausse maximale
+	PositionTambour float64   // repère du tambour (ou clics de hausse si tourelle)
+	ClicsDerive     int
+	angleZero       float64
+
+	// La balle en vol.
+	Balle      *balistique.Balle
+	Trace      []vec // positions récentes de la balle
+	cibleVisee int
+	ecartNote  bool
+	entree     Entree
+
+	conseil *Conseil // dernier conseil calculé
+
+	Impacts []Impact
+	Carnet  []Entree
+}
+
+// Obstacles renvoie ce que la balle peut toucher : le sol puis les plaques.
+func (p *Partie) obstacles() []balistique.Obstacle {
+	obs := []balistique.Obstacle{monde.Sol{Relief: p.Relief}}
+	for _, c := range p.Cibles {
+		obs = append(obs, c.Plaque)
+	}
+	for _, a := range p.Arbres {
+		obs = append(obs, a)
+	}
+	for _, b := range p.Blocs {
+		obs = append(obs, b)
+	}
+	return obs
+}
+
+// Equiper donne au tireur une munition et une lunette, et règle le zéro.
+func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, calibre, munition, lunette string) error {
+	cal, mun, err := cat.Trouver(calibre, munition)
+	if err != nil {
+		return err
+	}
+	l, err := lun.Trouver(lunette)
+	if err != nil {
+		return err
+	}
+	p.Calibre, p.Munition, p.Lunette = cal, mun, l
+	p.Arme = balistique.Arme{HauteurLunetteM: 0.05, ZeroM: cal.ZeroM, AtmoZero: balistique.Standard()}
+	if p.angleZero, err = balistique.AngleZero(mun.Projectile(cal), p.Arme); err != nil {
+		return err
+	}
+	if p.Derive, err = l.Derive.Tourelle(); err != nil {
+		return err
+	}
+	p.Tambour, p.ChevronsAuDela = nil, nil
+	switch l.Hausse.Type {
+	case optiques.Tambour:
+		if p.Tambour, err = l.Hausse.TambourBDC(cat, p.Arme.HauteurLunetteM); err != nil {
+			return err
+		}
+		if p.ChevronsAuDela, err = l.Hausse.ViseesAuDela(cat, 3); err != nil {
+			return err
+		}
+		// Le repère du zéro de l'arme.
+		p.PositionTambour = p.Arme.ZeroM / l.Hausse.PasM
+	default:
+		if p.Hausse, err = l.Hausse.Tourelle(); err != nil {
+			return err
+		}
+		p.PositionTambour = 0
+	}
+	p.ClicsDerive = 0
+	return nil
+}
+
+// ElevationMrad renvoie la hausse affichée sur la lunette.
+func (p *Partie) ElevationMrad() float64 {
+	if p.Tambour != nil {
+		return p.Tambour.Elevation(p.PositionTambour)
+	}
+	return p.Hausse.Mrad(int(p.PositionTambour))
+}
+
+// DeriveMrad renvoie la correction de dérive affichée (+ = à droite).
+func (p *Partie) DeriveMrad() float64 { return p.Derive.Mrad(p.ClicsDerive) }
+
+// TournerHausse fait tourner le tambour ou la tourelle de hausse de n crans :
+// un quart de repère pour un tambour, un clic pour une tourelle.
+func (p *Partie) TournerHausse(n int) {
+	if p.Tambour != nil {
+		max := float64(len(p.Tambour.Elev) - 1)
+		p.PositionTambour = math.Max(0, math.Min(max, math.Round((p.PositionTambour+0.25*float64(n))*4)/4))
+		return
+	}
+	lim, _ := p.Lunette.Hausse.PlageMrad()
+	p.PositionTambour = math.Max(0, math.Min(float64(p.Hausse.Clics(lim)), p.PositionTambour+float64(n)))
+}
+
+// TournerDerive fait tourner la tourelle de dérive de n clics (+ = à droite).
+func (p *Partie) TournerDerive(n int) {
+	lim, _ := p.Lunette.Derive.PlageMrad()
+	m := p.Derive.Clics(lim)
+	p.ClicsDerive = max(-m, min(m, p.ClicsDerive+n))
+}
+
+// DistanceTambour renvoie la distance correspondant à la position du tambour.
+func (p *Partie) DistanceTambour() float64 {
+	if p.Tambour == nil {
+		return 0
+	}
+	return p.PositionTambour * p.Tambour.Pas
+}
+
+// RetenirSouffle : tant que le tireur retient son souffle, il tremble moins,
+// mais la réserve s'épuise et, vide, le tremblement devient plus fort.
+func (p *Partie) RetenirSouffle(oui bool) { p.retient = oui }
+
+// Souffle renvoie la réserve de souffle, de 0 à 1.
+func (p *Partie) Souffle() float64 { return p.souffle }
+
+// Tremblement renvoie le décalage de visée dû à la respiration et au pouls,
+// en mrad (droite, haut).
+func (p *Partie) Tremblement() (droite, haut float64) {
+	a := p.Oscillation
+	switch {
+	case p.retient && p.souffle > 0:
+		a *= 0.2
+	case p.souffle <= 0.05:
+		a *= 2
+	}
+	t := p.Temps
+	// Respiration : lente, surtout verticale ; pouls : petit et rapide.
+	haut = a * (0.8*math.Sin(t*1.3) + 0.2*math.Sin(t*7.1))
+	droite = a * (0.5*math.Sin(t*0.9+1) + 0.2*math.Sin(t*5.3))
+	if p.retient && p.souffle > 0 {
+		haut *= 0.3 // la respiration s'arrête, il ne reste que le pouls
+	}
+	return droite, haut
+}
+
+// Pointage renvoie la visée réelle, tremblement compris.
+func (p *Partie) Pointage() balistique.Pointage {
+	d, h := p.Tremblement()
+	return balistique.Pointage{
+		Oeil:      p.Oeil,
+		AzimutDeg: p.AzimutDeg + d/1000*180/math.Pi,
+		SiteDeg:   p.SiteDeg + h/1000*180/math.Pi,
+	}
+}
+
+// VentEn renvoie le vecteur du vent à l'instant présent.
+func (p *Partie) VentActuel() vec {
+	v, prov := p.Vent.Au(p.Temps)
+	return balistique.VentDeCap(v, prov)
+}
+
+// HeureVent convertit une provenance en heure d'horloge par rapport à la visée.
+func (p *Partie) HeureVent(provenance float64) float64 {
+	h := math.Mod((provenance-p.AzimutDeg)/30, 12)
+	if h <= 0 {
+		h += 12
+	}
+	return h
+}
+
+// Tirer lâche le coup, si aucune balle n'est déjà en vol.
+func (p *Partie) Tirer() bool {
+	if p.Balle != nil {
+		return false
+	}
+	pt := p.Pointage()
+	tir := balistique.Tir{
+		Proj: p.Munition.Projectile(p.Calibre), Arme: p.Arme, Atmo: p.Atmo,
+		ElevMrad: p.ElevationMrad(), DeriveMrad: p.DeriveMrad(),
+	}
+	bouche, vel := pt.Depart(tir, p.angleZero)
+	// Le vent est figé pendant le vol, qui dure moins d'une seconde au stand.
+	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, balistique.VentUniforme(p.VentActuel()), bouche, vel)
+	p.Trace = append(p.Trace[:0], bouche)
+
+	p.cibleVisee = p.CibleVisee()
+	v, prov := p.Vent.Au(p.Temps)
+	p.entree = Entree{
+		VentMS: v, VentHeure: p.HeureVent(prov),
+		Tambour: p.PositionTambour, ClicsDerive: p.ClicsDerive,
+	}
+	if p.cibleVisee >= 0 {
+		c := p.Cibles[p.cibleVisee]
+		p.entree.Cible, p.entree.Distance = c.Nom, c.Distance
+	}
+	p.ecartNote = false
+	return true
+}
+
+// CibleVisee renvoie la cible la plus proche du centre du réticule, ou -1.
+func (p *Partie) CibleVisee() int {
+	dir := p.Pointage().Visee()
+	best, idx := 0.02, -1 // au plus 20 mrad du centre
+	for i, c := range p.Cibles {
+		v := c.Plaque.Centre.Sub(p.Oeil)
+		ang := math.Acos(math.Min(1, v.Dot(dir)/v.Norme()))
+		if ang < best {
+			best, idx = ang, i
+		}
+	}
+	return idx
+}
+
+// Avancer fait progresser la partie de dt secondes (temps réel) ; la balle
+// avance de dt·ralenti (1 = vitesse normale).
+func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
+	p.Temps += dt
+	if p.retient {
+		p.souffle = math.Max(0, p.souffle-dt/6) // six secondes de souffle
+	} else {
+		p.souffle = math.Min(1, p.souffle+dt/4)
+	}
+	for i := range p.Cibles {
+		c := &p.Cibles[i]
+		// Oscillation amortie de la plaque suspendue.
+		c.VitesseAngle += (-40*c.Angle - 1.5*c.VitesseAngle) * dt
+		c.Angle += c.VitesseAngle * dt
+	}
+	if p.Balle == nil {
+		return Impact{}, false
+	}
+	avant := p.Balle.Pos
+	imp, touche := p.Balle.Voler(dt*ralenti, p.obstacles())
+	p.noterPassage(avant, p.Balle.Pos)
+	p.Trace = append(p.Trace, p.Balle.Pos)
+	if len(p.Trace) > 400 {
+		p.Trace = p.Trace[len(p.Trace)-400:]
+	}
+	if !touche && p.Balle.T < 5 && p.Balle.Pos.Y > p.Relief.Hauteur(p.Balle.Pos.X, p.Balle.Pos.Z)-1 {
+		return Impact{}, false
+	}
+	// Impact, ou balle perdue (sortie du terrain ou trop longue).
+	res := Impact{Pos: p.Balle.Pos, Cible: -1, Temps: p.Temps, Distance: p.Balle.Pos.Sub(p.Oeil).Norme()}
+	// Les obstacles sont le sol, puis les plaques, puis le décor.
+	if touche && imp.Obstacle > 0 && imp.Obstacle <= len(p.Cibles) {
+		res.Cible = imp.Obstacle - 1
+		c := &p.Cibles[res.Cible]
+		c.Touches++
+		c.VitesseAngle += 0.004 * imp.EnergieJ
+		p.entree.Touche = res.Cible == p.cibleVisee
+		if p.entree.Touche {
+			// L'impact est dans le plan de la plaque : c'est l'écart exact.
+			p.entree.EcartDroite, p.entree.EcartHaut = c.Plaque.PointSurPlaque(imp.Pos)
+			p.entree.Ecart, p.ecartNote = true, true
+		}
+	}
+	p.Carnet = append(p.Carnet, p.entree)
+	p.Impacts = append(p.Impacts, res)
+	p.Balle = nil
+	return res, true
+}
+
+// noterPassage relève où la balle traverse le plan de la cible visée.
+func (p *Partie) noterPassage(a, b vec) {
+	if p.ecartNote || p.cibleVisee < 0 {
+		return
+	}
+	pl := p.Cibles[p.cibleVisee].Plaque
+	da, db := a.Sub(pl.Centre).Dot(pl.Normale), b.Sub(pl.Centre).Dot(pl.Normale)
+	if (da*db > 0 && math.Abs(db) > 1e-9) || da == db {
+		return
+	}
+	pt := a.Add(b.Sub(a).Mul(da / (da - db)))
+	p.entree.EcartDroite, p.entree.EcartHaut = pl.PointSurPlaque(pt)
+	p.entree.Ecart, p.ecartNote = true, true
+}
+
+// Resume décrit une entrée du carnet en une ligne.
+func (e Entree) Resume() string {
+	cible := e.Cible
+	if cible == "" {
+		cible = "aucune cible"
+	}
+	res := "manqué"
+	if e.Touche {
+		res = "touché"
+	}
+	s := fmt.Sprintf("%s (%.0f m) : %s", cible, e.Distance, res)
+	if e.Ecart {
+		s += fmt.Sprintf(", %s, %s", sens(e.EcartDroite, "à droite", "à gauche"), sens(e.EcartHaut, "haut", "bas"))
+	}
+	return s
+}
+
+func sens(v float64, plus, moins string) string {
+	m := moins
+	if v >= 0 {
+		m = plus
+	}
+	return fmt.Sprintf("%.0f cm %s", math.Abs(v)*100, m)
+}
+
+// Viser tourne le tireur vers le centre d'une cible.
+func (p *Partie) Viser(i int) error {
+	if i < 0 || i >= len(p.Cibles) {
+		return fmt.Errorf("cible %d inexistante (1 à %d)", i+1, len(p.Cibles))
+	}
+	pt := balistique.PointageVers(p.Oeil, p.Cibles[i].Plaque.Centre)
+	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	return nil
+}

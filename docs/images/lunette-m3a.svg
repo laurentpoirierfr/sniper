@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 222" width="400" height="444">
+<rect width="200" height="222" rx="6" fill="#1c1c1c"/>
+<defs><clipPath id="champ"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+<circle cx="100" cy="100" r="96" fill="#e3e8e2"/>
+<g clip-path="url(#champ)">
+<path d="M73.81 100 H126.19 M100 73.81 V126.19" stroke="#111" stroke-width="0.6"/>
+<path d="M0 100 H73.81 M126.19 100 H200 M100 0 V73.81 M100 126.19 V200" stroke="#111" stroke-width="4"/>
+<circle cx="105.24" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="94.76" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="105.24" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="94.76" r="0.65" fill="#111"/>
+<circle cx="110.48" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="89.52" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="110.48" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="89.52" r="0.65" fill="#111"/>
+<circle cx="115.72" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="84.28" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="115.72" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="84.28" r="0.65" fill="#111"/>
+<circle cx="120.95" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="79.05" cy="100.00" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="120.95" r="0.65" fill="#111"/>
+<circle cx="100.00" cy="79.05" r="0.65" fill="#111"/>
+</g>
+<circle cx="100" cy="100" r="96" fill="none" stroke="#000" stroke-width="3"/>
+<text x="100.00" y="214.00" font-size="8.00" font-family="sans-serif" text-anchor="middle" fill="#e8e8e8">Leupold Ultra M3A 10×42 · réticule mil-dot</text>
+</svg>

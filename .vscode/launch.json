@@ -1,0 +1,180 @@
+{
+  // Lancer avec F5 après avoir choisi la configuration dans « Exécuter et déboguer ».
+  // Les points d'arrêt fonctionnent partout (débogueur Delve, extension Go).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Jouer : choix du stand, de l'arme et des conditions",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "console": "externalTerminal",
+    },
+    {
+      "name": "Jouer : le stand de Grigori (chapitre 1)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "console": "externalTerminal",
+      "args": ["-mode", "grigori"]
+    },
+    {
+      "name": "Jouer : la tour, à la .308",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "args": ["-stand", "tour", "-calibre", "308win", "-lunette", "tactique-525"]
+    },
+    {
+      "name": "Jouer : le versant enneigé, au Dragounov",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "args": ["-stand", "montee", "-calibre", "762x54r", "-lunette", "pso1", "-neige", "-temp", "-8"]
+    },
+    {
+      "name": "Jouer : stand avec la .308 et la lunette tactique",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "args": ["-calibre", "308win", "-lunette", "tactique-525"]
+    },
+    {
+      "name": "Jouer : stand avec le Dragounov et la PSO-1",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "args": ["-calibre", "762x54r", "-lunette", "pso1"]
+    },
+    {
+      "name": "Table de tir (paramètres demandés)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/table",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "-calibre", "${input:calibre}",
+        "-alt", "${input:altitude}",
+        "-temp", "${input:temperature}",
+        "-vent", "${input:vent}",
+        "-heure", "${input:heure}",
+        "-site", "${input:site}",
+        "-max", "${input:distanceMax}"
+      ]
+    },
+    {
+      "name": "Table de tir : Dragounov à 2 200 m, tir vers le bas",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/table",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": ["-calibre", "762x54r", "-alt", "2200", "-temp", "28", "-hum", "20", "-vent", "6", "-heure", "3", "-site", "-15"]
+    },
+    {
+      "name": "Liste des calibres et munitions",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/table",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": ["-liste"]
+    },
+    {
+      "name": "Régénérer les images (data/ et docs/images/)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/images",
+      "cwd": "${workspaceFolder}",
+      "args": ["${workspaceFolder}"]
+    },
+    {
+      "name": "Fiche des calibres (sortie dans la console)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/doc-calibres",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Fiche des lunettes (sortie dans la console)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/doc-lunettes",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Tests : paquet du fichier ouvert",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${fileDirname}",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests : moteur balistique",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/balistique",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests : monde (sol, plaques, impacts)",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/monde",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests : catalogue des lunettes",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/optiques",
+      "args": ["-test.v"]
+    },
+    {
+      "name": "Tests : illustrations (images à jour)",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/internal/illustrations",
+      "args": ["-test.v"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "calibre",
+      "type": "pickString",
+      "description": "Calibre",
+      "options": ["22lr", "9x39", "545x39", "762x39", "762x54r", "127x108", "223rem", "243win", "65cm", "308win", "3006", "300wm", "338lm", "50bmg"],
+      "default": "762x54r"
+    },
+    { "id": "altitude", "type": "promptString", "description": "Altitude du tireur (m)", "default": "2200" },
+    { "id": "temperature", "type": "promptString", "description": "Température (°C)", "default": "25" },
+    { "id": "vent", "type": "promptString", "description": "Vitesse du vent (m/s)", "default": "5" },
+    { "id": "heure", "type": "promptString", "description": "Provenance du vent façon horloge (3 = de la droite, 12 = de face)", "default": "3" },
+    { "id": "site", "type": "promptString", "description": "Angle de site en degrés (+ vers le haut, − vers le bas)", "default": "0" },
+    { "id": "distanceMax", "type": "promptString", "description": "Distance maximale de la table (m)", "default": "1000" }
+  ]
+}

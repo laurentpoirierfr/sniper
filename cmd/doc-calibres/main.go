@@ -63,6 +63,7 @@ func main() {
 	for _, c := range cat.Calibres {
 		p("<a id=\"%s\"></a>\n\n## %s\n\n", c.ID, c.Nom)
 		p("*Origine : %s · diamètre de balle %.2f mm · zéro %.0f m · portée en jeu %.0f m*\n\n", c.Origine, c.DiametreMM, c.ZeroM, c.PorteeM)
+		p("![Cartouche %s à l'échelle](images/calibre-%s.svg)\n\n", c.Nom, c.ID)
 		p("%s\n\n", c.Description)
 		if c.Histoire != "" {
 			p("**Histoire.** %s\n\n", c.Histoire)

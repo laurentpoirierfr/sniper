@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 52" width="680" height="208">
+<rect width="170" height="52" rx="3" fill="#f4f1ea"/>
+<text x="8.00" y="8.00" font-size="5.00" font-family="sans-serif" font-weight="bold" fill="#2b2b2b">.338 Lapua Magnum</text>
+<path d="M75.20 21.70 L82.06 21.70 L83.28 21.71 L84.49 21.75 L85.70 21.82 L86.92 21.92 L88.14 22.04 L89.35 22.19 L90.56 22.38 L91.78 22.59 L93.00 22.83 L94.21 23.09 L95.42 23.39 L96.64 23.72 L97.86 24.08 L99.07 24.47 L100.28 24.90 L101.50 25.35 L101.50 26.65 L100.28 27.10 L99.07 27.53 L97.86 27.92 L96.64 28.28 L95.42 28.61 L94.21 28.91 L93.00 29.17 L91.78 29.41 L90.56 29.62 L89.35 29.81 L88.14 29.96 L86.92 30.08 L85.70 30.18 L84.49 30.25 L83.28 30.29 L82.06 30.30 L75.20 30.30 Z" fill="#b8733a" stroke="#6e3f17" stroke-width="0.3"/>
+<path d="M8.00 18.84 L8.30 18.54 L9.49 18.54 L9.49 19.44 L10.84 19.44 L11.44 18.54 L65.31 18.76 L69.45 21.34 L77.20 21.34 L77.20 21.70 L77.20 30.30 L77.20 30.66 L69.45 30.66 L65.31 33.24 L11.44 33.47 L10.84 32.56 L9.49 32.56 L9.49 33.47 L8.30 33.47 L8.00 33.16 Z" fill="#d1a94f" stroke="#7a5a17" stroke-width="0.3"/>
+<path d="M8.00 49.00 v-1.5 M101.50 49.00 v-1.5 M8.00 48.25 H101.50" stroke="#666" stroke-width="0.25" fill="none"/>
+<text x="54.75" y="47.70" font-size="2.80" font-family="sans-serif" text-anchor="middle" fill="#444">longueur 93,5 mm</text>
+<path d="M8.00 44.00 v-1.5 M77.20 44.00 v-1.5 M8.00 43.25 H77.20" stroke="#666" stroke-width="0.25" fill="none"/>
+<text x="42.60" y="42.70" font-size="2.80" font-family="sans-serif" text-anchor="middle" fill="#444">étui 69,2 mm</text>
+<text x="162.00" y="8.00" font-size="3.20" font-family="sans-serif" text-anchor="end" fill="#555">balle 8,61 mm · culot 14,93 mm (gorge)</text>
+<path d="M162.00 13 h-10 M162.00 12.2 v1.6 M152.00 12.2 v1.6" stroke="#2b2b2b" stroke-width="0.4"/>
+<text x="150.00" y="14.00" font-size="2.80" font-family="sans-serif" text-anchor="end" fill="#2b2b2b">1 cm</text>
+</svg>

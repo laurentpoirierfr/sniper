@@ -17,6 +17,11 @@ func (a Vec3) Mul(k float64) Vec3 { return Vec3{a.X * k, a.Y * k, a.Z * k} }
 func (a Vec3) Dot(b Vec3) float64 { return a.X*b.X + a.Y*b.Y + a.Z*b.Z }
 func (a Vec3) Norme() float64     { return math.Sqrt(a.Dot(a)) }
 
+// Vectoriel renvoie le produit vectoriel a × b.
+func (a Vec3) Vectoriel(b Vec3) Vec3 {
+	return Vec3{a.Y*b.Z - a.Z*b.Y, a.Z*b.X - a.X*b.Z, a.X*b.Y - a.Y*b.X}
+}
+
 // Projectile : caractéristiques d'une munition.
 type Projectile struct {
 	MasseKg   float64
@@ -80,31 +85,34 @@ type Balle struct {
 	T        float64
 	proj     Projectile
 	rho, son float64
-	vents    []Vent
+	vent     ChampVent // nil = air calme
 }
 
-// NouvelleBalle crée une balle tirée depuis l'origine avec la vitesse initiale donnée.
+// NouvelleBalle crée une balle tirée depuis l'origine du repère du tireur
+// (X vers la cible), avec les zones de vent données dans ce repère.
 func NouvelleBalle(p Projectile, atmo Atmosphere, vents []Vent, vel Vec3) *Balle {
-	return &Balle{Vel: vel, proj: p, rho: atmo.Densite(), son: atmo.VitesseSon(), vents: vents}
+	return NouvelleBalleMonde(p, atmo, zonesTireur(vents), Vec3{}, vel)
 }
 
-func (b *Balle) ventEn(x float64) Vec3 {
-	for _, v := range b.vents {
-		if v.JusquAM <= 0 || x <= v.JusquAM {
-			return v.Vecteur()
-		}
-	}
-	return Vec3{}
+// NouvelleBalleMonde crée une balle dans le repère du monde, partant de pos.
+// vent peut être nil (air calme).
+func NouvelleBalleMonde(p Projectile, atmo Atmosphere, vent ChampVent, pos, vel Vec3) *Balle {
+	return &Balle{Pos: pos, Vel: vel, proj: p, rho: atmo.Densite(), son: atmo.VitesseSon(), vent: vent}
 }
 
 func (b *Balle) acceleration(pos, vel Vec3) Vec3 {
-	rel := vel.Sub(b.ventEn(pos.X))
+	rel := vel
+	if b.vent != nil {
+		rel = vel.Sub(b.vent.VentEn(pos))
+	}
 	v := rel.Norme()
 	k := b.rho * CdG1(v/b.son) * math.Pi / (8 * b.proj.BCG1 * bcVersSI)
 	return rel.Mul(-k * v).Add(Vec3{0, -gravite, 0})
 }
 
-// Avancer fait progresser la balle de dt secondes (méthode de Runge-Kutta d'ordre 2).
+// Avancer fait progresser la balle de dt secondes en un seul pas
+// (méthode de Runge-Kutta d'ordre 2). Le pas doit rester petit (0,5 ms) :
+// pour une image du jeu, utiliser Voler, qui découpe le temps.
 func (b *Balle) Avancer(dt float64) {
 	a1 := b.acceleration(b.Pos, b.Vel)
 	midPos := b.Pos.Add(b.Vel.Mul(dt / 2))
@@ -191,11 +199,18 @@ func AngleZero(p Projectile, a Arme) (float64, error) {
 
 // Simuler calcule la trajectoire et renvoie un point tous les `pas` mètres
 // le long de la ligne de visée, jusqu'à `distanceMax`.
+// L'angle de zéro est recalculé à chaque appel : pour des appels répétés
+// avec la même arme et la même munition, utiliser SimulerAvecZero.
 func Simuler(t Tir, pas, distanceMax float64) ([]Point, error) {
 	az, err := AngleZero(t.Proj, t.Arme)
 	if err != nil {
 		return nil, err
 	}
+	return SimulerAvecZero(t, az, pas, distanceMax), nil
+}
+
+// SimulerAvecZero fait comme Simuler avec un angle de zéro déjà calculé par AngleZero.
+func SimulerAvecZero(t Tir, az, pas, distanceMax float64) []Point {
 	vis := nouvelleVisee(t.AngleSiteDeg*math.Pi/180, t.Arme.HauteurLunetteM)
 	b := NouvelleBalle(t.Proj, t.Atmo, t.Vents, VitesseDepart(t, az))
 
@@ -232,5 +247,5 @@ func Simuler(t Tir, pas, distanceMax float64) ([]Point, error) {
 			prochain += pas
 		}
 	}
-	return pts, nil
+	return pts
 }

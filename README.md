@@ -2,6 +2,103 @@
 
 Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique réaliste.
 
+## Jouer
+
+```
+make jouer                                          # choix du stand, de l'arme et des conditions
+make grigori                                        # le stand de Grigori (chapitre 1), à la .22 LR
+go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
+go run ./cmd/volkov -stand montee -neige -temp -8   # le versant enneigé
+go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
+go run ./cmd/volkov -alt 3400 -temp -12 -vent 7 -heure 9 -rafales 3   # conditions données au lancement
+go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous une averse
+```
+
+| Commande | Action |
+|---|---|
+| Souris | viser |
+| Clic droit | entrer dans la lunette ou en sortir |
+| Clic gauche | tirer |
+| ↑ ↓ | tourner le tambour (ou la tourelle) de hausse |
+| ← → | tourner la tourelle de dérive |
+| Molette | grossissement, sur une lunette à grossissement variable |
+| Maj | retenir son souffle (six secondes, puis la visée tremble davantage) |
+| C | caméra qui suit la balle au ralenti |
+| Souris, molette (caméra qui suit la balle) | tourner autour de la balle, puis de l'impact ; reculer ou approcher. R : vue par défaut ; clic gauche : revenir au tireur |
+| V | afficher ou masquer les aides (vent, cible visée, réglage conseillé) |
+| R | régler la lunette comme conseillé pour la plaque visée |
+| T | corriger d'après l'écart du dernier tir sur la plaque visée |
+| Tab (maintenu) | carnet de tir |
+| H | afficher ou masquer l'aide |
+| Échap | revenir au choix de l'arme, ou quitter |
+| F11 | plein écran |
+
+### Les stands de tir
+
+On choisit d'abord le stand, puis le calibre, la munition et la lunette dans des listes déroulantes. Les cibles sont partout les mêmes plaques d'acier suspendues, placées à leur distance en ligne droite depuis l'œil du tireur, dénivelé compris :
+
+| Stand | Situation | Plaques |
+|---|---|---|
+| La vallée | fond presque plat, 2 200 m d'altitude | 10, de 100 à 1 000 m |
+| La forêt de cèdres | couloirs de tir dans la forêt ; les troncs arrêtent la balle | 10, de 50 à 500 m |
+| Le versant | tir vers le haut, de +12° à +30° | 8, de 100 à 800 m |
+| La crête | tir vers le bas, de −25° à −14°, depuis le rebord | 8, de 100 à 800 m |
+| La tour | sur le toit d'une tour de 60 m en lisière de ville ; les immeubles arrêtent la balle | 8, de 100 à 800 m |
+| Le stand du vieil homme | le stand de Grigori, vallée étroite | 3, à 50, 100 et 150 m |
+
+En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composante horizontale du trajet : il faut moins de hausse qu'à plat pour la même distance, à peu près dans le rapport du cosinus de l'angle (la règle du tireur). Chaque stand a sa météo, que l'on règle ensuite ; avec « Sol : enneigé », n'importe quel stand passe sous la neige, et sous 1 °C la pluie tombe en neige.
+
+![La forêt de cèdres](assets/stand-foret.png)
+
+![La tour : la ville vue du toit](assets/stand-tour.png)
+
+![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
+
+### Le réglage conseillé
+
+Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+
+### L'écran de choix
+
+Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
+
+Les conditions se règlent sous les fiches, avec les boutons − et + (maintenus, ils défilent) ou à la molette : altitude, température, humidité, vent moyen, provenance du vent (façon horloge, par rapport à la ligne de tir), force des rafales, sol enneigé et pluie. Six préréglages servent de point de départ : Darra-ye Sang en automne, le niveau de la mer sans vent, le col en hiver, une plaine en été, une tempête de neige et une averse de printemps. La densité de l'air qui en résulte s'affiche en direct : c'est elle qui fait varier la chute de la balle. L'arme reste réglée au niveau de la mer : au niveau de la mer, le tambour de la PSO-1 tombe juste ; à 2 200 m, la balle passe au-dessus de la plaque de 1 000 m ; par grand froid, elle tombe plus bas que par temps chaud.
+
+La pluie (bruine, pluie ou averse) sature l'air (humidité de 100 %) et réduit la visibilité à 4 000, 1 500 ou 600 m : un brouillard calculé selon la distance efface le fond de la vallée, puis les plaques lointaines. La lumière baisse, la pluie tombe inclinée par le vent, des gouttes coulent sur l'objectif de la lunette, la balle soulève de la boue au lieu de la poussière, et le bruit de la pluie couvre en partie le gong lointain. Les gouttes ne dévient pas la balle de façon mesurable : le jeu n'en tient pas compte.
+
+![Une averse dans la lunette tactique : la plaque de 800 m se perd dans le gris](assets/exercice-averse-lunette.png)
+
+![Le choix de l'arme et de la lunette](assets/exercice-choix.png)
+
+Le stand compte dix plaques en acier, de 100 à 1 000 m, de plus en plus grandes, tour à tour à gauche et à droite, et de plus en plus écartées de l'axe : vue du tireur, aucune ne se cache derrière une plus proche. Ici, la .308 et la lunette tactique à 12× : 48 clics de hausse (4,8 mrad) pour la plaque de 600 m. Le carnet note l'écart de chaque balle, même manquée, dans le plan de la cible visée.
+
+![La plaque de 600 m dans la lunette tactique](assets/exercice-lunette-600m.png)
+
+Avec la caméra qui suit la balle, on voit la balle du calibre choisi en vraie grandeur, de trois quarts arrière : le profil de l'écran de choix (ogive tangente, culot en dépouille pour les balles de fusil, plomb nu pour la .22 LR) tourné autour de son axe, avec les empreintes des rayures du canon. Le ralenti s'adapte à la distance : le vol dure environ trois secondes, que la plaque soit à 100 ou à 1 000 m. À l'impact, la caméra recule pour montrer la plaque. Pendant le vol puis sur l'impact, la souris fait tourner la caméra autour de la balle et la molette règle le recul ; tant qu'on bouge la caméra, la vue de l'impact reste.
+
+![La balle de .308 en vol vers la plaque de 600 m](assets/exercice-camera-balle.png)
+
+### Le stand du vieil homme
+
+Le chapitre 1 : une vallée à 2 200 m d'altitude, la table de tir de Grigori et trois plaques en acier suspendues à 50, 100 et 150 m, à la TOZ-8. Des drapeaux montrent le vent, qui forcit et tourne par rafales. Le son du gong revient avec le retard dû à la distance.
+
+![Le stand, vue du tireur après un tir sur la plaque de 50 m](assets/stand-vue.png)
+
+Dans la lunette de la TOZ-8 : le chevron, l'échelle de dérive en millièmes et la courbe de distance que Grigori a barrée d'un trait d'encre. La visée tremble avec la respiration.
+
+![Vue dans la lunette de la TOZ-8](assets/stand-lunette.png)
+
+### Prérequis
+
+Le rendu utilise [raylib-go](https://github.com/gen2brain/raylib-go), qui se compile avec cgo. Sous Debian ou Ubuntu :
+
+```
+sudo apt install gcc libgl1-mesa-dev libegl-dev libx11-dev libxrandr-dev libxinerama-dev \
+  libxcursor-dev libxi-dev libdrm-dev libgbm-dev libwayland-dev libxkbcommon-dev
+```
+
+La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go build -tags glfw ./cmd/volkov` utilise l'ancien backend GLFW, qui n'a pas besoin de `libdrm-dev` ni de `libgbm-dev`.
+
 ## Ce qui existe déjà
 
 - **`internal/balistique`** : moteur balistique testé.
@@ -13,9 +110,20 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
   - Tourelles en mrad, en MOA ou en millièmes russes.
   - Tambour de hausse gradué en distances, comme la PSO-1 (repères 1 à 10).
   - Type `Balle` avancé pas à pas, que la caméra qui suit le projectile pourra utiliser directement.
-- **`data/calibres.json`** : 14 calibres et 23 munitions, intégrés au binaire.
+  - Repère du monde pour le jeu (X = nord, Y = haut, Z = est), avec azimut, site et vent venant d'un cap.
+  - `Balle.Voler` : avance d'une image en petits pas de 0,5 ms et s'arrête au premier obstacle touché.
+  - `SimulerAvecZero` : l'angle de zéro est calculé une seule fois par arme et munition.
+- **`internal/monde`** : ce que la balle peut toucher, sans dépendance graphique.
+  - Relief plat ou en grille d'altitudes interpolées, utilisé comme sol.
+  - Plaques en acier rondes, avec la position de l'impact vue du tireur.
+- **`data/calibres.json`** : 14 calibres et 23 munitions, avec leur histoire, intégrés au binaire.
+- **`data/lunettes.json`** : 6 lunettes (PU, PSO-1, PSO-1-1, celle de la TOZ de Grigori, une lunette tactique en mrad, la Leupold M3A du M24), chargées par `internal/optiques` et converties en tourelles et tambours du moteur.
 - **`docs/CALIBRES.md`** : fiche de chaque calibre, avec des tables de tir calculées au niveau de la mer et à 2 200 m.
+- **`docs/LUNETTES.md`** : fiche de chaque lunette, avec les repères des tambours et leur écart en montagne.
+- **Illustrations** : chaque calibre et chaque lunette a une image SVG dessinée par `internal/illustrations` à partir de ses données (profil de la cartouche à l'échelle, réticule vu dans la lunette), rangée dans le JSON (champ `image`, data URI base64) et dans `docs/images/`.
 - **`docs/HISTOIRE.md`** : base de l'histoire, des personnages et des chapitres.
+- **`internal/jeu`** : l'état et les règles d'une partie, sans rendu et testés : conditions (altitude, température, humidité, vent et rafales) et leurs préréglages, réglages de la lunette, tremblement et souffle, vent qui change, tir, impact, carnet de tir avec l'écart de chaque balle dans le plan de la cible visée.
+- **`internal/rendu`** et **`cmd/volkov`** : le jeu en 3D avec raylib. Le relief dessiné est exactement celui que touche la balle : le maillage est construit à partir de la même grille, découpée en triangles de la même façon.
 
 ## Commandes
 
@@ -24,14 +132,14 @@ make help                                      # liste des tâches
 make check                                     # formatage, go vet et tests (avant chaque commit)
 make lint                                      # golangci-lint, dans son conteneur
 make vuln                                      # vulnérabilités connues (govulncheck)
-make doc                                       # régénère docs/CALIBRES.md après modification du JSON
+make doc                                       # régénère les images et les fiches après modification d'un JSON
 go run ./cmd/table -liste                      # liste des calibres et munitions
 go run ./cmd/table -calibre 762x54r -alt 2200 -temp 28 -hum 20 -vent 6 -heure 3 -site -15
 ```
 
-Aucune dépendance externe dans le code : seule la bibliothèque standard de Go est utilisée (govulncheck est un outil du module).
+Seul le rendu a une dépendance externe, raylib-go ; tout le reste n'utilise que la bibliothèque standard de Go (govulncheck est un outil du module). `make captures` refait les captures d'écran de `assets/` : le jeu tire seul, enregistre l'image et se ferme.
 
-La CI GitHub Actions vérifie le formatage, `go vet`, les tests avec le détecteur de courses, que `docs/CALIBRES.md` est à jour, les vulnérabilités et golangci-lint.
+La CI GitHub Actions vérifie le formatage, `go vet`, les tests avec le détecteur de courses, que les fiches de `docs/` sont à jour, les vulnérabilités et golangci-lint.
 
 ## Développement
 
@@ -50,16 +158,24 @@ git push origin develop
 data/                 données du jeu (JSON intégré au binaire)
 internal/balistique/  physique du tir
 internal/munitions/   chargement du catalogue
+internal/monde/       relief et cibles que la balle peut toucher
+internal/optiques/    chargement du catalogue des lunettes
+internal/illustrations/ images SVG des cartouches et des réticules
+internal/jeu/         état et règles d'une partie (sans rendu)
+internal/rendu/       rendu 3D, sons et commandes, avec raylib
+cmd/volkov/           le jeu
+assets/               captures d'écran du README
 cmd/table/            table de tir en ligne de commande
 cmd/doc-calibres/     générateur de docs/CALIBRES.md
+cmd/doc-lunettes/     générateur de docs/LUNETTES.md
+cmd/images/           range les images dans les JSON et docs/images/
 docs/                 histoire et fiches
 ```
 
 ## Prochaines étapes
 
-1. **Rendu 3D** avec raylib-go : une vallée en relief, des cibles en acier et le vol de la balle.
-2. **Lunette** : vue zoomée, réticule PSO-1 dessiné, tourelles qui cliquent, tremblement et respiration.
-3. **Caméra balle** : ralenti en suivant `Balle.Avancer`, puis retour en vitesse normale à l'impact.
-4. **Indicateurs de vent** : drapeaux, poussière, cerfs-volants et mirage de chaleur.
-5. **Carnet de tir** : enregistrement automatique des tirs.
-6. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
+2. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
+3. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
+4. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
+5. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
