@@ -49,6 +49,7 @@ type etat struct {
 	alea          *rand.Rand
 	carnet        *carnet.Carnet // le carnet qui se garde d'une partie à l'autre
 	carnetOuvert  bool
+	modeles       lesModeles
 	page          int
 	saisie        string  // note en cours d'écriture
 	distTir       float64 // distance de la cible visée au dernier tir
@@ -103,6 +104,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	mir := chargerMirage()
 	defer mir.fermer()
 	decors := map[string]decor{}
+	mods := lesModeles{poste: chargerModele("poste.glb", brouillard.shader)}
+	defer mods.fermer()
 	balles := map[string]*rl.Model{}
 
 	var menu *ecranMenu
@@ -128,7 +131,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie),
-			mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
+			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
 			carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		b, ok := balles[p.Calibre.ID]
@@ -270,7 +273,7 @@ func (e *etat) scene(cam rl.Camera3D) {
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
 	dessinerDecor(p)
-	dessinerTable(p)
+	dessinerTable(p, e.modeles.poste)
 	dessinerCibles(p, &e.effets)
 	dessinerDrapeaux(p)
 	dessinerHerbes(p, e.herbes)

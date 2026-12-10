@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc jouer grigori captures
+.PHONY: help build test check lint vuln cover clean doc jouer grigori captures modeles
 
 ## help : liste les cibles
 help:
@@ -14,6 +14,11 @@ doc:
 	go run ./cmd/images
 	go run ./cmd/doc-calibres > docs/CALIBRES.md
 	go run ./cmd/doc-lunettes > docs/LUNETTES.md
+
+## modeles : refait les modèles 3D (internal/rendu/modeles/*.glb) avec les scripts de blender/ ; demande Blender
+MODELES := poste
+modeles:
+	@for m in $(MODELES); do blender -b --factory-startup -P blender/$$m.py -- $(CURDIR)/internal/rendu/modeles/$$m.glb 2>&1 | grep -E 'faces|Error' ; done
 
 ## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
 jouer:

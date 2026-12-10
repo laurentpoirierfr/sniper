@@ -126,11 +126,16 @@ func dessinerDrapeaux(p *jeu.Partie) {
 }
 
 // dessinerTable : la table de tir de Grigori, devant le tireur.
-func dessinerTable(p *jeu.Partie) {
+func dessinerTable(p *jeu.Partie, poste *rl.Model) {
 	if p.SansTable {
 		return
 	}
 	sol := p.Oeil.Y - 1.25
+	if poste != nil {
+		// Le poste de tir de Blender : table, sacs de sable, caisse, carnet.
+		rl.DrawModel(*poste, rl.NewVector3(float32(p.Oeil.X), float32(sol), float32(p.Oeil.Z)), 1, rl.White)
+		return
+	}
 	devant := balistique.Direction(0)
 	c := p.Oeil.Add(devant.Mul(0.55))
 	plateau := rl.NewColor(122, 92, 60, 255)

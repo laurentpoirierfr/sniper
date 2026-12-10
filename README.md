@@ -65,6 +65,14 @@ Le carnet se garde d'une partie à l'autre, dans `~/.config/volkov/carnet.json` 
 - **Mes notes** : on écrit, Entrée garde la note, datée ;
 - **Les pages de Grigori** : le zéro, la hausse, lire le vent, en pente, l'air, la lunette, le lâcher, le carnet.
 
+### Les modèles 3D
+
+Le poste de tir (la table en planches, les sacs de sable qui portent l'arme, la caisse de munitions, le carnet, les murets de sacs) est un modèle fabriqué par un script Python pour Blender, dans `blender/`. `make modeles` refait les fichiers `internal/rendu/modeles/*.glb`, embarqués dans le binaire : Blender n'est utile que pour les changer. Comme le terrain, chaque modèle porte son éclairage cuit dans les couleurs de ses sommets, et le brouillard du jeu s'applique par-dessus. Pour regarder un modèle sans lancer le jeu :
+
+```sh
+blender -b --factory-startup -P blender/poste.py -- /tmp/poste.glb /tmp/apercu.png -1.8,-2.4,2 0.6,0,0.8
+```
+
 ### La lunette
 
 Chaque cran s'entend : le clic sec des tourelles, le cran plus sourd du tambour et de la molette de parallaxe. Le réticule éclairé (PSO-1, lunette tactique) se règle de éteint à 5 : par temps sombre, sous la pluie ou en forêt, il ressort mieux.

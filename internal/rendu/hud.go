@@ -50,7 +50,12 @@ func (t texte) largeur(s string, taille float32) float32 {
 
 // virgule : nombre à la française.
 func virgule(format string, v float64) string {
-	return strings.ReplaceAll(fmt.Sprintf(format, v), ".", ",")
+	s := strings.ReplaceAll(fmt.Sprintf(format, v), ".", ",")
+	// Une valeur qui s'arrondit à zéro ne garde pas son signe : pas de « -0,0 ».
+	if strings.HasPrefix(s, "-") && strings.Trim(s, "-0,") == "" {
+		s = s[1:]
+	}
+	return s
 }
 
 // --- Réticule ---------------------------------------------------------------
