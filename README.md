@@ -103,7 +103,7 @@ La pluie (bruine, pluie ou averse) sature l'air (humidité de 100 %) et réduit 
 
 ![Le choix de l'arme et de la lunette](assets/exercice-choix.png)
 
-Le stand compte dix plaques en acier, de 100 à 1 000 m, de plus en plus grandes, tour à tour à gauche et à droite, et de plus en plus écartées de l'axe : vue du tireur, aucune ne se cache derrière une plus proche. Ici, la .308 et la lunette tactique à 12× : 48 clics de hausse (4,8 mrad) pour la plaque de 600 m. Le carnet note l'écart de chaque balle, même manquée, dans le plan de la cible visée.
+Le stand compte dix plaques en acier, de 100 à 1 000 m, peintes comme sur un vrai stand pour trancher sur le fond : face blanche cerclée de noir, orange vif sur la neige, avec une peinture qui perce un peu mieux la brume que le décor. Elles sont de plus en plus grandes, tour à tour à gauche et à droite, et de plus en plus écartées de l'axe : vue du tireur, aucune ne se cache derrière une plus proche. Ici, la .308 et la lunette tactique à 12× : 48 clics de hausse (4,8 mrad) pour la plaque de 600 m. Le carnet note l'écart de chaque balle, même manquée, dans le plan de la cible visée.
 
 ![La plaque de 600 m dans la lunette tactique](assets/exercice-lunette-600m.png)
 

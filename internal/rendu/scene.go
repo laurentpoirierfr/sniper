@@ -66,7 +66,8 @@ func repere(c jeu.Cible) (droite, h, n vec) {
 
 // dessinerCibles : portique, chaînes et plaque qui se balance.
 func dessinerCibles(p *jeu.Partie, e *effets) {
-	acier := rl.NewColor(70, 74, 80, 255)
+	face, eclair := peinture(p)
+	bord := rl.NewColor(22, 22, 24, 255)
 	bois := rl.NewColor(110, 82, 52, 255)
 	for i, c := range p.Cibles {
 		droite, h, n := repere(c)
@@ -89,21 +90,73 @@ func dessinerCibles(p *jeu.Partie, e *effets) {
 			accroche := rot(c.Plaque.Centre.Add(droite.Mul(s * r)).Add(h.Mul(r * 0.85)))
 			rl.DrawLine3D(v3(pivot.Add(droite.Mul(s*r))), v3(accroche), rl.DarkGray)
 		}
-		couleur := acier
+		couleur := face
 		if t0, ok := e.eclairs[i]; ok && p.Temps-t0 < 0.12 {
-			couleur = rl.NewColor(235, 235, 225, 255)
+			couleur = eclair
 		}
-		rl.DrawCylinderEx(v3(centre.Sub(nn.Mul(0.006))), v3(centre.Add(nn.Mul(0.006))), float32(r), float32(r), 32, couleur)
-
-		// Traces de plomb, juste devant la face.
+		// L'acier peint : la face, cerclée d'un bord noir, qui ressort sur les
+		// fonds clairs comme sur les fonds sombres ; le dos reste brut. Face
+		// et bord sont dans le même plan sans se recouvrir : au loin, la
+		// profondeur ne départagerait pas deux disques à quelques mm.
 		hh := tourner(h, droite, c.Angle)
+		anneau(centre, droite, hh, nn, 0, r*0.84, couleur)
+		anneau(centre, droite, hh, nn, r*0.84, r, bord)
+		anneau(centre, droite, hh, nn.Mul(-1), 0, r, rl.NewColor(70, 74, 80, 255))
+
+		// Traces de plomb, peintes sur la face : sans test de profondeur,
+		// pour la même raison.
+		rl.DrawRenderBatchActive()
+		rl.DisableDepthTest()
 		for _, m := range e.marques {
 			if m.cible == i {
-				q := centre.Add(droite.Mul(m.droite)).Add(hh.Mul(m.hautM)).Add(nn.Mul(0.008))
-				rl.DrawCylinderEx(v3(q), v3(q.Add(nn.Mul(0.001))), float32(0.012+r*0.04), 0.01, 10, rl.NewColor(150, 152, 156, 255))
+				q := centre.Add(droite.Mul(m.droite)).Add(hh.Mul(m.hautM))
+				anneau(q, droite, hh, nn, 0, 0.012+r*0.04, rl.NewColor(120, 122, 128, 255))
 			}
 		}
+		rl.DrawRenderBatchActive()
+		rl.EnableDepthTest()
 	}
+}
+
+// anneau dessine dans le plan (droite, haut) autour de c la couronne de
+// rayons r0 à r1 (r0 = 0 : un disque), visible seulement du côté vers
+// lequel pointe vers (les faces arrière ne sont pas dessinées).
+func anneau(c, droite, haut, vers vec, r0, r1 float64, couleur rl.Color) {
+	// Triangles dans le sens trigonométrique vus du côté de vers.
+	pv := vec{X: droite.Y*haut.Z - droite.Z*haut.Y, Y: droite.Z*haut.X - droite.X*haut.Z, Z: droite.X*haut.Y - droite.Y*haut.X}
+	devant := pv.Dot(vers) > 0
+	const n = 32
+	p := func(r float64, k int) rl.Vector3 {
+		a := 2 * math.Pi * float64(k) / n
+		return v3(c.Add(droite.Mul(r * math.Cos(a))).Add(haut.Mul(r * math.Sin(a))))
+	}
+	tri := func(a, b, d rl.Vector3) {
+		if devant {
+			rl.DrawTriangle3D(a, b, d, couleur)
+		} else {
+			rl.DrawTriangle3D(a, d, b, couleur)
+		}
+	}
+	for k := range n {
+		b0, b1 := p(r1, k), p(r1, k+1)
+		if r0 == 0 {
+			tri(v3(c), b0, b1)
+			continue
+		}
+		a0, a1 := p(r0, k), p(r0, k+1)
+		tri(a0, b0, b1)
+		tri(a0, b1, a1)
+	}
+}
+
+// peinture renvoie la couleur des plaques et celle de l'éclair d'un impact.
+// Comme sur un vrai stand, l'acier est repeint pour trancher sur le fond :
+// en blanc d'ordinaire, en orange vif sur la neige, où le blanc disparaît.
+func peinture(p *jeu.Partie) (face, eclair rl.Color) {
+	if p.Conditions.Neige {
+		return rl.NewColor(255, 112, 24, 255), rl.NewColor(255, 236, 150, 255)
+	}
+	return rl.NewColor(240, 238, 230, 255), rl.NewColor(255, 190, 40, 255)
 }
 
 // dessinerDrapeaux : le drapeau se lève avec la force du vent et flotte.

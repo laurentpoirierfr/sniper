@@ -77,7 +77,9 @@ func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad fl
 		trait(m(-demi, y+demi*1.4), m(0, y), ep, eclaire)
 		trait(m(0, y), m(demi, y+demi*1.4), ep, eclaire)
 	}
-	fin := float32(math.Max(1, float64(pxMrad)*0.12))
+	// Les traits fins d'une vraie lunette font quelques centièmes de mrad :
+	// plus épais, ils masquent la cible au loin.
+	fin := float32(math.Max(1, float64(pxMrad)*0.05))
 
 	switch l.Reticule.Type {
 	case "pointe":
@@ -123,6 +125,8 @@ func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad fl
 			l := 0.25
 			if i%5 == 0 {
 				l = 0.6
+			} else if i < 5 {
+				continue // centre dégagé : la cible visée n'est pas hachée
 			}
 			for _, s := range []float64{-1, 1} {
 				trait(m(s*v, -l), m(s*v, l), fin, noir)

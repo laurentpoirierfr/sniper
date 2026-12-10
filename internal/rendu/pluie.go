@@ -76,6 +76,15 @@ func lumierePluie(pl jeu.Pluie) float32 {
 	return []float32{1, 0.86, 0.74, 0.62}[max(0, min(int(pl), 3))]
 }
 
+// percer règle le brouillard à f fois sa densité, pour ce qui sera dessiné
+// ensuite : la peinture vive des plaques perce mieux la brume que le
+// décor. Les dessins déjà en attente sont envoyés d'abord, avec l'ancienne
+// densité. f = 1 rétablit le brouillard.
+func (a air) percer(pl jeu.Pluie, f float64) {
+	rl.DrawRenderBatchActive()
+	rl.SetShaderValue(a.shader, a.locDensite, []float32{float32(f * 3 / pl.VisibiliteM())}, rl.ShaderUniformFloat)
+}
+
 // regler met à jour le brouillard pour la pluie donnée.
 func (a air) regler(pl jeu.Pluie) {
 	_, horizon := ciel(pl)
