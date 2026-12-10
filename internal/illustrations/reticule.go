@@ -94,7 +94,7 @@ func (r *reticule) chevrons(l *optiques.Lunette, mun *munitions.Catalogue) error
 	// Trois petits chevrons sous le principal, pour les distances au-delà du
 	// dernier repère du tambour (1 100, 1 200 et 1 300 m sur la PSO-1).
 	if l.Hausse.Type == optiques.Tambour {
-		decalages, err := auDela(l.Hausse, mun)
+		decalages, err := l.Hausse.ViseesAuDela(mun, 3)
 		if err != nil {
 			return err
 		}
@@ -140,31 +140,6 @@ func (r *reticule) chevrons(l *optiques.Lunette, mun *munitions.Catalogue) error
 		}
 	}
 	return nil
-}
-
-// auDela renvoie, en mrad sous le chevron principal, la visée pour les trois
-// distances qui suivent le dernier repère du tambour.
-func auDela(h optiques.Reglage, mun *munitions.Catalogue) ([]float64, error) {
-	tb, err := h.TambourBDC(mun, 0.05)
-	if err != nil {
-		return nil, err
-	}
-	cal, m, err := mun.Trouver(h.Calibre, h.Munition)
-	if err != nil {
-		return nil, err
-	}
-	arme := balistique.Arme{HauteurLunetteM: 0.05, ZeroM: cal.ZeroM, AtmoZero: balistique.Standard()}
-	tir := balistique.Tir{Proj: m.Projectile(cal), Arme: arme, Atmo: arme.AtmoZero}
-	pts, err := balistique.Simuler(tir, h.PasM, h.PasM*float64(h.Reperes+3))
-	if err != nil {
-		return nil, err
-	}
-	dernier := tb.Elev[len(tb.Elev)-1]
-	var dec []float64
-	for _, p := range pts[h.Reperes:] {
-		dec = append(dec, -p.ChuteMrad-dernier)
-	}
-	return dec, nil
 }
 
 // grille : croisée graduée en mrad et grille de points sous le centre.

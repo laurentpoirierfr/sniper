@@ -139,6 +139,35 @@ func (r Reglage) TambourBDC(cat *munitions.Catalogue, hauteurM float64) (*balist
 	return balistique.NouveauTambourBDC(nom, mun.Projectile(cal), arme, r.Reperes, r.PasM)
 }
 
+// ViseesAuDela renvoie, pour un tambour, de combien viser sous le point visé
+// (en mrad, à hausse maximale) pour les n distances qui suivent le dernier
+// repère : ce sont les petits chevrons du réticule de la PSO-1.
+func (r Reglage) ViseesAuDela(cat *munitions.Catalogue, n int) ([]float64, error) {
+	tb, err := r.TambourBDC(cat, 0.05)
+	if err != nil {
+		return nil, err
+	}
+	cal, m, err := cat.Trouver(r.Calibre, r.Munition)
+	if err != nil {
+		return nil, err
+	}
+	arme := balistique.Arme{HauteurLunetteM: 0.05, ZeroM: cal.ZeroM, AtmoZero: balistique.Standard()}
+	tir := balistique.Tir{Proj: m.Projectile(cal), Arme: arme, Atmo: arme.AtmoZero}
+	pts, err := balistique.Simuler(tir, r.PasM, r.PasM*float64(r.Reperes+n))
+	if err != nil {
+		return nil, err
+	}
+	if len(pts) < r.Reperes+n {
+		return nil, fmt.Errorf("munition trop courte pour %d chevrons au-delà du tambour", n)
+	}
+	dernier := tb.Elev[len(tb.Elev)-1]
+	vis := make([]float64, n)
+	for i, p := range pts[r.Reperes : r.Reperes+n] {
+		vis[i] = -p.ChuteMrad - dernier
+	}
+	return vis, nil
+}
+
 // Verifier contrôle la cohérence d'une lunette avec le catalogue des munitions.
 func (l *Lunette) Verifier(cat *munitions.Catalogue) error {
 	var errs []error

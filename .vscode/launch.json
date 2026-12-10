@@ -4,6 +4,32 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Jouer : le stand de Grigori",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Jouer : stand avec la .308 et la lunette tactique",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "args": ["-calibre", "308win", "-lunette", "tactique-525"]
+    },
+    {
+      "name": "Jouer : stand avec le Dragounov et la PSO-1",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/volkov",
+      "cwd": "${workspaceFolder}",
+      "args": ["-calibre", "762x54r", "-lunette", "pso1"]
+    },
+    {
       "name": "Table de tir (paramètres demandés)",
       "type": "go",
       "request": "launch",

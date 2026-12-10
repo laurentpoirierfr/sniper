@@ -1,0 +1,263 @@
+// Package rendu affiche une partie en 3D avec raylib et transmet les
+// commandes du joueur. C'est le seul package (avec cmd/volkov) qui dépend
+// de raylib : tout le reste se teste sans écran.
+//
+// Le repère du monde du moteur (X nord, Y haut, Z est) est direct, comme celui
+// de raylib : les coordonnées passent telles quelles.
+package rendu
+
+import (
+	"math"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/jeu"
+)
+
+const (
+	champNormal   = 55.0 // champ de vision vertical sans lunette, en degrés
+	ralentiBalle  = 0.04 // vitesse du temps quand la caméra suit la balle
+	attenteImpact = 1.4  // secondes passées à regarder l'impact
+)
+
+// etat : ce que le rendu ajoute à la partie (vue, options, effets).
+type etat struct {
+	p             *jeu.Partie
+	lunette       bool
+	grossissement float64
+	cameraBalle   bool
+	suivie        bool    // la caméra suit la balle en vol
+	finSuivi      float64 // instant où la caméra revient au tireur
+	camSuivi      rl.Camera3D
+	aideVent      bool
+	aide          bool
+	dernier       string
+	dernierT      float64
+	effets        effets
+	sons          *sons
+	police        texte
+}
+
+// Options de lancement.
+type Options struct {
+	// Capture : si non vide, le jeu tire sur la cible visée, enregistre une
+	// image dans ce fichier PNG peu après l'impact, puis se ferme. Sert à
+	// vérifier le rendu sans jouer.
+	Capture     string
+	Lunette     bool // commencer dans la lunette
+	CameraBalle bool
+}
+
+// Lancer ouvre la fenêtre et fait tourner la partie jusqu'à sa fermeture.
+func Lancer(p *jeu.Partie, o Options) {
+	rl.SetTraceLogLevel(rl.LogWarning)
+	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagWindowResizable | rl.FlagVsyncHint)
+	rl.InitWindow(1280, 720, "Le Carnet de Volkov — "+p.Lieu)
+	defer rl.CloseWindow()
+	rl.SetTargetFPS(120)
+	rl.DisableCursor()
+
+	e := &etat{p: p, grossissement: p.Lunette.GrossMin, aideVent: true, aide: true, sons: chargerSons(), police: chargerPolice(),
+		lunette: o.Lunette, cameraBalle: o.CameraBalle}
+	defer e.sons.fermer()
+
+	vallee := nouveauTerrain(p.Relief, couleurVallee, 4)
+	fond := nouveauTerrain(montagnes(260), couleurMontagnes, 2)
+
+	images, capture := 0, -1
+	for !rl.WindowShouldClose() {
+		dt := math.Min(float64(rl.GetFrameTime()), 0.05)
+		images++
+		if o.Capture != "" {
+			dt = 1.0 / 60 // temps régulier, indépendant de la machine
+			if images == 30 && p.Tirer() && e.cameraBalle {
+				e.suivie = true
+			}
+			if capture < 0 && len(p.Carnet) > 0 {
+				capture = images + 20
+			}
+			if images == capture {
+				rl.TakeScreenshot(o.Capture)
+				break
+			}
+		} else {
+			e.commandes()
+		}
+		ralenti := 1.0
+		if e.suivie && p.Balle != nil {
+			ralenti = ralentiBalle
+		}
+		if imp, ok := p.Avancer(dt, ralenti); ok {
+			e.impact(imp)
+		}
+		if !e.suivie && e.finSuivi > 0 && p.Temps >= e.finSuivi {
+			e.finSuivi = 0
+		}
+		e.sons.avancer(p.Temps)
+
+		cam := e.camera()
+		rl.BeginDrawing()
+		rl.ClearBackground(brume)
+		rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), rl.NewColor(96, 148, 200, 255), brume)
+		rl.BeginMode3D(cam)
+		fond.dessiner()
+		vallee.dessiner()
+		dessinerTable(p)
+		dessinerCibles(p, &e.effets)
+		dessinerDrapeaux(p)
+		dessinerPoussieres(p, &e.effets)
+		dessinerBalle(p, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
+		rl.EndMode3D()
+		e.interface2D(cam)
+		rl.EndDrawing()
+	}
+}
+
+func (e *etat) commandes() {
+	p := e.p
+	regarde := !e.suivie && e.finSuivi == 0
+	if regarde {
+		d := rl.GetMouseDelta()
+		sens := 0.07 * e.champ() / champNormal
+		p.AzimutDeg += float64(d.X) * sens
+		p.SiteDeg = math.Max(-60, math.Min(60, p.SiteDeg-float64(d.Y)*sens))
+	}
+	if rl.IsMouseButtonPressed(rl.MouseButtonRight) {
+		e.lunette = !e.lunette
+	}
+	if w := rl.GetMouseWheelMove(); w != 0 && e.lunette {
+		l := p.Lunette
+		e.grossissement = math.Max(l.GrossMin, math.Min(l.GrossMax, e.grossissement*math.Pow(1.15, float64(w))))
+	}
+	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) && regarde && p.Tirer() {
+		e.sons.jouer(e.sons.tir, 0.8)
+		if e.cameraBalle {
+			e.suivie = true
+		}
+	}
+	touche := func(k int32) bool { return rl.IsKeyPressed(k) || rl.IsKeyPressedRepeat(k) }
+	switch {
+	case touche(rl.KeyUp):
+		p.TournerHausse(1)
+	case touche(rl.KeyDown):
+		p.TournerHausse(-1)
+	case touche(rl.KeyRight):
+		p.TournerDerive(1)
+	case touche(rl.KeyLeft):
+		p.TournerDerive(-1)
+	}
+	p.RetenirSouffle(rl.IsKeyDown(rl.KeyLeftShift) || rl.IsKeyDown(rl.KeyRightShift))
+	if rl.IsKeyPressed(rl.KeyC) {
+		e.cameraBalle = !e.cameraBalle
+	}
+	if rl.IsKeyPressed(rl.KeyV) {
+		e.aideVent = !e.aideVent
+	}
+	if rl.IsKeyPressed(rl.KeyH) {
+		e.aide = !e.aide
+	}
+	if rl.IsKeyPressed(rl.KeyF11) {
+		rl.ToggleFullscreen()
+	}
+}
+
+// impact : effets, sons (qui reviennent à la vitesse du son) et compte rendu.
+func (e *etat) impact(imp jeu.Impact) {
+	p := e.p
+	e.effets.impact(p, imp)
+	retard := imp.Distance / 340
+	if imp.Cible >= 0 {
+		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.9)
+	} else {
+		e.sons.plusTard(p.Temps+retard, e.sons.terre, 0.5)
+	}
+	if n := len(p.Carnet); n > 0 {
+		e.dernier, e.dernierT = p.Carnet[n-1].Resume(), p.Temps
+	}
+	if e.suivie {
+		e.suivie, e.finSuivi = false, p.Temps+attenteImpact
+	}
+}
+
+// champ renvoie le champ de vision vertical courant, en degrés.
+func (e *etat) champ() float64 {
+	if e.lunette {
+		l := e.p.Lunette
+		return l.ChampDeg * l.GrossMin / e.grossissement
+	}
+	return champNormal
+}
+
+func (e *etat) camera() rl.Camera3D {
+	p := e.p
+	if e.suivie && p.Balle != nil {
+		v := p.Balle.Vel.Mul(1 / p.Balle.Vel.Norme())
+		droite := v.Vectoriel(haut)
+		pos := p.Balle.Pos.Sub(v.Mul(0.5)).Add(haut.Mul(0.06)).Add(droite.Mul(0.05))
+		e.camSuivi = rl.Camera3D{Position: v3(pos), Target: v3(p.Balle.Pos.Add(v.Mul(3))), Up: v3(haut), Fovy: 35, Projection: rl.CameraPerspective}
+		return e.camSuivi
+	}
+	if e.finSuivi > 0 {
+		return e.camSuivi // on regarde l'impact encore un instant
+	}
+	pt := p.Pointage()
+	if !e.lunette {
+		// Sans lunette, le tremblement ne se voit presque pas.
+		pt = balistique.Pointage{Oeil: p.Oeil, AzimutDeg: p.AzimutDeg, SiteDeg: p.SiteDeg}
+	}
+	return rl.Camera3D{
+		Position: v3(pt.Oeil), Target: v3(pt.Oeil.Add(pt.Visee())), Up: v3(haut),
+		Fovy: float32(e.champ()), Projection: rl.CameraPerspective,
+	}
+}
+
+func (e *etat) interface2D(cam rl.Camera3D) {
+	p := e.p
+	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
+	t := e.police
+	blanc := rl.NewColor(235, 232, 220, 255)
+	vueTireur := !e.suivie && e.finSuivi == 0
+
+	if vueTireur && e.lunette {
+		masqueLunette()
+		// Pixels par mrad : la moitié de la hauteur de l'écran couvre la moitié du champ.
+		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
+		dessinerReticule(p, px)
+		if p.Lunette.GrossMax > p.Lunette.GrossMin {
+			t.ecrire(virgule("%.1f×", e.grossissement), w/2+h/2*0.97-60, h-40, 20, blanc)
+		}
+	} else if vueTireur {
+		rl.DrawCircleV(rl.NewVector2(w/2, h/2), 2, rl.Fade(rl.White, 0.8))
+	}
+	if !vueTireur {
+		t.ecrire("Caméra qui suit la balle", w/2-t.largeur("Caméra qui suit la balle", 20)/2, h*0.16+50, 20, blanc)
+	}
+
+	t.panneau(20, 16, []string{p.Lieu, "Altitude 2 200 m · " + virgule("%.0f", p.Atmo.TempC) + " °C"}, 18)
+	infos := reglages(p)
+	if e.aideVent {
+		infos = append(infos, lignesVent(p))
+	}
+	if e.cameraBalle {
+		infos = append(infos, "Caméra balle : oui (C)")
+	}
+	t.panneau(20, h-float32(len(infos))*23-50, infos, 18)
+	t.jaugeSouffle(p, 20, h-34)
+
+	if e.dernier != "" && p.Temps-e.dernierT < 6 {
+		l := t.largeur(e.dernier, 24)
+		t.panneau(w/2-l/2, h*0.16, []string{e.dernier}, 24)
+	}
+	if e.aide {
+		lignes := commandes()
+		l := float32(0)
+		for _, s := range lignes {
+			l = max(l, t.largeur(s, 16))
+		}
+		t.panneau(w-l-30, h-float32(len(lignes))*21-20, lignes, 16)
+	}
+	if rl.IsKeyDown(rl.KeyTab) {
+		t.carnet(p)
+	}
+}

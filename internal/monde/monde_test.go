@@ -22,6 +22,11 @@ func TestGrille(t *testing.T) {
 	proche(t, "milieu", g.Hauteur(5, 5), 15, 1e-12)
 	proche(t, "bord z", g.Hauteur(0, 10), 10, 1e-12)
 	proche(t, "hors grille", g.Hauteur(-50, 99), 10, 1e-12)
+	// Au-delà de la diagonale, c'est le second triangle qui compte (pas une
+	// interpolation bilinéaire, qui donnerait 4,9).
+	g = &Grille{Pas: 10, NX: 2, NZ: 2, H: []float64{0, 0, 0, 10}}
+	proche(t, "second triangle", g.Hauteur(7, 7), 4, 1e-12)
+	proche(t, "premier triangle", g.Hauteur(3, 3), 0, 1e-12)
 }
 
 // tirer vole jusqu'à un impact, image par image, au plus 5 s.

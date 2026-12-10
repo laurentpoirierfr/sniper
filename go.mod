@@ -4,7 +4,11 @@ go 1.27
 
 tool golang.org/x/vuln/cmd/govulncheck
 
+require github.com/gen2brain/raylib-go/raylib v0.63.0
+
 require (
+	github.com/ebitengine/purego v0.10.2 // indirect
+	github.com/jupiterrider/ffi v0.8.0 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect

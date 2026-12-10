@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc
+.PHONY: help build test check lint vuln cover clean doc jouer captures
 
 ## help : liste les cibles
 help:
@@ -14,6 +14,16 @@ doc:
 	go run ./cmd/images
 	go run ./cmd/doc-calibres > docs/CALIBRES.md
 	go run ./cmd/doc-lunettes > docs/LUNETTES.md
+
+## jouer : lance le jeu (le stand de Grigori)
+jouer:
+	go run ./cmd/volkov
+
+## captures : refait les captures d'écran du README dans assets/
+captures: build
+	cd assets && ../bin/volkov -capture stand-vue.png
+	cd assets && ../bin/volkov -capture stand-lunette.png -vue-lunette
+	cd assets && ../bin/volkov -capture stand-camera-balle.png -camera-balle
 
 ## build : compile les programmes dans bin/
 build:
@@ -32,7 +42,7 @@ check:
 ## lint : golangci-lint, dans son conteneur (rien à installer)
 lint:
 	docker run --rm --volume "$(CURDIR):/app" --workdir /app $(CONTAINER_USER) -e HOME=/tmp \
-		-e GOFLAGS=-buildvcs=false $(GOLANGCI_IMAGE) golangci-lint run ./...
+		-e GOFLAGS=-buildvcs=false -e CGO_ENABLED=0 $(GOLANGCI_IMAGE) golangci-lint run ./...
 
 ## vuln : vulnérabilités connues des dépendances
 vuln:

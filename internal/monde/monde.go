@@ -21,8 +21,11 @@ type Plat float64
 // Hauteur implémente Relief.
 func (p Plat) Hauteur(_, _ float64) float64 { return float64(p) }
 
-// Grille : relief donné par des altitudes sur une grille régulière, interpolées
-// entre les points. Hors de la grille, le bord le plus proche s'applique.
+// Grille : relief donné par des altitudes sur une grille régulière.
+// Chaque maille est coupée en deux triangles par la diagonale qui va de
+// (i, j+1) à (i+1, j), comme le maillage de raylib (GenMeshHeightmap) : le sol
+// que touche la balle est exactement celui qu'on voit. Hors de la grille, le
+// bord le plus proche s'applique.
 type Grille struct {
 	X0, Z0 float64   // coin de la grille (point [0][0])
 	Pas    float64   // distance entre deux points, en mètres
@@ -30,16 +33,26 @@ type Grille struct {
 	H      []float64 // altitudes, ligne par ligne : H[i*NZ+j] au point (X0+i·Pas, Z0+j·Pas)
 }
 
-// Hauteur implémente Relief (interpolation bilinéaire).
+// Hauteur implémente Relief (interpolation dans le triangle qui contient le point).
 func (g *Grille) Hauteur(x, z float64) float64 {
 	fx := clamp((x-g.X0)/g.Pas, 0, float64(g.NX-1))
 	fz := clamp((z-g.Z0)/g.Pas, 0, float64(g.NZ-1))
 	i, j := min(int(fx), g.NX-2), min(int(fz), g.NZ-2)
 	tx, tz := fx-float64(i), fz-float64(j)
 	h := func(a, b int) float64 { return g.H[a*g.NZ+b] }
-	bas := h(i, j)*(1-tz) + h(i, j+1)*tz
-	haut := h(i+1, j)*(1-tz) + h(i+1, j+1)*tz
-	return bas*(1-tx) + haut*tx
+	if tx+tz <= 1 {
+		return h(i, j) + (h(i+1, j)-h(i, j))*tx + (h(i, j+1)-h(i, j))*tz
+	}
+	return h(i+1, j+1) + (h(i, j+1)-h(i+1, j+1))*(1-tx) + (h(i+1, j)-h(i+1, j+1))*(1-tz)
+}
+
+// Etendue renvoie l'altitude minimale et maximale de la grille.
+func (g *Grille) Etendue() (bas, haut float64) {
+	bas, haut = math.Inf(1), math.Inf(-1)
+	for _, h := range g.H {
+		bas, haut = math.Min(bas, h), math.Max(haut, h)
+	}
+	return bas, haut
 }
 
 // Sol fait d'un relief un obstacle pour la balle.
