@@ -380,3 +380,13 @@ func sens(v float64, plus, moins string) string {
 	}
 	return fmt.Sprintf("%.0f cm %s", math.Abs(v)*100, m)
 }
+
+// Viser tourne le tireur vers le centre d'une cible.
+func (p *Partie) Viser(i int) error {
+	if i < 0 || i >= len(p.Cibles) {
+		return fmt.Errorf("cible %d inexistante (1 à %d)", i+1, len(p.Cibles))
+	}
+	pt := balistique.PointageVers(p.Oeil, p.Cibles[i].Plaque.Centre)
+	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	return nil
+}

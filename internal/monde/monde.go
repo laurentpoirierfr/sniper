@@ -23,8 +23,8 @@ func (p Plat) Hauteur(_, _ float64) float64 { return float64(p) }
 
 // Grille : relief donné par des altitudes sur une grille régulière.
 // Chaque maille est coupée en deux triangles par la diagonale qui va de
-// (i, j+1) à (i+1, j), comme le maillage de raylib (GenMeshHeightmap) : le sol
-// que touche la balle est exactement celui qu'on voit. Hors de la grille, le
+// (i, j+1) à (i+1, j), comme le maillage du rendu : le sol que touche la balle
+// est exactement celui qu'on voit. Hors de la grille, le
 // bord le plus proche s'applique.
 type Grille struct {
 	X0, Z0 float64   // coin de la grille (point [0][0])

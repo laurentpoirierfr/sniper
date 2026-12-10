@@ -10,6 +10,7 @@ import (
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
+	"github.com/laurentpoirierfr/sniper/internal/optiques"
 )
 
 // texte : police avec les accents français.
@@ -54,15 +55,14 @@ func virgule(format string, v float64) string {
 
 // --- Réticule ---------------------------------------------------------------
 
-// reticule dessine le réticule de la lunette au centre de l'écran ;
-// pxMrad : pixels par mrad au grossissement courant.
-func dessinerReticule(p *jeu.Partie, pxMrad float32) {
-	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
-	cx, cy := w/2, h/2
+// dessinerReticule dessine le réticule d'une lunette centré en (cx, cy) ;
+// pxMrad : pixels par mrad au grossissement courant ; chevrons : visées des
+// petits chevrons de longue distance, en mrad sous le centre.
+func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad float32) {
 	m := func(x, y float64) rl.Vector2 { return rl.NewVector2(cx+float32(x)*pxMrad, cy+float32(y)*pxMrad) }
 	noir := rl.NewColor(15, 15, 15, 255)
 	eclaire := noir
-	if p.Lunette.Eclairage {
+	if l.Eclairage {
 		eclaire = rl.NewColor(190, 30, 24, 255)
 	}
 	trait := func(a, b rl.Vector2, epaisseur float32, c rl.Color) { rl.DrawLineEx(a, b, epaisseur, c) }
@@ -72,14 +72,14 @@ func dessinerReticule(p *jeu.Partie, pxMrad float32) {
 	}
 	fin := float32(math.Max(1, float64(pxMrad)*0.12))
 
-	switch p.Lunette.Reticule.Type {
+	switch l.Reticule.Type {
 	case "pointe":
 		rl.DrawTriangle(m(0, 0), m(-0.9, 80), m(0.9, 80), noir)
 		trait(m(-80, 0), m(-6, 0), float32(math.Max(2, float64(pxMrad)*0.9)), noir)
 		trait(m(6, 0), m(80, 0), float32(math.Max(2, float64(pxMrad)*0.9)), noir)
 	case "chevrons":
 		chevron(0, 2, float32(math.Max(1.5, float64(pxMrad)*0.35)))
-		for _, d := range p.ChevronsAuDela {
+		for _, d := range chevrons {
 			chevron(d, 1.2, float32(math.Max(1, float64(pxMrad)*0.22)))
 		}
 		mil := balistique.MilliemeRusse
@@ -95,7 +95,7 @@ func dessinerReticule(p *jeu.Partie, pxMrad float32) {
 				trait(m(x, 0), m(x, -l), fin, noir)
 			}
 		}
-		if p.Lunette.Reticule.Telemetre != "" {
+		if l.Reticule.Telemetre != "" {
 			x0, x1, y0 := -36.0, -9.0, 27.0
 			prec := m(x0, y0-1700.0/200)
 			for d := 225.0; d <= 1000; d += 25 {
@@ -104,7 +104,7 @@ func dessinerReticule(p *jeu.Partie, pxMrad float32) {
 				prec = q
 			}
 			trait(m(x0, y0), m(x1, y0), fin, noir)
-			if p.Lunette.Reticule.Telemetre == "masque" {
+			if l.Reticule.Telemetre == "masque" {
 				trait(m(x0-2, y0-2), m(x1+2, y0-4), pxMrad*2.2, rl.Fade(rl.NewColor(31, 47, 107, 255), 0.9))
 			}
 		}
@@ -212,7 +212,7 @@ func commandes() []string {
 		"Souris : viser · clic droit : lunette · clic gauche : tirer",
 		"↑ ↓ : hausse · ← → : dérive · molette : grossissement",
 		"Maj : retenir son souffle · C : caméra qui suit la balle",
-		"V : aide au vent · Tab : carnet · H : cette aide · Échap : quitter",
+		"V : aides (vent, cible visée) · Tab : carnet · H : cette aide · Échap : retour",
 	}
 }
 

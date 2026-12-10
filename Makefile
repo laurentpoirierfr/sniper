@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc jouer captures
+.PHONY: help build test check lint vuln cover clean doc jouer grigori captures
 
 ## help : liste les cibles
 help:
@@ -15,15 +15,21 @@ doc:
 	go run ./cmd/doc-calibres > docs/CALIBRES.md
 	go run ./cmd/doc-lunettes > docs/LUNETTES.md
 
-## jouer : lance le jeu (le stand de Grigori)
+## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
 jouer:
 	go run ./cmd/volkov
 
+## grigori : lance le stand de Grigori (chapitre 1)
+grigori:
+	go run ./cmd/volkov -mode grigori
+
 ## captures : refait les captures d'écran du README dans assets/
 captures: build
-	cd assets && ../bin/volkov -capture stand-vue.png
-	cd assets && ../bin/volkov -capture stand-lunette.png -vue-lunette
-	cd assets && ../bin/volkov -capture stand-camera-balle.png -camera-balle
+	cd assets && ../bin/volkov -capture exercice-choix.png
+	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -vue-lunette -cible 6 -hausse 48 -grossissement 12 -calme -capture exercice-lunette-600m.png
+	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -cible 6 -hausse 48 -calme -camera-balle -capture exercice-camera-balle.png
+	cd assets && ../bin/volkov -mode grigori -capture stand-vue.png
+	cd assets && ../bin/volkov -mode grigori -vue-lunette -capture stand-lunette.png
 
 ## build : compile les programmes dans bin/
 build:

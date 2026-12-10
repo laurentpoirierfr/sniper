@@ -17,8 +17,9 @@ const (
 	axe          = 26.0 // ordonnée de l'axe de la cartouche
 )
 
-// pt : point du profil supérieur (x le long de la cartouche, r = rayon).
-type pt struct{ x, r float64 }
+// Point : point du profil supérieur d'une cartouche, en mm : X le long de la
+// cartouche depuis le culot, R le rayon.
+type Point struct{ X, R float64 }
 
 // Cartouche dessine le profil d'une cartouche à l'échelle, vue de côté,
 // culot à gauche, avec ses dimensions.
@@ -29,7 +30,7 @@ func Cartouche(c *munitions.Calibre) (string, error) {
 	if c.LongueurMM > largeurCadre-2*margeGauche {
 		return "", fmt.Errorf("%s : cartouche de %g mm trop longue pour le cadre", c.ID, c.LongueurMM)
 	}
-	etui, balle, err := profils(c)
+	etui, balle, err := ProfilCartouche(c)
 	if err != nil {
 		return "", err
 	}
@@ -70,29 +71,30 @@ func cote(s *svg, x0, x1, y float64, txt string) {
 	s.texte((x0+x1)/2, y-1.3, 2.8, `text-anchor="middle" fill="#444"`, txt)
 }
 
-// profils calcule le profil supérieur de l'étui et de la balle.
-func profils(c *munitions.Calibre) (etui, balle []pt, err error) {
+// ProfilCartouche calcule le profil supérieur de l'étui et de la balle, culot
+// à gauche ; la cartouche est symétrique autour de son axe.
+func ProfilCartouche(c *munitions.Calibre) (etui, balle []Point, err error) {
 	rb := c.DiametreMM / 2
 	r0 := c.CulotMM / 2
-	var p []pt
+	var p []Point
 	x := 0.0
 	// Culot : bourrelet qui dépasse, gorge d'extraction ou ceinture.
 	switch c.TypeCulot {
 	case "bourrelet":
 		rr, e := r0+0.9, math.Max(1.0, c.CulotMM*0.1)
-		p = append(p, pt{0, rr}, pt{e, rr}, pt{e, r0})
+		p = append(p, Point{0, rr}, Point{e, rr}, Point{e, r0})
 		x = e
 	case "gorge":
 		e := math.Max(1.0, c.CulotMM*0.1)
 		g := e * 0.9
-		p = append(p, pt{0, r0 - 0.3}, pt{0.3, r0}, pt{e, r0}, pt{e, r0 - 0.9}, pt{e + g, r0 - 0.9}, pt{e + g + 0.6, r0})
+		p = append(p, Point{0, r0 - 0.3}, Point{0.3, r0}, Point{e, r0}, Point{e, r0 - 0.9}, Point{e + g, r0 - 0.9}, Point{e + g + 0.6, r0})
 		x = e + g + 0.6
 	case "ceinture":
 		e := 1.3
 		g := 1.1
 		ceinture := 4.0
-		p = append(p, pt{0, r0 - 0.3}, pt{0.3, r0}, pt{e, r0}, pt{e, r0 - 0.9}, pt{e + g, r0 - 0.9},
-			pt{e + g + 0.4, r0}, pt{e + g + ceinture, r0}, pt{e + g + ceinture, r0 - 0.5})
+		p = append(p, Point{0, r0 - 0.3}, Point{0.3, r0}, Point{e, r0}, Point{e, r0 - 0.9}, Point{e + g, r0 - 0.9},
+			Point{e + g + 0.4, r0}, Point{e + g + ceinture, r0}, Point{e + g + ceinture, r0 - 0.5})
 		r0 -= 0.5
 		x = e + g + ceinture
 	default:
@@ -103,7 +105,7 @@ func profils(c *munitions.Calibre) (etui, balle []pt, err error) {
 	droit := r0-rc < 0.5
 	if droit {
 		// Étui droit (.22 LR) : même diamètre jusqu'à la bouche.
-		p = append(p, pt{c.EtuiMM, r0})
+		p = append(p, Point{c.EtuiMM, r0})
 	} else {
 		col := math.Max(c.DiametreMM*0.9, 4)        // longueur du collet
 		ep := r0 * 0.97                             // rayon à l'épaulement, le corps est légèrement conique
@@ -112,9 +114,9 @@ func profils(c *munitions.Calibre) (etui, balle []pt, err error) {
 		if xe <= x {
 			return nil, nil, fmt.Errorf("%s : étui trop court pour son épaulement", c.ID)
 		}
-		p = append(p, pt{xe, ep}, pt{xe + lep, rc}, pt{c.EtuiMM, rc})
+		p = append(p, Point{xe, ep}, Point{xe + lep, rc}, Point{c.EtuiMM, rc})
 	}
-	p = append(p, pt{c.EtuiMM, rb}) // bouche : la balle sort
+	p = append(p, Point{c.EtuiMM, rb}) // bouche : la balle sort
 
 	// Balle : partie cylindrique puis ogive jusqu'à la pointe.
 	vis := c.LongueurMM - c.EtuiMM
@@ -124,27 +126,27 @@ func profils(c *munitions.Calibre) (etui, balle []pt, err error) {
 		meplat = rb * 0.45 // balle à bout rond
 	}
 	xo := c.LongueurMM - og
-	balle = []pt{{c.EtuiMM - 2, rb}, {xo, rb}}
+	balle = []Point{{c.EtuiMM - 2, rb}, {xo, rb}}
 	for i := 1; i <= 12; i++ {
 		t := float64(i) / 12
 		// Ogive tangente approchée : le rayon décroît en arc.
-		balle = append(balle, pt{xo + og*t, meplat + (rb-meplat)*math.Sqrt(1-t*t)})
+		balle = append(balle, Point{xo + og*t, meplat + (rb-meplat)*math.Sqrt(1-t*t)})
 	}
 	return p, balle, nil
 }
 
 // chemin ferme un profil supérieur par sa symétrique, culot à gauche.
-func chemin(p []pt) string {
+func chemin(p []Point) string {
 	var b strings.Builder
 	for i, q := range p {
 		cmd := "L"
 		if i == 0 {
 			cmd = "M"
 		}
-		fmt.Fprintf(&b, "%s%.2f %.2f ", cmd, margeGauche+q.x, axe-q.r)
+		fmt.Fprintf(&b, "%s%.2f %.2f ", cmd, margeGauche+q.X, axe-q.R)
 	}
 	for i := len(p) - 1; i >= 0; i-- {
-		fmt.Fprintf(&b, "L%.2f %.2f ", margeGauche+p[i].x, axe+p[i].r)
+		fmt.Fprintf(&b, "L%.2f %.2f ", margeGauche+p[i].X, axe+p[i].R)
 	}
 	b.WriteString("Z")
 	return b.String()

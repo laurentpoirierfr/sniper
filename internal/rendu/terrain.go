@@ -2,6 +2,7 @@ package rendu
 
 import (
 	"math"
+	"runtime"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
@@ -18,59 +19,85 @@ var soleil = func() balistique.Vec3 {
 
 // terrain : un relief prêt à dessiner.
 type terrain struct {
-	modele   rl.Model
-	position rl.Vector3
+	modele rl.Model
 }
 
+// epingles garde en place la mémoire Go des maillages, que raylib lit
+// directement : elle ne doit jamais être déplacée ni libérée.
+var epingles runtime.Pinner
+
 // nouveauTerrain construit le maillage d'une grille et sa texture.
-// L'image de hauteurs reprend exactement les 256 niveaux de la grille
-// quantifiée : le sol dessiné est celui que touche la balle.
+// Le maillage reprend exactement les altitudes de la grille et la même
+// découpe en triangles : le sol dessiné est celui que touche la balle.
 func nouveauTerrain(g *monde.Grille, couleur func(x, z, h, pente float64) rl.Color, texelsParMaille int) terrain {
-	bas, haut := g.Etendue()
-	etendue := math.Max(haut-bas, 1e-6)
-	hauteurs := make([]byte, 4*g.NX*g.NZ)
-	for i := range g.NX {
-		for j := range g.NZ {
-			v := byte(math.Round((g.H[i*g.NZ+j] - bas) / etendue * monde.Niveaux))
-			k := 4 * (j*g.NX + i) // pixel (i, j) : i le long de X, j le long de Z
-			hauteurs[k], hauteurs[k+1], hauteurs[k+2], hauteurs[k+3] = v, v, v, 255
+	nx, nz := g.NX, g.NZ
+	sommets := make([]float32, 0, 3*nx*nz)
+	coords := make([]float32, 0, 2*nx*nz)
+	normales := make([]float32, 0, 3*nx*nz)
+	for i := range nx {
+		for j := range nz {
+			x, z := g.X0+float64(i)*g.Pas, g.Z0+float64(j)*g.Pas
+			sommets = append(sommets, float32(x), float32(g.H[i*nz+j]), float32(z))
+			coords = append(coords, float32(i)/float32(nx-1), float32(j)/float32(nz-1))
+			n := normale(g, x, z)
+			normales = append(normales, float32(n.X), float32(n.Y), float32(n.Z))
 		}
 	}
-	img := rl.NewImage(hauteurs, int32(g.NX), int32(g.NZ), 1, rl.UncompressedR8g8b8a8)
-	taille := rl.NewVector3(float32(g.Pas*float64(g.NX-1)), float32(etendue), float32(g.Pas*float64(g.NZ-1)))
-	mesh := rl.GenMeshHeightmap(*img, taille)
+	// Deux triangles par maille, coupée par la diagonale (i, j+1)–(i+1, j),
+	// dans le sens qui les rend visibles d'en haut.
+	indices := make([]uint16, 0, 6*(nx-1)*(nz-1))
+	k := func(i, j int) uint16 { return uint16(i*nz + j) }
+	for i := range nx - 1 {
+		for j := range nz - 1 {
+			indices = append(indices, k(i, j), k(i, j+1), k(i+1, j), k(i+1, j), k(i, j+1), k(i+1, j+1))
+		}
+	}
+	epingles.Pin(&sommets[0])
+	epingles.Pin(&coords[0])
+	epingles.Pin(&normales[0])
+	epingles.Pin(&indices[0])
+	mesh := rl.Mesh{
+		VertexCount: int32(nx * nz), TriangleCount: int32(len(indices) / 3),
+		Vertices: &sommets[0], Texcoords: &coords[0], Normals: &normales[0], Indices: &indices[0],
+	}
+	epingles.Pin(&mesh)
+	rl.UploadMesh(&mesh, false)
 	modele := rl.LoadModelFromMesh(mesh)
 
 	// Texture : couleur du sol et éclairage du soleil, calculés une fois.
-	w, h := (g.NX-1)*texelsParMaille, (g.NZ-1)*texelsParMaille
+	w, h := (nx-1)*texelsParMaille, (nz-1)*texelsParMaille
 	pix := make([]byte, 4*w*h)
 	for u := range w {
 		for v := range h {
-			x := g.X0 + (float64(u)+0.5)/float64(w)*g.Pas*float64(g.NX-1)
-			z := g.Z0 + (float64(v)+0.5)/float64(h)*g.Pas*float64(g.NZ-1)
-			e := g.Pas / 2
-			dx := (g.Hauteur(x+e, z) - g.Hauteur(x-e, z)) / (2 * e)
-			dz := (g.Hauteur(x, z+e) - g.Hauteur(x, z-e)) / (2 * e)
-			n := balistique.Vec3{X: -dx, Y: 1, Z: -dz}
-			n = n.Mul(1 / n.Norme())
+			x := g.X0 + (float64(u)+0.5)/float64(w)*g.Pas*float64(nx-1)
+			z := g.Z0 + (float64(v)+0.5)/float64(h)*g.Pas*float64(nz-1)
+			n := normale(g, x, z)
 			lum := 0.45 + 0.65*math.Max(0, n.Dot(soleil))
-			c := couleur(x, z, g.Hauteur(x, z), math.Hypot(dx, dz))
-			k := 4 * (v*w + u)
-			pix[k] = byte(math.Min(255, float64(c.R)*lum))
-			pix[k+1] = byte(math.Min(255, float64(c.G)*lum))
-			pix[k+2] = byte(math.Min(255, float64(c.B)*lum))
-			pix[k+3] = 255
+			c := couleur(x, z, g.Hauteur(x, z), math.Sqrt(1-n.Y*n.Y)/n.Y)
+			q := 4 * (v*w + u)
+			pix[q] = byte(math.Min(255, float64(c.R)*lum))
+			pix[q+1] = byte(math.Min(255, float64(c.G)*lum))
+			pix[q+2] = byte(math.Min(255, float64(c.B)*lum))
+			pix[q+3] = 255
 		}
 	}
 	tex := rl.LoadTextureFromImage(rl.NewImage(pix, int32(w), int32(h), 1, rl.UncompressedR8g8b8a8))
 	rl.GenTextureMipmaps(&tex)
 	rl.SetTextureFilter(tex, rl.FilterTrilinear)
 	rl.SetMaterialTexture(modele.Materials, rl.MapDiffuse, tex)
-
-	return terrain{modele: modele, position: rl.NewVector3(float32(g.X0), float32(bas), float32(g.Z0))}
+	return terrain{modele: modele}
 }
 
-func (t terrain) dessiner() { rl.DrawModel(t.modele, t.position, 1, rl.White) }
+// normale renvoie la normale unitaire du relief en un point.
+func normale(g *monde.Grille, x, z float64) balistique.Vec3 {
+	e := g.Pas / 2
+	dx := (g.Hauteur(x+e, z) - g.Hauteur(x-e, z)) / (2 * e)
+	dz := (g.Hauteur(x, z+e) - g.Hauteur(x, z-e)) / (2 * e)
+	n := balistique.Vec3{X: -dx, Y: 1, Z: -dz}
+	return n.Mul(1 / n.Norme())
+}
+
+func (t terrain) dessiner() { rl.DrawModel(t.modele, rl.NewVector3(0, 0, 0), 1, rl.White) }
 
 // couleurVallee : terre ocre au fond, roche sur les pentes, quelques taches.
 func couleurVallee(x, z, _, pente float64) rl.Color {

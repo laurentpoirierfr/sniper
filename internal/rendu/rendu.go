@@ -17,13 +17,14 @@ import (
 
 const (
 	champNormal   = 55.0 // champ de vision vertical sans lunette, en degrés
-	ralentiBalle  = 0.04 // vitesse du temps quand la caméra suit la balle
 	attenteImpact = 1.4  // secondes passées à regarder l'impact
 )
 
 // etat : ce que le rendu ajoute à la partie (vue, options, effets).
 type etat struct {
 	p             *jeu.Partie
+	decor         decor
+	ralenti       float64 // vitesse du temps pendant le suivi de la balle
 	lunette       bool
 	grossissement float64
 	cameraBalle   bool
@@ -43,38 +44,93 @@ type etat struct {
 type Options struct {
 	// Capture : si non vide, le jeu tire sur la cible visée, enregistre une
 	// image dans ce fichier PNG peu après l'impact, puis se ferme. Sert à
-	// vérifier le rendu sans jouer.
+	// vérifier le rendu sans jouer. Avec un menu, c'est l'écran de choix
+	// qui est enregistré.
 	Capture     string
 	Lunette     bool // commencer dans la lunette
 	CameraBalle bool
+	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
+	Grossissement float64
 }
 
-// Lancer ouvre la fenêtre et fait tourner la partie jusqu'à sa fermeture.
-func Lancer(p *jeu.Partie, o Options) {
+// decor : les terrains d'un lieu, construits une seule fois.
+type decor struct{ vallee, fond terrain }
+
+// Lancer ouvre la fenêtre. Avec un menu, le joueur choisit son arme avant
+// chaque partie et Échap ramène au choix ; sinon la partie p commence tout
+// de suite et Échap quitte.
+func Lancer(p *jeu.Partie, m *Menu, o Options) {
+	titre := "Le Carnet de Volkov"
+	if p != nil {
+		titre += " — " + p.Lieu
+	}
 	rl.SetTraceLogLevel(rl.LogWarning)
 	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagWindowResizable | rl.FlagVsyncHint)
-	rl.InitWindow(1280, 720, "Le Carnet de Volkov — "+p.Lieu)
+	rl.InitWindow(1280, 720, titre)
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(120)
-	rl.DisableCursor()
+	rl.SetExitKey(rl.KeyNull) // Échap est géré par le jeu
 
-	e := &etat{p: p, grossissement: p.Lunette.GrossMin, aideVent: true, aide: true, sons: chargerSons(), police: chargerPolice(),
-		lunette: o.Lunette, cameraBalle: o.CameraBalle}
-	defer e.sons.fermer()
+	police, son := chargerPolice(), chargerSons()
+	defer son.fermer()
+	decors := map[string]decor{}
 
-	vallee := nouveauTerrain(p.Relief, couleurVallee, 4)
-	fond := nouveauTerrain(montagnes(260), couleurMontagnes, 2)
+	var menu *ecranMenu
+	if m != nil {
+		menu = nouvelEcranMenu(m)
+	}
+	var e *etat
+	demarrer := func(p *jeu.Partie) {
+		d, ok := decors[p.Lieu]
+		if !ok {
+			rayon := p.Relief.Pas * float64(p.Relief.NX-1) / 2
+			d = decor{nouveauTerrain(p.Relief, couleurVallee, 4), nouveauTerrain(montagnes(rayon), couleurMontagnes, 2)}
+			decors[p.Lieu] = d
+		}
+		g := math.Max(p.Lunette.GrossMin, math.Min(p.Lunette.GrossMax, o.Grossissement))
+		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true,
+			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle}
+		rl.SetWindowTitle("Le Carnet de Volkov — " + p.Lieu)
+		rl.DisableCursor()
+	}
+	if p != nil {
+		demarrer(p)
+	}
 
 	images, capture := 0, -1
 	for !rl.WindowShouldClose() {
-		dt := math.Min(float64(rl.GetFrameTime()), 0.05)
 		images++
+		if e == nil {
+			// Écran de choix.
+			rl.BeginDrawing()
+			lancer := menu.afficher(police)
+			rl.EndDrawing()
+			if o.Capture != "" && images == 10 {
+				rl.TakeScreenshot(o.Capture)
+				break
+			}
+			if rl.IsKeyPressed(rl.KeyEscape) {
+				break
+			}
+			if lancer {
+				np, err := m.Fabrique(menu.choix())
+				if err != nil {
+					menu.erreur = err.Error()
+					continue
+				}
+				menu.erreur = ""
+				demarrer(np)
+			}
+			continue
+		}
+
+		dt := math.Min(float64(rl.GetFrameTime()), 0.05)
 		if o.Capture != "" {
 			dt = 1.0 / 60 // temps régulier, indépendant de la machine
-			if images == 30 && p.Tirer() && e.cameraBalle {
-				e.suivie = true
+			if images == 30 {
+				e.tirer()
 			}
-			if capture < 0 && len(p.Carnet) > 0 {
+			if capture < 0 && len(e.p.Carnet) > 0 {
 				capture = images + 20
 			}
 			if images == capture {
@@ -82,35 +138,69 @@ func Lancer(p *jeu.Partie, o Options) {
 				break
 			}
 		} else {
+			if rl.IsKeyPressed(rl.KeyEscape) {
+				if menu == nil {
+					break
+				}
+				e = nil
+				rl.EnableCursor()
+				rl.SetWindowTitle("Le Carnet de Volkov")
+				continue
+			}
 			e.commandes()
 		}
-		ralenti := 1.0
-		if e.suivie && p.Balle != nil {
-			ralenti = ralentiBalle
-		}
-		if imp, ok := p.Avancer(dt, ralenti); ok {
-			e.impact(imp)
-		}
-		if !e.suivie && e.finSuivi > 0 && p.Temps >= e.finSuivi {
-			e.finSuivi = 0
-		}
-		e.sons.avancer(p.Temps)
+		e.image(dt)
+	}
+}
 
-		cam := e.camera()
-		rl.BeginDrawing()
-		rl.ClearBackground(brume)
-		rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), rl.NewColor(96, 148, 200, 255), brume)
-		rl.BeginMode3D(cam)
-		fond.dessiner()
-		vallee.dessiner()
-		dessinerTable(p)
-		dessinerCibles(p, &e.effets)
-		dessinerDrapeaux(p)
-		dessinerPoussieres(p, &e.effets)
-		dessinerBalle(p, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
-		rl.EndMode3D()
-		e.interface2D(cam)
-		rl.EndDrawing()
+// image fait avancer la partie de dt et la dessine.
+func (e *etat) image(dt float64) {
+	p := e.p
+	ralenti := 1.0
+	if e.suivie && p.Balle != nil {
+		ralenti = e.ralenti
+	}
+	if imp, ok := p.Avancer(dt, ralenti); ok {
+		e.impact(imp)
+	}
+	if !e.suivie && e.finSuivi > 0 && p.Temps >= e.finSuivi {
+		e.finSuivi = 0
+	}
+	e.sons.avancer(p.Temps)
+
+	cam := e.camera()
+	rl.BeginDrawing()
+	rl.ClearBackground(brume)
+	rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), rl.NewColor(96, 148, 200, 255), brume)
+	rl.BeginMode3D(cam)
+	e.decor.fond.dessiner()
+	e.decor.vallee.dessiner()
+	dessinerTable(p)
+	dessinerCibles(p, &e.effets)
+	dessinerDrapeaux(p)
+	dessinerPoussieres(p, &e.effets)
+	dessinerBalle(p, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
+	rl.EndMode3D()
+	e.interface2D(cam)
+	rl.EndDrawing()
+}
+
+// tirer lâche le coup. Avec la caméra qui suit la balle, le ralenti est
+// choisi pour que le vol dure environ trois secondes, quelle que soit la distance.
+func (e *etat) tirer() {
+	p := e.p
+	dist := 300.0
+	if i := p.CibleVisee(); i >= 0 {
+		dist = p.Cibles[i].Distance
+	}
+	if !p.Tirer() {
+		return
+	}
+	e.sons.jouer(e.sons.tir, 0.8)
+	if e.cameraBalle {
+		vol := dist / (0.75 * p.Munition.VitesseMS) // durée de vol approchée
+		e.ralenti = math.Max(0.03, math.Min(1, vol/3))
+		e.suivie = true
 	}
 }
 
@@ -130,11 +220,8 @@ func (e *etat) commandes() {
 		l := p.Lunette
 		e.grossissement = math.Max(l.GrossMin, math.Min(l.GrossMax, e.grossissement*math.Pow(1.15, float64(w))))
 	}
-	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) && regarde && p.Tirer() {
-		e.sons.jouer(e.sons.tir, 0.8)
-		if e.cameraBalle {
-			e.suivie = true
-		}
+	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) && regarde {
+		e.tirer()
 	}
 	touche := func(k int32) bool { return rl.IsKeyPressed(k) || rl.IsKeyPressedRepeat(k) }
 	switch {
@@ -220,12 +307,13 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	vueTireur := !e.suivie && e.finSuivi == 0
 
 	if vueTireur && e.lunette {
-		masqueLunette()
 		// Pixels par mrad : la moitié de la hauteur de l'écran couvre la moitié du champ.
 		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
-		dessinerReticule(p, px)
+		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px)
+		masqueLunette() // après le réticule, qui ne doit pas déborder du champ
 		if p.Lunette.GrossMax > p.Lunette.GrossMin {
-			t.ecrire(virgule("%.1f×", e.grossissement), w/2+h/2*0.97-60, h-40, 20, blanc)
+			g := virgule("%.1f×", e.grossissement)
+			t.ecrire(g, w/2+h*0.36, h*0.06, 22, blanc)
 		}
 	} else if vueTireur {
 		rl.DrawCircleV(rl.NewVector2(w/2, h/2), 2, rl.Fade(rl.White, 0.8))
@@ -238,6 +326,9 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	infos := reglages(p)
 	if e.aideVent {
 		infos = append(infos, lignesVent(p))
+		if i := p.CibleVisee(); i >= 0 {
+			infos = append(infos, "Visée : "+p.Cibles[i].Nom)
+		}
 	}
 	if e.cameraBalle {
 		infos = append(infos, "Caméra balle : oui (C)")

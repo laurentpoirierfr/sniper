@@ -5,9 +5,9 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 ## Jouer
 
 ```
-make jouer                                          # le stand de Grigori, à la .22 LR
-go run ./cmd/volkov -calibre 762x54r -lunette pso1  # le même stand au Dragounov
-go run ./cmd/volkov -calibre 308win                 # la .308 de Lina, lunette tactique en mrad
+make jouer                                          # stand d'exercice : choix de l'arme, plaques de 100 à 1 000 m
+make grigori                                        # le stand de Grigori (chapitre 1), à la .22 LR
+go run ./cmd/volkov -calibre 308win -lunette tactique-525   # stand d'exercice sans passer par le choix
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
 ```
 
@@ -21,24 +21,35 @@ go run ./cmd/volkov -calme                          # sans vent, pour régler l'
 | Molette | grossissement, sur une lunette à grossissement variable |
 | Maj | retenir son souffle (six secondes, puis la visée tremble davantage) |
 | C | caméra qui suit la balle au ralenti |
-| V | afficher ou masquer l'aide au vent |
+| V | afficher ou masquer les aides (vent, cible visée) |
 | Tab (maintenu) | carnet de tir |
 | H | afficher ou masquer l'aide |
+| Échap | revenir au choix de l'arme, ou quitter |
 | F11 | plein écran |
+
+### Le stand d'exercice
+
+On choisit d'abord le calibre, la munition et la lunette dans des listes déroulantes. Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser. Les conditions (2 200 m d'altitude, 18 °C, vent en rafales) seront réglables dans une prochaine version.
+
+![Le choix de l'arme et de la lunette](assets/exercice-choix.png)
+
+Le stand compte dix plaques en acier, de 100 à 1 000 m, de plus en plus grandes et décalées tour à tour à gauche et à droite. Ici, la .308 et la lunette tactique à 12× : 48 clics de hausse (4,8 mrad) pour la plaque de 600 m. Le carnet note l'écart de chaque balle, même manquée, dans le plan de la cible visée.
+
+![La plaque de 600 m dans la lunette tactique](assets/exercice-lunette-600m.png)
+
+Avec la caméra qui suit la balle, le ralenti s'adapte à la distance : le vol dure environ trois secondes, que la plaque soit à 100 ou à 1 000 m.
+
+![La caméra qui suit la balle jusqu'à la plaque de 600 m](assets/exercice-camera-balle.png)
 
 ### Le stand du vieil homme
 
-Une vallée à 2 200 m d'altitude, la table de tir de Grigori et trois plaques en acier suspendues à 50, 100 et 150 m. Des drapeaux montrent le vent, qui forcit et tourne par rafales. Le son du gong revient avec le retard dû à la distance.
+Le chapitre 1 : une vallée à 2 200 m d'altitude, la table de tir de Grigori et trois plaques en acier suspendues à 50, 100 et 150 m, à la TOZ-8. Des drapeaux montrent le vent, qui forcit et tourne par rafales. Le son du gong revient avec le retard dû à la distance.
 
 ![Le stand, vue du tireur après un tir sur la plaque de 50 m](assets/stand-vue.png)
 
 Dans la lunette de la TOZ-8 : le chevron, l'échelle de dérive en millièmes et la courbe de distance que Grigori a barrée d'un trait d'encre. La visée tremble avec la respiration.
 
 ![Vue dans la lunette de la TOZ-8](assets/stand-lunette.png)
-
-La caméra qui suit la balle s'arrête un instant sur l'impact : la trace de plomb reste sur la plaque, qui se balance sous le choc.
-
-![La caméra qui suit la balle, au moment de l'impact](assets/stand-camera-balle.png)
 
 ### Prérequis
 
@@ -75,7 +86,7 @@ La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go b
 - **Illustrations** : chaque calibre et chaque lunette a une image SVG dessinée par `internal/illustrations` à partir de ses données (profil de la cartouche à l'échelle, réticule vu dans la lunette), rangée dans le JSON (champ `image`, data URI base64) et dans `docs/images/`.
 - **`docs/HISTOIRE.md`** : base de l'histoire, des personnages et des chapitres.
 - **`internal/jeu`** : l'état et les règles d'une partie, sans rendu et testés : réglages de la lunette, tremblement et souffle, vent qui change, tir, impact, carnet de tir avec l'écart de chaque balle dans le plan de la cible visée.
-- **`internal/rendu`** et **`cmd/volkov`** : le jeu en 3D avec raylib. Le relief dessiné est exactement celui que touche la balle (même grille, découpée en triangles de la même façon).
+- **`internal/rendu`** et **`cmd/volkov`** : le jeu en 3D avec raylib. Le relief dessiné est exactement celui que touche la balle : le maillage est construit à partir de la même grille, découpée en triangles de la même façon.
 
 ## Commandes
 
@@ -126,8 +137,9 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
-2. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
-3. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
-4. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
-5. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Conditions du stand d'exercice** : altitude, température, humidité et vent réglables dans l'écran de choix.
+2. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
+3. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
+4. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
+5. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
+6. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

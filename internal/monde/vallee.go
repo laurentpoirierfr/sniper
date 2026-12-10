@@ -13,12 +13,7 @@ type Vallee struct {
 	DemiCouloir  float64 // demi-largeur du couloir de fond peu accidenté, en m
 }
 
-// Niveaux de la quantification des altitudes, ceux d'une image en niveaux de gris.
-const Niveaux = 255
-
 // Generer construit la grille de la vallée, centrée sur l'origine.
-// Les altitudes sont quantifiées sur 256 niveaux entre le minimum et le
-// maximum, pour que l'image de hauteurs du rendu donne exactement le même sol.
 func (v Vallee) Generer() *Grille {
 	n := v.Points
 	demi := v.Pas * float64(n-1) / 2
@@ -38,13 +33,11 @@ func (v Vallee) Generer() *Grille {
 			g.H[i*n+j] = h
 		}
 	}
-	quantifier(g)
 	return g
 }
 
 // Aplanir met le sol à l'altitude actuelle du point (x, z) dans un rayon donné,
-// avec une transition douce jusqu'à deux fois ce rayon. La grille est
-// requantifiée ensuite.
+// avec une transition douce jusqu'à deux fois ce rayon.
 func (g *Grille) Aplanir(x, z, rayon float64) {
 	cible := g.Hauteur(x, z)
 	for i := range g.NX {
@@ -54,19 +47,6 @@ func (g *Grille) Aplanir(x, z, rayon float64) {
 			k := i*g.NZ + j
 			g.H[k] += (cible - g.H[k]) * f
 		}
-	}
-	quantifier(g)
-}
-
-// quantifier arrondit chaque altitude à l'un des 256 niveaux entre le minimum et le maximum.
-func quantifier(g *Grille) {
-	bas, haut := g.Etendue()
-	if haut <= bas {
-		return
-	}
-	pas := (haut - bas) / Niveaux
-	for k, h := range g.H {
-		g.H[k] = bas + math.Round((h-bas)/pas)*pas
 	}
 }
 
