@@ -38,7 +38,8 @@ type Reglage struct {
 // Reticule décrit ce que l'on voit dans la lunette.
 type Reticule struct {
 	Type        string `json:"type"`
-	Unite       string `json:"unite"` // unité des graduations
+	Unite       string `json:"unite"`               // unité des graduations
+	Telemetre   string `json:"telemetre,omitempty"` // courbe de distance : courbe, masque ou vide
 	Description string `json:"description"`
 }
 
@@ -62,6 +63,7 @@ type Lunette struct {
 	Histoire    string   `json:"histoire"`
 	EnJeu       string   `json:"en_jeu"`
 	Armes       []string `json:"armes"`
+	Image       string   `json:"image"` // illustration SVG du réticule en data URI base64
 }
 
 // Catalogue des lunettes.

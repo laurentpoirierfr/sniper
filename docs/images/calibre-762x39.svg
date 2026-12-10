@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 52" width="680" height="208">
+<rect width="170" height="52" rx="3" fill="#f4f1ea"/>
+<text x="8.00" y="8.00" font-size="5.00" font-family="sans-serif" font-weight="bold" fill="#2b2b2b">7,62×39 mm</text>
+<path d="M44.70 22.04 L50.16 22.04 L51.31 22.05 L52.47 22.09 L53.62 22.15 L54.77 22.23 L55.93 22.35 L57.08 22.49 L58.23 22.67 L59.39 22.90 L60.54 23.18 L61.69 23.55 L62.85 24.06 L64.00 25.41 L64.00 26.59 L62.85 27.94 L61.69 28.45 L60.54 28.82 L59.39 29.10 L58.23 29.33 L57.08 29.51 L55.93 29.65 L54.77 29.77 L53.62 29.85 L52.47 29.91 L51.31 29.95 L50.16 29.96 L44.70 29.96 Z" fill="#b8733a" stroke="#6e3f17" stroke-width="0.3"/>
+<path d="M8.00 20.62 L8.30 20.32 L9.13 20.32 L9.13 21.23 L10.16 21.23 L10.76 20.32 L37.66 20.50 L39.57 21.69 L46.70 21.69 L46.70 22.04 L46.70 29.96 L46.70 30.31 L39.57 30.31 L37.66 31.50 L10.76 31.68 L10.16 30.77 L9.13 30.77 L9.13 31.68 L8.30 31.68 L8.00 31.38 Z" fill="#d1a94f" stroke="#7a5a17" stroke-width="0.3"/>
+<path d="M8.00 49.00 v-1.5 M64.00 49.00 v-1.5 M8.00 48.25 H64.00" stroke="#666" stroke-width="0.25" fill="none"/>
+<text x="36.00" y="47.70" font-size="2.80" font-family="sans-serif" text-anchor="middle" fill="#444">longueur 56 mm</text>
+<path d="M8.00 44.00 v-1.5 M46.70 44.00 v-1.5 M8.00 43.25 H46.70" stroke="#666" stroke-width="0.25" fill="none"/>
+<text x="27.35" y="42.70" font-size="2.80" font-family="sans-serif" text-anchor="middle" fill="#444">étui 38,7 mm</text>
+<text x="162.00" y="8.00" font-size="3.20" font-family="sans-serif" text-anchor="end" fill="#555">balle 7,92 mm · culot 11,35 mm (gorge)</text>
+<path d="M162.00 13 h-10 M162.00 12.2 v1.6 M152.00 12.2 v1.6" stroke="#2b2b2b" stroke-width="0.4"/>
+<text x="150.00" y="14.00" font-size="2.80" font-family="sans-serif" text-anchor="end" fill="#2b2b2b">1 cm</text>
+</svg>

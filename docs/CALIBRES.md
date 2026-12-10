@@ -32,6 +32,8 @@ Les tables de tir sont calculées par le moteur balistique du jeu (modèle de tr
 
 *Origine : occidental · diamètre de balle 5.70 mm · zéro 50 m · portée en jeu 150 m*
 
+![Cartouche .22 Long Rifle à l'échelle](images/calibre-22lr.svg)
+
 La plus petite et la plus ancienne cartouche de la liste (1887). Balle en plomb très légère, à peine plus rapide que le son. Silencieuse, sans recul, bon marché : c'est la cartouche d'apprentissage par excellence.
 
 **Histoire.** Elle descend de la .22 Short de 1857, première cartouche métallique d'Amérique, créée pour le petit revolver Smith & Wesson n° 1. La Stevens Arms la rallonge en 1887 et donne naissance à la .22 Long Rifle, qui est encore aujourd'hui la cartouche la plus fabriquée au monde, à plusieurs milliards d'exemplaires par an. En URSS, la carabine TOZ-8 de l'usine de Toula (1932) a formé des générations de tireurs dans les clubs de tir de la DOSAAF, l'association de préparation militaire : beaucoup de tireurs d'élite soviétiques ont tiré leurs premières balles avec elle.
@@ -59,6 +61,8 @@ Table de tir, munition **Standard 40 gr** (vent de 5 m/s venant de la droite) :
 ## 9×39 mm
 
 *Origine : russe · diamètre de balle 9.25 mm · zéro 100 m · portée en jeu 300 m*
+
+![Cartouche 9×39 mm à l'échelle](images/calibre-9x39.svg)
 
 Cartouche soviétique subsonique conçue pour les armes silencieuses des forces spéciales. Balle lourde et lente qui garde son énergie à courte distance tout en restant discrète.
 
@@ -88,6 +92,8 @@ Table de tir, munition **SP-5 16 g** (vent de 5 m/s venant de la droite) :
 ## 5,45×39 mm
 
 *Origine : russe · diamètre de balle 5.60 mm · zéro 100 m · portée en jeu 400 m*
+
+![Cartouche 5,45×39 mm à l'échelle](images/calibre-545x39.svg)
 
 Cartouche d'infanterie soviétique des années 1970, très répandue en Afghanistan depuis la guerre de 1979-1989. Balle légère et rapide, trajectoire tendue jusqu'à 300 m.
 
@@ -120,6 +126,8 @@ Table de tir, munition **7N6 3,4 g** (vent de 5 m/s venant de la droite) :
 
 *Origine : russe · diamètre de balle 7.92 mm · zéro 100 m · portée en jeu 400 m*
 
+![Cartouche 7,62×39 mm à l'échelle](images/calibre-762x39.svg)
+
 La cartouche de la Kalachnikov AK-47, la plus répandue au monde. Robuste, mais lente et peu aérodynamique : sa trajectoire s'effondre au-delà de 300 m.
 
 **Histoire.** Conçue en URSS en 1943, sous l'influence de la cartouche allemande 7,92×33 Kurz du fusil d'assaut StG 44, elle est d'abord utilisée par la carabine SKS en 1945. Mikhaïl Kalachnikov l'adopte pour l'AK-47 en 1949. Avec plus de cent millions d'armes de la famille Kalachnikov fabriquées, c'est la cartouche militaire la plus répandue de l'histoire. Les arsenaux soviétiques, chinois et est-européens en ont inondé l'Afghanistan, où elle se trouve encore dans chaque village.
@@ -150,6 +158,8 @@ Table de tir, munition **57-N-231 8 g** (vent de 5 m/s venant de la droite) :
 ## 7,62×54R
 
 *Origine : russe · diamètre de balle 7.92 mm · zéro 100 m · portée en jeu 1000 m*
+
+![Cartouche 7,62×54R à l'échelle](images/calibre-762x54r.svg)
 
 Cartouche à bourrelet de 1891, toujours en service. C'est le calibre du Mosin-Nagant et du Dragounov. Le R signifie « rimmed » : le culot a un bourrelet qui dépasse.
 
@@ -186,6 +196,8 @@ Table de tir, munition **7N1 sniper 9,8 g** (vent de 5 m/s venant de la droite) 
 
 *Origine : russe · diamètre de balle 12.98 mm · zéro 300 m · portée en jeu 1800 m*
 
+![Cartouche 12,7×108 mm à l'échelle](images/calibre-127x108.svg)
+
 L'équivalent soviétique de la .50 BMG, conçu pour les mitrailleuses lourdes. Repris par les fusils antimatériel russes. Énorme masse, énorme énergie.
 
 **Histoire.** Mise au point au début des années 1930 pour les mitrailleuses lourdes soviétiques, elle équipe à partir de 1938 la DChK, que les soldats surnomment « Douchka » (la « chérie »). En Afghanistan, les moudjahidines utilisent la Douchka comme arme antiaérienne contre les hélicoptères soviétiques, et beaucoup de crêtes de la région gardent encore des emplacements de tir. Dans les années 1990, la Russie la reprend pour ses premiers fusils antimatériel, l'OSV-96 puis le KSVK.
@@ -218,6 +230,8 @@ Table de tir, munition **B-32 48 g** (vent de 5 m/s venant de la droite) :
 
 *Origine : occidental · diamètre de balle 5.70 mm · zéro 100 m · portée en jeu 600 m*
 
+![Cartouche .223 Remington / 5,56×45 OTAN à l'échelle](images/calibre-223rem.svg)
+
 Cartouche d'infanterie de l'OTAN. Avec des balles lourdes de type match, elle devient étonnamment précise jusqu'à 600 m.
 
 **Histoire.** La .223 Remington est créée à la fin des années 1950 à partir de la .222 Remington, une cartouche de tir aux nuisibles, pour le fusil AR-15 d'Eugene Stoner. L'armée américaine l'adopte en 1964 avec le M16 pendant la guerre du Vietnam. L'OTAN en fait sa cartouche standard en 1980 sous le nom de 5,56×45 OTAN, avec la balle belge SS109, dont la M855 américaine est la version. Pendant la guerre en Afghanistan, les forces spéciales américaines tirent avec leurs fusils de précision légers Mk 12 SPR une balle lourde de 77 grains, la Mk 262, pour porter plus loin dans les vallées.
@@ -248,6 +262,8 @@ Table de tir, munition **62 gr M855** (vent de 5 m/s venant de la droite) :
 
 *Origine : occidental · diamètre de balle 6.17 mm · zéro 100 m · portée en jeu 700 m*
 
+![Cartouche .243 Winchester à l'échelle](images/calibre-243win.svg)
+
 Cartouche de chasse rapide et précise, dérivée de la .308. Recul modéré, trajectoire très tendue.
 
 **Histoire.** Winchester la lance en 1955 en resserrant le collet de la .308 pour recevoir une balle de 6 mm. Elle devient très vite l'une des cartouches de chasse préférées en Amérique du Nord et en Europe, parce qu'elle convient aussi bien aux petits animaux nuisibles qu'au chevreuil avec un recul faible.
@@ -277,6 +293,8 @@ Table de tir, munition **105 gr** (vent de 5 m/s venant de la droite) :
 ## 6,5 Creedmoor
 
 *Origine : occidental · diamètre de balle 6.71 mm · zéro 100 m · portée en jeu 1100 m*
+
+![Cartouche 6,5 Creedmoor à l'échelle](images/calibre-65cm.svg)
 
 Cartouche moderne (2007) conçue pour le tir sportif longue distance. Balles très aérodynamiques, peu de recul, excellente résistance au vent.
 
@@ -311,6 +329,8 @@ Table de tir, munition **140 gr match** (vent de 5 m/s venant de la droite) :
 ## .308 Winchester / 7,62×51 OTAN
 
 *Origine : occidental · diamètre de balle 7.82 mm · zéro 100 m · portée en jeu 1000 m*
+
+![Cartouche .308 Winchester / 7,62×51 OTAN à l'échelle](images/calibre-308win.svg)
 
 La référence du tir de précision militaire et policier depuis les années 1960. Équilibre entre précision, puissance, recul et disponibilité. Elle repasse sous la vitesse du son vers 800 à 900 m.
 
@@ -348,6 +368,8 @@ Table de tir, munition **175 gr match longue distance** (vent de 5 m/s venant de
 
 *Origine : occidental · diamètre de balle 7.82 mm · zéro 100 m · portée en jeu 900 m*
 
+![Cartouche .30-06 Springfield à l'échelle](images/calibre-3006.svg)
+
 Cartouche militaire américaine de 1906, devenue un grand classique de la chasse. Un peu plus puissante que la .308 et plus longue.
 
 **Histoire.** Adoptée par l'armée américaine en 1906, d'où le « 06 » de son nom, elle reçoit une balle pointue inspirée de la balle allemande de 1905. Elle sert pendant les deux guerres mondiales et la guerre de Corée, dans le fusil M1903 Springfield, le M1 Garand et le fusil-mitrailleur BAR. Au Vietnam, le tireur d'élite des Marines Carlos Hathcock l'utilise encore sur sa Winchester 70. Elle reste aujourd'hui l'une des grandes cartouches de chasse.
@@ -379,6 +401,8 @@ Table de tir, munition **168 gr** (vent de 5 m/s venant de la droite) :
 ## .300 Winchester Magnum
 
 *Origine : occidental · diamètre de balle 7.82 mm · zéro 100 m · portée en jeu 1200 m*
+
+![Cartouche .300 Winchester Magnum à l'échelle](images/calibre-300wm.svg)
 
 Cartouche « magnum » : même diamètre que la .308, mais beaucoup plus de poudre. Elle reste supersonique bien au-delà de 1 000 m.
 
@@ -415,6 +439,8 @@ Table de tir, munition **190 gr** (vent de 5 m/s venant de la droite) :
 
 *Origine : occidental · diamètre de balle 8.61 mm · zéro 100 m · portée en jeu 1500 m*
 
+![Cartouche .338 Lapua Magnum à l'échelle](images/calibre-338lm.svg)
+
 Conçue dans les années 1980 pour le tir de précision au-delà de 1 000 m. Plus puissante que la .300 Win Mag tout en restant épaulable.
 
 **Histoire.** Le projet démarre en 1983 aux États-Unis : l'armée cherche une cartouche capable de percer un gilet pare-balles à 1 000 m. C'est le fabricant finlandais Lapua qui la met au point à la fin des années 1980, à partir de l'étui de la .416 Rigby. En novembre 2009, dans la province du Helmand en Afghanistan, le caporal britannique Craig Harrison atteint deux combattants à 2 475 m avec une .338 Lapua. C'est alors le tir réussi le plus long jamais confirmé.
@@ -445,6 +471,8 @@ Table de tir, munition **250 gr** (vent de 5 m/s venant de la droite) :
 ## .50 BMG (12,7×99 OTAN)
 
 *Origine : occidental · diamètre de balle 12.95 mm · zéro 300 m · portée en jeu 2000 m*
+
+![Cartouche .50 BMG (12,7×99 OTAN) à l'échelle](images/calibre-50bmg.svg)
 
 Cartouche de mitrailleuse lourde Browning (1921), reprise par les fusils antimatériel. Portée et énergie extrêmes.
 

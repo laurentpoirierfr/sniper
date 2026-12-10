@@ -22,6 +22,8 @@ Valeurs indicatives pour le jeu, d'après les caractéristiques publiées des mo
 
 *Origine : russe · 1940 · grossissement 3.5× · champ 4.5° · non éclairé*
 
+<img src="images/lunette-pu.svg" alt="Réticule de la PU 3,5×" width="320">
+
 Petite lunette courte et légère, à grossissement fixe. Le tambour du dessus est gradué en centaines de mètres, de 1 à 13.
 
 **Histoire.** Conçue en 1940 pour le fusil semi-automatique SVT-40, la PU est montée à partir de 1942 sur le Mosin-Nagant 91/30, plus fiable dans le froid et la boue. Simple et bon marché, elle équipe la plupart des tireurs d'élite soviétiques de la Seconde Guerre mondiale. Elle reste en service jusqu'à l'arrivée du Dragounov et de la PSO-1 dans les années 1960.
@@ -59,6 +61,8 @@ Repères du tambour, calculés pour **7,62×54R LPS ordinaire 9,6 g** au niveau 
 
 *Origine : russe · 1963 · grossissement 4× · objectif 24 mm · champ 6° · réticule éclairé*
 
+<img src="images/lunette-pso1.svg" alt="Réticule de la PSO-1 4×24" width="320">
+
 Lunette à grossissement fixe, montée sur le côté gauche de l'arme. Le tambour de hausse est gradué de 1 à 10, en centaines de mètres. Le réticule est éclairé par une petite pile pour tirer au crépuscule.
 
 **Histoire.** Elle est adoptée en même temps que le fusil SVD Dragounov, au début des années 1960, et reste depuis la lunette de référence de l'armée soviétique puis russe. Les premiers modèles ont un petit écran qui s'allume quand il reçoit un rayon infrarouge, pour repérer les projecteurs de vision nocturne de l'adversaire. Elle a été copiée ou imitée dans tous les pays qui utilisaient le Dragounov ou ses dérivés.
@@ -93,6 +97,8 @@ Repères du tambour, calculés pour **7,62×54R 7N1 sniper 9,8 g** au niveau de 
 
 *Origine : russe · 1987 · grossissement 4× · objectif 24 mm · champ 6° · réticule éclairé*
 
+<img src="images/lunette-pso1-1.svg" alt="Réticule de la PSO-1-1 4×24" width="320">
+
 Une PSO-1 dont le tambour de hausse est recalculé pour la balle lente de 9×39 mm : il va de 50 à 400 m, par pas de 50 m.
 
 **Histoire.** Quand le fusil silencieux VSS Vintorez est adopté en 1987, il reçoit une PSO-1 adaptée à sa munition subsonique, dont la trajectoire est très courbe. Le reste de la lunette est inchangé, ce qui permet aux tireurs formés sur le Dragounov de l'utiliser sans nouvel apprentissage.
@@ -125,6 +131,8 @@ Repères du tambour, calculés pour **9×39 mm SP-5 16 g** au niveau de la mer �
 
 *Origine : russe · 1989 · grossissement 4× · objectif 24 mm · champ 6° · non éclairé*
 
+<img src="images/lunette-toz-grigori.svg" alt="Réticule de la La lunette de la TOZ" width="320">
+
 Une PSO-1 réformée, à l'éclairage hors d'usage, montée par Grigori sur sa carabine TOZ-8 avec un rail fait à la main. Il a regravé le tambour pour la .22 LR : de 25 à 150 m, par pas de 25 m.
 
 **Histoire.** Objet inventé pour le jeu. Grigori a récupéré la lunette sur un Dragounov endommagé, l'année qui a suivi son installation au village. Il a calculé les nouveaux repères du tambour en tirant pendant tout un été sur des plaques de tôle, et les résultats sont les premières pages de son carnet.
@@ -155,6 +163,8 @@ Repères du tambour, calculés pour **.22 Long Rifle Standard 40 gr** au niveau 
 
 *Origine : occidental · 2015 · grossissement 5-25× (premier plan focal) · objectif 56 mm · champ 4° · réticule éclairé*
 
+<img src="images/lunette-tactique-525.svg" alt="Réticule de la Lunette tactique 5-25×56" width="320">
+
 Lunette moderne de tir à longue distance, à fort grossissement variable. Tourelles en mrad, tour après tour, avec un arrêt au zéro.
 
 **Histoire.** Ce type de lunette se généralise dans les armées occidentales à partir des années 2000. Les fabricants d'Europe et d'Amérique adoptent le mrad pour les tourelles comme pour le réticule, ce qui permet de corriger un tir manqué en lisant directement l'écart dans la lunette. Le premier plan focal devient la norme sur les armes militaires.
@@ -173,6 +183,8 @@ Lunette moderne de tir à longue distance, à fort grossissement variable. Toure
 ## Leupold Ultra M3A 10×42
 
 *Origine : occidental · 1988 · grossissement 10× · objectif 42 mm · champ 2.1° · non éclairé*
+
+<img src="images/lunette-m3a.svg" alt="Réticule de la Leupold Ultra M3A 10×42" width="320">
 
 Lunette à fort grossissement fixe. La tourelle de hausse est gravée en distances, de 100 à 1 000 m, pour une seule munition : c'est le même principe que le tambour de la PSO-1.
 

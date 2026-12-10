@@ -9,8 +9,9 @@ CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--
 help:
 	@grep -h '^## ' $(MAKEFILE_LIST) | sed 's/^## //'
 
-## doc : régénère docs/CALIBRES.md et docs/LUNETTES.md depuis data/
+## doc : régénère les images des catalogues, docs/CALIBRES.md et docs/LUNETTES.md depuis data/
 doc:
+	go run ./cmd/images
 	go run ./cmd/doc-calibres > docs/CALIBRES.md
 	go run ./cmd/doc-lunettes > docs/LUNETTES.md
 

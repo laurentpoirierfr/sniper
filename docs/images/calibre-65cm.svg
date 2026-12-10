@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 52" width="680" height="208">
+<rect width="170" height="52" rx="3" fill="#f4f1ea"/>
+<text x="8.00" y="8.00" font-size="5.00" font-family="sans-serif" font-weight="bold" fill="#2b2b2b">6,5 Creedmoor</text>
+<path d="M54.80 22.64 L61.40 22.64 L62.93 22.65 L64.47 22.68 L66.00 22.74 L67.53 22.81 L69.07 22.90 L70.60 23.03 L72.13 23.18 L73.67 23.37 L75.20 23.61 L76.73 23.92 L78.27 24.36 L79.80 25.50 L79.80 26.50 L78.27 27.64 L76.73 28.08 L75.20 28.39 L73.67 28.63 L72.13 28.82 L70.60 28.97 L69.07 29.10 L67.53 29.19 L66.00 29.26 L64.47 29.32 L62.93 29.35 L61.40 29.36 L54.80 29.36 Z" fill="#b8733a" stroke="#6e3f17" stroke-width="0.3"/>
+<path d="M8.00 20.32 L8.30 20.02 L9.20 20.02 L9.20 20.93 L10.27 20.93 L10.87 20.02 L47.42 20.20 L50.76 22.30 L56.80 22.30 L56.80 22.64 L56.80 29.36 L56.80 29.70 L50.76 29.70 L47.42 31.80 L10.87 31.98 L10.27 31.07 L9.20 31.07 L9.20 31.98 L8.30 31.98 L8.00 31.68 Z" fill="#d1a94f" stroke="#7a5a17" stroke-width="0.3"/>
+<path d="M8.00 49.00 v-1.5 M79.80 49.00 v-1.5 M8.00 48.25 H79.80" stroke="#666" stroke-width="0.25" fill="none"/>
+<text x="43.90" y="47.70" font-size="2.80" font-family="sans-serif" text-anchor="middle" fill="#444">longueur 71,8 mm</text>
+<path d="M8.00 44.00 v-1.5 M56.80 44.00 v-1.5 M8.00 43.25 H56.80" stroke="#666" stroke-width="0.25" fill="none"/>
+<text x="32.40" y="42.70" font-size="2.80" font-family="sans-serif" text-anchor="middle" fill="#444">étui 48,8 mm</text>
+<text x="162.00" y="8.00" font-size="3.20" font-family="sans-serif" text-anchor="end" fill="#555">balle 6,71 mm · culot 11,95 mm (gorge)</text>
+<path d="M162.00 13 h-10 M162.00 12.2 v1.6 M152.00 12.2 v1.6" stroke="#2b2b2b" stroke-width="0.4"/>
+<text x="150.00" y="14.00" font-size="2.80" font-family="sans-serif" text-anchor="end" fill="#2b2b2b">1 cm</text>
+</svg>

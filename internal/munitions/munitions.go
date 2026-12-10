@@ -23,6 +23,11 @@ type Calibre struct {
 	Nom         string     `json:"nom"`
 	Origine     string     `json:"origine"`
 	DiametreMM  float64    `json:"diametre_mm"`
+	EtuiMM      float64    `json:"etui_mm"`     // longueur de l'étui
+	LongueurMM  float64    `json:"longueur_mm"` // longueur totale de la cartouche
+	CulotMM     float64    `json:"culot_mm"`    // diamètre de l'étui au culot
+	TypeCulot   string     `json:"type_culot"`  // bourrelet, gorge ou ceinture
+	Image       string     `json:"image"`       // illustration SVG en data URI base64
 	ZeroM       float64    `json:"zero_m"`
 	PorteeM     float64    `json:"portee_m"`
 	Defaut      string     `json:"munition_defaut"`

@@ -23,6 +23,7 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 - **`data/lunettes.json`** : 6 lunettes (PU, PSO-1, PSO-1-1, celle de la TOZ de Grigori, une lunette tactique en mrad, la Leupold M3A du M24), chargées par `internal/optiques` et converties en tourelles et tambours du moteur.
 - **`docs/CALIBRES.md`** : fiche de chaque calibre, avec des tables de tir calculées au niveau de la mer et à 2 200 m.
 - **`docs/LUNETTES.md`** : fiche de chaque lunette, avec les repères des tambours et leur écart en montagne.
+- **Illustrations** : chaque calibre et chaque lunette a une image SVG dessinée par `internal/illustrations` à partir de ses données (profil de la cartouche à l'échelle, réticule vu dans la lunette), rangée dans le JSON (champ `image`, data URI base64) et dans `docs/images/`.
 - **`docs/HISTOIRE.md`** : base de l'histoire, des personnages et des chapitres.
 
 ## Commandes
@@ -32,7 +33,7 @@ make help                                      # liste des tâches
 make check                                     # formatage, go vet et tests (avant chaque commit)
 make lint                                      # golangci-lint, dans son conteneur
 make vuln                                      # vulnérabilités connues (govulncheck)
-make doc                                       # régénère docs/CALIBRES.md et docs/LUNETTES.md après modification du JSON
+make doc                                       # régénère les images et les fiches après modification d'un JSON
 go run ./cmd/table -liste                      # liste des calibres et munitions
 go run ./cmd/table -calibre 762x54r -alt 2200 -temp 28 -hum 20 -vent 6 -heure 3 -site -15
 ```
@@ -60,9 +61,11 @@ internal/balistique/  physique du tir
 internal/munitions/   chargement du catalogue
 internal/monde/       relief et cibles que la balle peut toucher
 internal/optiques/    chargement du catalogue des lunettes
+internal/illustrations/ images SVG des cartouches et des réticules
 cmd/table/            table de tir en ligne de commande
 cmd/doc-calibres/     générateur de docs/CALIBRES.md
 cmd/doc-lunettes/     générateur de docs/LUNETTES.md
+cmd/images/           range les images dans les JSON et docs/images/
 docs/                 histoire et fiches
 ```
 

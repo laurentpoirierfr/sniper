@@ -106,6 +106,7 @@ func main() {
 			eclairage = "réticule éclairé"
 		}
 		p("*Origine : %s · %d · grossissement %s%s · champ %s · %s*\n\n", l.Origine, l.Annee, grossissement(l), objectif, champ, eclairage)
+		p("<img src=\"images/lunette-%s.svg\" alt=\"Réticule de la %s\" width=\"320\">\n\n", l.ID, l.Nom)
 		p("%s\n\n", l.Description)
 		p("**Histoire.** %s\n\n", l.Histoire)
 		p("**Dans le jeu.** %s\n\n", l.EnJeu)

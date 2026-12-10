@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 222" width="400" height="444">
+<rect width="200" height="222" rx="6" fill="#1c1c1c"/>
+<defs><clipPath id="champ"><circle cx="100" cy="100" r="96"/></clipPath></defs>
+<circle cx="100" cy="100" r="96" fill="#e3e8e2"/>
+<g clip-path="url(#champ)">
+<path d="M96 200 L104 200 L101.3 110 L100 100 L98.7 110 Z" fill="#111"/>
+<rect x="0" y="98.4" width="86" height="3.2" fill="#111"/>
+<rect x="114" y="98.4" width="86" height="3.2" fill="#111"/>
+</g>
+<circle cx="100" cy="100" r="96" fill="none" stroke="#000" stroke-width="3"/>
+<text x="100.00" y="214.00" font-size="8.00" font-family="sans-serif" text-anchor="middle" fill="#e8e8e8">PU 3,5× · réticule pointe</text>
+</svg>
