@@ -86,3 +86,20 @@ func TestTambourEnAltitude(t *testing.T) {
 		t.Fatalf("la balle devrait passer bien au-dessus : %s", e.Resume())
 	}
 }
+
+func TestExercicePlaquesSeparees(t *testing.T) {
+	// Vues du tireur, deux plaques ne doivent pas se superposer : au moins
+	// 8 mrad d'écart en gisement, bien plus que leur taille apparente.
+	p := exercice(t, OptionsStand{})
+	gisement := func(c Cible) float64 {
+		v := c.Plaque.Centre.Sub(p.Oeil)
+		return math.Atan2(v.Z, v.X) * 1000
+	}
+	for i, a := range p.Cibles {
+		for _, b := range p.Cibles[i+1:] {
+			if e := math.Abs(gisement(a) - gisement(b)); e < 8 {
+				t.Errorf("%s et %s à %.1f mrad l'une de l'autre", a.Nom, b.Nom, e)
+			}
+		}
+	}
+}

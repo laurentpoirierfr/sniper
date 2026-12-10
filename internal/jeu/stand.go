@@ -2,6 +2,7 @@ package jeu
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
 	"github.com/laurentpoirierfr/sniper/internal/monde"
@@ -62,7 +63,8 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	p.Oeil = balistique.Vec3{X: tx, Y: relief.Hauteur(tx, tz) + 1.25, Z: tz}
 
 	for _, c := range pl.cibles {
-		x, z := tx+c.dist, tz+c.decal
+		// La plaque est à c.dist de la table, en ligne droite.
+		x, z := tx+math.Sqrt(c.dist*c.dist-c.decal*c.decal), tz+c.decal
 		sol := relief.Hauteur(x, z)
 		centre := balistique.Vec3{X: x, Y: sol + 1.0, Z: z}
 		p.Cibles = append(p.Cibles, Cible{
@@ -119,7 +121,10 @@ func NouvelExercice(cat *munitions.Catalogue, lun *optiques.Catalogue, o Options
 	var cibles []planCible
 	for k := 1; k <= 10; k++ {
 		d := float64(k) * 100
-		decal := float64(3 + 2*k)
+		// L'écart à l'axe grandit avec la distance (17 mrad à 100 m, 62 mrad
+		// à 1 000 m) : chaque plaque a son propre gisement et aucune ne se
+		// cache derrière une plus proche.
+		decal := (12 + 5*float64(k)) / 1000 * d
 		if k%2 == 1 {
 			decal = -decal
 		}
@@ -133,7 +138,7 @@ func NouvelExercice(cat *munitions.Catalogue, lun *optiques.Catalogue, o Options
 		lieu: "Stand d'exercice",
 		vallee: monde.Vallee{
 			Graine: 2026, Points: 176, Pas: 8,
-			PenteFond: 0.04, HauteurParoi: 320, DemiCouloir: 70,
+			PenteFond: 0.04, HauteurParoi: 320, DemiCouloir: 90,
 		},
 		table:      -600,
 		cibles:     cibles,
