@@ -53,3 +53,20 @@ func TestFroidPlusDeChute(t *testing.T) {
 		t.Fatalf("à 800 m : %.2f m par temps chaud, %.2f m par grand froid", hc, hf)
 	}
 }
+
+func TestPluie(t *testing.T) {
+	c := Conditions{AltitudeM: 2200, TempC: 10, HumiditePct: 30, Pluie: PluieModeree}
+	p := exercice(t, OptionsStand{Conditions: &c})
+	if p.Atmo.HumiditePct != 100 {
+		t.Fatalf("sous la pluie, humidité de %.0f %%", p.Atmo.HumiditePct)
+	}
+	for k := SansPluie; k < Averse; k++ {
+		if k.VisibiliteM() <= (k + 1).VisibiliteM() {
+			t.Fatalf("visibilité : %s %.0f m, %s %.0f m", k, k.VisibiliteM(), k+1, (k + 1).VisibiliteM())
+		}
+	}
+	// Une averse cache presque la plaque de 1 000 m ; la bruine non.
+	if Averse.VisibiliteM() > 1000 || Bruine.VisibiliteM() < 1000 {
+		t.Fatal("visibilités incohérentes avec le stand")
+	}
+}

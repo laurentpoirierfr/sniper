@@ -168,10 +168,15 @@ func dessinerPoussieres(p *jeu.Partie, e *effets) {
 			continue
 		}
 		a := float32(0.55 * (1 - age/2))
+		// Sous la pluie, une gerbe de boue basse au lieu d'un nuage de poussière.
+		couleur, monte := rl.NewColor(196, 170, 128, 255), 0.35
+		if p.Conditions.Pluie > jeu.SansPluie {
+			couleur, monte = rl.NewColor(92, 76, 60, 255), 0.12
+		}
 		for k := range 5 {
 			ang := float64(k) * 2 * math.Pi / 5
-			off := vec{X: math.Cos(ang) * 0.12 * age, Y: 0.05 + 0.35*age*float64(k%3+1)/3, Z: math.Sin(ang) * 0.12 * age}
-			rl.DrawSphere(v3(d.pos.Add(off)), float32(0.06+0.22*age), rl.Fade(rl.NewColor(196, 170, 128, 255), a))
+			off := vec{X: math.Cos(ang) * 0.12 * age, Y: 0.05 + monte*age*float64(k%3+1)/3, Z: math.Sin(ang) * 0.12 * age}
+			rl.DrawSphere(v3(d.pos.Add(off)), float32(0.06+0.22*age), rl.Fade(couleur, a))
 		}
 	}
 }

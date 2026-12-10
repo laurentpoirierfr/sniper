@@ -14,6 +14,7 @@ const frequence = 44100
 type sons struct {
 	actifs           bool
 	tir, gong, terre rl.Sound
+	pluie            rl.Sound // bruit de fond, joué en boucle
 	aJouer           []sonDiffere
 }
 
@@ -47,7 +48,35 @@ func chargerSons() *sons {
 		prec += 0.15 * ((alea.Float64()*2 - 1) - prec) // bruit adouci
 		return 3 * prec * math.Exp(-t/0.03)
 	})
+	// Pluie : un bruit large, grave et doux, semé de petits impacts.
+	doux := 0.0
+	s.pluie = synthese(4, func(t float64) float64 {
+		doux += 0.08 * ((alea.Float64()*2 - 1) - doux)
+		v := 1.6*doux + 0.12*(alea.Float64()*2-1)
+		if alea.Float64() < 0.004 {
+			v += 0.5 * (alea.Float64()*2 - 1)
+		}
+		// Fondu aux deux bouts : la boucle ne claque pas.
+		return 0.5 * v * math.Min(1, math.Min(t, 4-t)/0.05)
+	})
 	return s
+}
+
+// ambiance règle le bruit de la pluie, en boucle ; 0 le coupe.
+func (s *sons) ambiance(volume float32) {
+	if !s.actifs {
+		return
+	}
+	if volume <= 0 {
+		if rl.IsSoundPlaying(s.pluie) {
+			rl.StopSound(s.pluie)
+		}
+		return
+	}
+	rl.SetSoundVolume(s.pluie, volume)
+	if !rl.IsSoundPlaying(s.pluie) {
+		rl.PlaySound(s.pluie)
+	}
 }
 
 // synthese fabrique un son mono 16 bits à partir d'une fonction du temps.

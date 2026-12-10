@@ -194,9 +194,9 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	e.contenu[1] = e.panneauLunette(t, droite, e.defil[1])
 
 	e.bandeConditions(t, cond, ouverte == nil)
-	t.ecrire("Entrée : au pas de tir · Échap : quitter · au stand, Échap revient ici", 32, h-48, 16, rl.Fade(papier, 0.5))
+	t.ecrire("Entrée : au pas de tir · Échap : quitter · au stand, Échap revient ici", 32, h-42, 16, rl.Fade(papier, 0.5))
 	if e.erreur != "" {
-		t.ecrire(e.erreur, 32, h-26, 16, rl.NewColor(240, 120, 100, 255))
+		t.ecrire(e.erreur, 32, h-20, 16, rl.NewColor(240, 120, 100, 255))
 	}
 
 	survol := rl.CheckCollisionPointRec(souris, e.bouton) && ouverte == nil

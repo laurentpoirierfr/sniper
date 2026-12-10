@@ -10,6 +10,7 @@ make grigori                                        # le stand de Grigori (chapi
 go run ./cmd/volkov -calibre 308win -lunette tactique-525   # stand d'exercice sans passer par le choix
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
 go run ./cmd/volkov -alt 3400 -temp -12 -vent 7 -heure 9 -rafales 3   # conditions données au lancement
+go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous une averse
 ```
 
 | Commande | Action |
@@ -32,7 +33,11 @@ go run ./cmd/volkov -alt 3400 -temp -12 -vent 7 -heure 9 -rafales 3   # conditio
 
 On choisit d'abord le calibre, la munition et la lunette dans des listes déroulantes. Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
 
-Les conditions se règlent sous les fiches, avec les boutons − et + (maintenus, ils défilent) ou à la molette : altitude, température, humidité, vent moyen, provenance du vent (façon horloge, par rapport à la ligne de tir) et force des rafales. Quatre préréglages servent de point de départ : Darra-ye Sang en automne, le niveau de la mer sans vent, le col en hiver et une plaine en été. La densité de l'air qui en résulte s'affiche en direct : c'est elle qui fait varier la chute de la balle. L'arme reste réglée au niveau de la mer : au niveau de la mer, le tambour de la PSO-1 tombe juste ; à 2 200 m, la balle passe au-dessus de la plaque de 1 000 m ; par grand froid, elle tombe plus bas que par temps chaud.
+Les conditions se règlent sous les fiches, avec les boutons − et + (maintenus, ils défilent) ou à la molette : altitude, température, humidité, vent moyen, provenance du vent (façon horloge, par rapport à la ligne de tir), force des rafales et pluie. Cinq préréglages servent de point de départ : Darra-ye Sang en automne, le niveau de la mer sans vent, le col en hiver, une plaine en été et une averse de printemps. La densité de l'air qui en résulte s'affiche en direct : c'est elle qui fait varier la chute de la balle. L'arme reste réglée au niveau de la mer : au niveau de la mer, le tambour de la PSO-1 tombe juste ; à 2 200 m, la balle passe au-dessus de la plaque de 1 000 m ; par grand froid, elle tombe plus bas que par temps chaud.
+
+La pluie (bruine, pluie ou averse) sature l'air (humidité de 100 %) et réduit la visibilité à 4 000, 1 500 ou 600 m : un brouillard calculé selon la distance efface le fond de la vallée, puis les plaques lointaines. La lumière baisse, la pluie tombe inclinée par le vent, des gouttes coulent sur l'objectif de la lunette, la balle soulève de la boue au lieu de la poussière, et le bruit de la pluie couvre en partie le gong lointain. Les gouttes ne dévient pas la balle de façon mesurable : le jeu n'en tient pas compte.
+
+![Une averse dans la lunette tactique : la plaque de 800 m se perd dans le gris](assets/exercice-averse-lunette.png)
 
 ![Le choix de l'arme et de la lunette](assets/exercice-choix.png)
 
@@ -140,9 +145,8 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Pluie** : visibilité réduite, buée sur la lunette, bruits couverts, pas de poussière ni de mirage ; l'humidité passe à 100 %.
-2. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
-3. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
-4. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
-5. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
-6. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
+2. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
+3. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
+4. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
+5. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

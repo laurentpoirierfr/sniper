@@ -38,6 +38,8 @@ type etat struct {
 	dernierT      float64
 	effets        effets
 	sons          *sons
+	air           air
+	averse        *averse
 	police        texte
 }
 
@@ -74,6 +76,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 
 	police, son := chargerPolice(), chargerSons()
 	defer son.fermer()
+	brouillard := chargerAir()
+	defer rl.UnloadShader(brouillard.shader)
 	decors := map[string]decor{}
 
 	var menu *ecranMenu
@@ -86,11 +90,15 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		if !ok {
 			rayon := p.Relief.Pas * float64(p.Relief.NX-1) / 2
 			d = decor{nouveauTerrain(p.Relief, couleurVallee, 4), nouveauTerrain(montagnes(rayon), couleurMontagnes, 2)}
+			d.vallee.modele.Materials.Shader = brouillard.shader
+			d.fond.modele.Materials.Shader = brouillard.shader
 			decors[p.Lieu] = d
 		}
 		g := math.Max(p.Lunette.GrossMin, math.Min(p.Lunette.GrossMax, o.Grossissement))
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true,
-			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle}
+			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
+			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie)}
+		brouillard.regler(p.Conditions.Pluie)
 		rl.SetWindowTitle("Le Carnet de Volkov — " + p.Lieu)
 		rl.DisableCursor()
 	}
@@ -103,6 +111,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		images++
 		if e == nil {
 			// Écran de choix.
+			son.ambiance(0)
 			rl.BeginDrawing()
 			lancer := menu.afficher(police)
 			rl.EndDrawing()
@@ -168,12 +177,16 @@ func (e *etat) image(dt float64) {
 		e.finSuivi = 0
 	}
 	e.sons.avancer(p.Temps)
+	pl := p.Conditions.Pluie
+	e.sons.ambiance([]float32{0, 0.25, 0.45, 0.7}[max(0, min(int(pl), 3))])
 
 	cam := e.camera()
 	rl.BeginDrawing()
-	rl.ClearBackground(brume)
-	rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), rl.NewColor(96, 148, 200, 255), brume)
+	cielHaut, horizon := ciel(pl)
+	rl.ClearBackground(horizon)
+	rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
 	rl.BeginMode3D(cam)
+	rl.BeginShaderMode(e.air.shader)
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
 	dessinerTable(p)
@@ -181,7 +194,10 @@ func (e *etat) image(dt float64) {
 	dessinerDrapeaux(p)
 	dessinerPoussieres(p, &e.effets)
 	dessinerBalle(p, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
+	rl.EndShaderMode()
 	rl.EndMode3D()
+	vueTireur := !e.suivie && e.finSuivi == 0
+	e.averse.dessiner(pl, dt*ralenti, penteVent(p, cam), vueTireur && e.lunette)
 	e.interface2D(cam)
 	rl.EndDrawing()
 }
@@ -255,10 +271,12 @@ func (e *etat) impact(imp jeu.Impact) {
 	p := e.p
 	e.effets.impact(p, imp)
 	retard := imp.Distance / 340
+	// La pluie couvre les bruits lointains.
+	couvert := float32(1 - 0.18*float64(p.Conditions.Pluie))
 	if imp.Cible >= 0 {
-		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.9)
+		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.9*couvert)
 	} else {
-		e.sons.plusTard(p.Temps+retard, e.sons.terre, 0.5)
+		e.sons.plusTard(p.Temps+retard, e.sons.terre, 0.5*couvert)
 	}
 	if n := len(p.Carnet); n > 0 {
 		e.dernier, e.dernierT = p.Carnet[n-1].Resume(), p.Temps
@@ -323,8 +341,12 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		t.ecrire("Caméra qui suit la balle", w/2-t.largeur("Caméra qui suit la balle", 20)/2, h*0.16+50, 20, blanc)
 	}
 
-	t.panneau(20, 16, []string{p.Lieu, fmt.Sprintf("Altitude %s m · %.0f °C · %.0f %% · air %s kg/m³",
-		milliers(p.Atmo.AltitudeM), p.Atmo.TempC, p.Atmo.HumiditePct, virgule("%.2f", p.Atmo.Densite()))}, 18)
+	cond := fmt.Sprintf("Altitude %s m · %.0f °C · %.0f %% · air %s kg/m³",
+		milliers(p.Atmo.AltitudeM), p.Atmo.TempC, p.Atmo.HumiditePct, virgule("%.2f", p.Atmo.Densite()))
+	if pl := p.Conditions.Pluie; pl > jeu.SansPluie {
+		cond += fmt.Sprintf(" · %s, visibilité %s m", pl, milliers(pl.VisibiliteM()))
+	}
+	t.panneau(20, 16, []string{p.Lieu, cond}, 18)
 	infos := reglages(p)
 	if e.aideVent {
 		infos = append(infos, lignesVent(p))

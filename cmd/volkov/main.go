@@ -34,6 +34,7 @@ func main() {
 	vent := flag.Float64("vent", d.VentMS, "vent moyen (m/s)")
 	heure := flag.Float64("heure", d.VentHeure, "provenance du vent façon horloge, par rapport à la ligne de tir (3 = de la droite)")
 	rafales := flag.Int("rafales", int(d.Rafales), "force des rafales : 0 aucune, 1 légères, 2 moyennes, 3 fortes")
+	pluie := flag.Int("pluie", int(d.Pluie), "pluie : 0 aucune, 1 bruine, 2 pluie, 3 averse")
 	flag.Parse()
 
 	cat, err := munitions.Charger()
@@ -49,9 +50,9 @@ func main() {
 	var cond *jeu.Conditions
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "alt", "temp", "hum", "vent", "heure", "rafales":
+		case "alt", "temp", "hum", "vent", "heure", "rafales", "pluie":
 			cond = &jeu.Conditions{AltitudeM: *alt, TempC: *temp, HumiditePct: *hum,
-				VentMS: *vent, VentHeure: *heure, Rafales: jeu.Rafales(*rafales)}
+				VentMS: *vent, VentHeure: *heure, Rafales: jeu.Rafales(*rafales), Pluie: jeu.Pluie(*pluie)}
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}

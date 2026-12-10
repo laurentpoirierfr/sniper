@@ -28,6 +28,43 @@ func (r Rafales) String() string {
 	return NomsRafales[r]
 }
 
+// Pluie : intensité de la pluie.
+type Pluie int
+
+// Intensités de pluie.
+const (
+	SansPluie Pluie = iota
+	Bruine
+	PluieModeree
+	Averse
+)
+
+// NomsPluie : libellés des intensités de pluie.
+var NomsPluie = []string{"aucune", "bruine", "pluie", "averse"}
+
+func (p Pluie) String() string {
+	if p < 0 || int(p) >= len(NomsPluie) {
+		return fmt.Sprintf("pluie(%d)", int(p))
+	}
+	return NomsPluie[p]
+}
+
+// VisibiliteM renvoie la visibilité, en mètres : la distance à laquelle un
+// objet sombre ne se distingue presque plus du fond (contraste de 5 %).
+// Par temps sec, l'air de montagne porte au-delà de 40 km.
+func (p Pluie) VisibiliteM() float64 {
+	switch {
+	case p <= SansPluie:
+		return 40000
+	case p == Bruine:
+		return 4000
+	case p == PluieModeree:
+		return 1500
+	default:
+		return 600
+	}
+}
+
 // Conditions : la météo et l'altitude du stand.
 type Conditions struct {
 	AltitudeM   float64
@@ -38,11 +75,23 @@ type Conditions struct {
 	// tir du stand (3 = de la droite, 12 = de face, 6 = de dos).
 	VentHeure float64
 	Rafales   Rafales
+	// Pluie : elle réduit la visibilité et sature l'air d'eau. Les gouttes
+	// elles-mêmes ne dévient pas la balle de façon mesurable.
+	Pluie Pluie
 }
 
-// Atmosphere renvoie l'atmosphère correspondante.
+// Atmosphere renvoie l'atmosphère correspondante. Sous la pluie, l'air est
+// saturé : l'humidité est de 100 %.
 func (c Conditions) Atmosphere() balistique.Atmosphere {
-	return balistique.Atmosphere{AltitudeM: c.AltitudeM, TempC: c.TempC, HumiditePct: c.HumiditePct}
+	return balistique.Atmosphere{AltitudeM: c.AltitudeM, TempC: c.TempC, HumiditePct: c.Humidite()}
+}
+
+// Humidite renvoie l'humidité relative effective, en %.
+func (c Conditions) Humidite() float64 {
+	if c.Pluie > SansPluie {
+		return 100
+	}
+	return c.HumiditePct
 }
 
 // vent renvoie le vent d'un stand dont la ligne de tir suit l'azimut donné.
@@ -70,6 +119,7 @@ var Prereglages = []Prereglage{
 	{"Niveau de la mer, air calme", Conditions{AltitudeM: 0, TempC: 15, HumiditePct: 0, VentMS: 0, VentHeure: 3}},
 	{"Le col en hiver", Conditions{AltitudeM: 3400, TempC: -12, HumiditePct: 60, VentMS: 7, VentHeure: 9, Rafales: RafalesFortes}},
 	{"Plaine en été", Conditions{AltitudeM: 300, TempC: 40, HumiditePct: 15, VentMS: 2.5, VentHeure: 4, Rafales: RafalesLegeres}},
+	{"Averse de printemps", Conditions{AltitudeM: 1800, TempC: 9, HumiditePct: 100, VentMS: 5, VentHeure: 1, Rafales: RafalesFortes, Pluie: Averse}},
 }
 
 // ConditionsStand : les conditions par défaut des stands.

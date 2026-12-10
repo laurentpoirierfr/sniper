@@ -38,7 +38,13 @@ var reglagesMeteo = []reglage{
 	},
 	{
 		nom:    "Humidité",
-		valeur: func(c *jeu.Conditions) string { return fmt.Sprintf("%.0f %%", c.HumiditePct) },
+		valeur: func(c *jeu.Conditions) string { return fmt.Sprintf("%.0f %%", c.Humidite()) },
+		detail: func(c *jeu.Conditions) string {
+			if c.Pluie > jeu.SansPluie {
+				return "air saturé par la pluie"
+			}
+			return ""
+		},
 		pas: func(c *jeu.Conditions, s int) {
 			c.HumiditePct = borne(arrondi(c.HumiditePct+float64(s)*5, 5), 0, 100)
 		},
@@ -77,6 +83,20 @@ var reglagesMeteo = []reglage{
 		pas: func(c *jeu.Conditions, s int) {
 			n := len(jeu.NomsRafales)
 			c.Rafales = jeu.Rafales((int(c.Rafales) + s + n) % n)
+		},
+	},
+	{
+		nom:    "Pluie",
+		valeur: func(c *jeu.Conditions) string { return c.Pluie.String() },
+		detail: func(c *jeu.Conditions) string {
+			if c.Pluie <= jeu.SansPluie {
+				return ""
+			}
+			return "visibilité " + milliers(c.Pluie.VisibiliteM()) + " m"
+		},
+		pas: func(c *jeu.Conditions, s int) {
+			n := len(jeu.NomsPluie)
+			c.Pluie = jeu.Pluie((int(c.Pluie) + s + n) % n)
 		},
 	},
 }
@@ -197,7 +217,8 @@ func (e *ecranMenu) bandeConditions(t texte, r rl.Rectangle, actif bool) {
 	}
 	atmo := c.Atmosphere()
 	ref := balistique.Standard().Densite()
-	info := fmt.Sprintf("Air : %s kg/m³, %.0f %% du niveau de la mer · son : %.0f m/s",
+	info := fmt.Sprintf("Air : %s kg/m³, soit %.0f %% de la densité au niveau de la mer · vitesse du son : %.0f m/s",
 		virgule("%.3f", atmo.Densite()), 100*atmo.Densite()/ref, atmo.VitesseSon())
-	t.encre(info, r.X+r.Width-16-t.largeur(info, 14), r.Y+10, 14, rl.Fade(papier, 0.8))
+	// Sous la bande, au-dessus de l'aide.
+	t.ecrire(info, r.X, r.Y+r.Height+14, 16, rl.Fade(papier, 0.8))
 }
