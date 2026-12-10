@@ -13,6 +13,12 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
   - Tourelles en mrad, en MOA ou en millièmes russes.
   - Tambour de hausse gradué en distances, comme la PSO-1 (repères 1 à 10).
   - Type `Balle` avancé pas à pas, que la caméra qui suit le projectile pourra utiliser directement.
+  - Repère du monde pour le jeu (X = nord, Y = haut, Z = est), avec azimut, site et vent venant d'un cap.
+  - `Balle.Voler` : avance d'une image en petits pas de 0,5 ms et s'arrête au premier obstacle touché.
+  - `SimulerAvecZero` : l'angle de zéro est calculé une seule fois par arme et munition.
+- **`internal/monde`** : ce que la balle peut toucher, sans dépendance graphique.
+  - Relief plat ou en grille d'altitudes interpolées, utilisé comme sol.
+  - Plaques en acier rondes, avec la position de l'impact vue du tireur.
 - **`data/calibres.json`** : 14 calibres et 23 munitions, intégrés au binaire.
 - **`docs/CALIBRES.md`** : fiche de chaque calibre, avec des tables de tir calculées au niveau de la mer et à 2 200 m.
 - **`docs/HISTOIRE.md`** : base de l'histoire, des personnages et des chapitres.
@@ -50,6 +56,7 @@ git push origin develop
 data/                 données du jeu (JSON intégré au binaire)
 internal/balistique/  physique du tir
 internal/munitions/   chargement du catalogue
+internal/monde/       relief et cibles que la balle peut toucher
 cmd/table/            table de tir en ligne de commande
 cmd/doc-calibres/     générateur de docs/CALIBRES.md
 docs/                 histoire et fiches
@@ -59,7 +66,7 @@ docs/                 histoire et fiches
 
 1. **Rendu 3D** avec raylib-go : une vallée en relief, des cibles en acier et le vol de la balle.
 2. **Lunette** : vue zoomée, réticule PSO-1 dessiné, tourelles qui cliquent, tremblement et respiration.
-3. **Caméra balle** : ralenti en suivant `Balle.Avancer`, puis retour en vitesse normale à l'impact.
+3. **Caméra balle** : ralenti en suivant `Balle.Voler`, puis retour en vitesse normale à l'impact.
 4. **Indicateurs de vent** : drapeaux, poussière, cerfs-volants et mirage de chaleur.
 5. **Carnet de tir** : enregistrement automatique des tirs.
 6. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
