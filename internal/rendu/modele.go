@@ -9,6 +9,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/jeu"
 	"github.com/laurentpoirierfr/sniper/internal/monde"
 	"github.com/laurentpoirierfr/sniper/internal/rendu/modeles"
 )
@@ -92,6 +93,28 @@ func placerRochers(rochers []monde.Rocher) [][]rl.Matrix {
 		res[i%variantesRocher] = append(res[i%variantesRocher], t)
 	}
 	return res
+}
+
+// teintesImmeuble : chaque type de bâtiment existe en deux teintes.
+const teintesImmeuble = 2
+
+// placerImmeubles renvoie la matrice de placement de chaque bâtiment, par
+// modèle (type et teinte), et celle de la tour du tireur : au pied du
+// bâtiment, au centre, tourné de son nombre de quarts de tour.
+func placerImmeubles(blocs []monde.Bloc, tour int) (immeubles, laTour [][]rl.Matrix) {
+	immeubles = make([][]rl.Matrix, teintesImmeuble*len(jeu.TypesImmeubles))
+	laTour = make([][]rl.Matrix, 1)
+	for i, b := range blocs {
+		t := rl.MatrixRotateY(float32(b.Quart) * math.Pi / 2)
+		t = rl.MatrixMultiply(t, rl.MatrixTranslate(float32(b.Min.X+b.Max.X)/2, float32(b.Min.Y+2), float32(b.Min.Z+b.Max.Z)/2))
+		if i == tour {
+			laTour[0] = append(laTour[0], t)
+			continue
+		}
+		k := teintesImmeuble*b.Type + i%teintesImmeuble
+		immeubles[k] = append(immeubles[k], t)
+	}
+	return immeubles, laTour
 }
 
 // dessinerLot dessine des modèles en nombre (cedre-1.glb, cedre-2.glb…),

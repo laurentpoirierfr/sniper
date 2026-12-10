@@ -230,6 +230,8 @@ def cuire(ob, ombre_sol=0.0, neige=False):
             if neige:
                 # Par plaques : le dessus des branches, pas tout.
                 plaque = min(1.0, max(0.0, 0.5 + 1.5 * noise.noise(co * 0.9 + Vector((7, 3, 1)))))
+                if n.z > 0.95:  # toits plats et dessus horizontaux : tout blanc
+                    plaque = 1.0
                 f = min(1.0, max(0.0, (n.z - 0.4) / 0.4)) * 0.85 * plaque
                 c = c.lerp(NEIGE, f)
             l = lum

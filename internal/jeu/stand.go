@@ -438,14 +438,19 @@ func (p *Partie) batirVille(graine uint64, portee float64) {
 	for range 3000 {
 		x := p.Oeil.X - 200 + alea.Float64()*(portee+320)
 		z := (alea.Float64()*2 - 1) * 280
-		lx, lz := 10+20*alea.Float64(), 10+20*alea.Float64()
-		haut := 6 + 30*alea.Float64()*alea.Float64()
+		typ, quart := tirerType(alea.Float64()), alea.IntN(4)
+		t := TypesImmeubles[typ]
+		lx, lz, haut := t.Longueur, t.Largeur, t.Hauteur()
+		if quart%2 == 1 {
+			lx, lz = lz, lx
+		}
 		if p.degage(x, z) < math.Hypot(lx, lz)/2+4 {
 			continue
 		}
 		k := monde.Bloc{
-			Min: balistique.Vec3{X: x - lx/2, Z: z - lz/2},
-			Max: balistique.Vec3{X: x + lx/2, Z: z + lz/2},
+			Min:  balistique.Vec3{X: x - lx/2, Z: z - lz/2},
+			Max:  balistique.Vec3{X: x + lx/2, Z: z + lz/2},
+			Type: typ, Quart: quart,
 		}
 		libre := true
 		for _, b := range p.Blocs {

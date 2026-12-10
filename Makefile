@@ -22,6 +22,7 @@ modeles:
 	@blender -b --factory-startup -P blender/fusils.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/cedres.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/rochers.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/immeubles.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 
 ## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
 jouer:

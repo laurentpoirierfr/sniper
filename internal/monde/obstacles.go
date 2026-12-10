@@ -44,6 +44,9 @@ func (t Arbre) Traverse(a, b balistique.Vec3) (float64, bool) {
 // Bloc : un bâtiment, une boîte alignée sur les axes.
 type Bloc struct {
 	Min, Max balistique.Vec3
+	// Pour le rendu : le type de bâtiment (voir jeu.TypesImmeubles) et son
+	// orientation, en quarts de tour autour de la verticale.
+	Type, Quart int
 }
 
 // Traverse implémente balistique.Obstacle (méthode des tranches).
