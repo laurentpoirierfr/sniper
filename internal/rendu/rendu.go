@@ -14,6 +14,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/carnet"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
 )
 
@@ -46,6 +47,10 @@ type etat struct {
 	herbes        []touffe
 	bouffees      []bouffee
 	alea          *rand.Rand
+	carnet        *carnet.Carnet // le carnet qui se garde d'une partie à l'autre
+	carnetOuvert  bool
+	page          int
+	saisie        string  // note en cours d'écriture
 	distTir       float64 // distance de la cible visée au dernier tir
 	orbite        orbite  // position de la caméra qui suit la balle, à la souris
 	dirVol        vec     // direction du vol, pour orienter l'orbite après l'impact
@@ -65,6 +70,10 @@ type Options struct {
 	// CaptureVol : avec Capture, l'image est prise pendant le vol de la
 	// balle, aux deux tiers de la distance, au lieu d'après l'impact.
 	CaptureVol bool
+	// Carnet : le carnet de tir qui se garde ; nil, rien n'est noté.
+	Carnet *carnet.Carnet
+	// PageCarnet : si positive, le carnet est ouvert à cette page (1 = la première).
+	PageCarnet int
 	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
 	Grossissement float64
 }
@@ -119,7 +128,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie),
-			mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6))}
+			mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
+			carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
@@ -182,6 +192,11 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 				break
 			}
 		} else {
+			if rl.IsKeyPressed(rl.KeyEscape) && e.carnetOuvert {
+				e.carnetOuvert = false
+				e.image(dt)
+				continue
+			}
 			if rl.IsKeyPressed(rl.KeyEscape) {
 				if menu == nil {
 					break
@@ -288,6 +303,14 @@ func (e *etat) tirer() {
 
 func (e *etat) commandes() {
 	p := e.p
+	if rl.IsKeyPressed(rl.KeyTab) {
+		e.carnetOuvert = !e.carnetOuvert
+	}
+	if e.carnetOuvert {
+		e.commandesCarnet()
+		p.RetenirSouffle(false)
+		return
+	}
 	regarde := !e.suivie && e.finSuivi == 0
 	if regarde {
 		d := rl.GetMouseDelta()
@@ -378,6 +401,7 @@ func (e *etat) impact(imp jeu.Impact) {
 	}
 	if n := len(p.Carnet); n > 0 {
 		e.dernier, e.dernierT = p.Carnet[n-1].Resume(), p.Temps
+		e.noterTir()
 	}
 	if e.suivie {
 		e.suivie, e.finSuivi = false, p.Temps+attenteImpact
@@ -493,7 +517,7 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		}
 		t.panneau(w-l-30, h-float32(len(lignes))*21-20, lignes, 16)
 	}
-	if rl.IsKeyDown(rl.KeyTab) {
-		t.carnet(p)
+	if e.carnetOuvert {
+		e.dessinerCarnet()
 	}
 }

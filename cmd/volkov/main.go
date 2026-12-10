@@ -9,6 +9,7 @@ import (
 	"flag"
 	"log"
 
+	"github.com/laurentpoirierfr/sniper/internal/carnet"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
 	"github.com/laurentpoirierfr/sniper/internal/munitions"
 	"github.com/laurentpoirierfr/sniper/internal/optiques"
@@ -25,6 +26,8 @@ func main() {
 	calme := flag.Bool("calme", false, "air calme, sans vent")
 	capture := flag.String("capture", "", "enregistre une image PNG et quitte : l'écran de choix, ou un tir si la partie commence directement")
 	captureVol := flag.Bool("capture-vol", false, "avec -capture, prend l'image pendant le vol de la balle")
+	cheminCarnet := flag.String("carnet", "", "fichier du carnet de tir (par défaut, dans le dossier de configuration ; « aucun » pour ne rien garder)")
+	pageCarnet := flag.Int("page-carnet", 0, "ouvre le carnet à cette page (1 = la partie en cours)")
 	vueLunette := flag.Bool("vue-lunette", false, "commencer dans la lunette")
 	cameraBalle := flag.Bool("camera-balle", false, "la caméra suit la balle")
 	cible := flag.Int("cible", 0, "numéro de la plaque visée au départ (1 = la plus proche)")
@@ -59,7 +62,24 @@ func main() {
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
-	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol}
+	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol, PageCarnet: *pageCarnet}
+	// Le carnet se garde d'une partie à l'autre, sauf pour les captures.
+	chemin := *cheminCarnet
+	switch {
+	case chemin == "aucun" || chemin == "" && *capture != "":
+		chemin = ""
+	case chemin == "":
+		var err error
+		if chemin, err = carnet.Chemin(); err != nil {
+			log.Printf("carnet en mémoire seulement : %v", err)
+			chemin = ""
+		}
+	}
+	c, err := carnet.Ouvrir(chemin)
+	if err != nil {
+		log.Fatal(err)
+	}
+	opts.Carnet = c
 
 	switch *mode {
 	case "grigori":

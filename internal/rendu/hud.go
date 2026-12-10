@@ -294,20 +294,6 @@ func commandes() []string {
 	}
 }
 
-func (t texte) carnet(p *jeu.Partie) {
-	lignes := []string{"Carnet de tir — " + p.Lieu, ""}
-	debut := max(0, len(p.Carnet)-14)
-	for i, e := range p.Carnet[debut:] {
-		reglage := virgule("%.2f", e.Tambour)
-		lignes = append(lignes, fmt.Sprintf("%2d. %s · vent %s m/s de %s h · hausse %s · dérive %+d",
-			debut+i+1, e.Resume(), virgule("%.1f", e.VentMS), virgule("%.1f", e.VentHeure), reglage, e.ClicsDerive))
-	}
-	if len(p.Carnet) == 0 {
-		lignes = append(lignes, "Aucun tir pour l'instant.")
-	}
-	t.panneau(60, 60, lignes, 20)
-}
-
 func (t texte) jaugeSouffle(p *jeu.Partie, x, y float32) {
 	t.ecrire("Souffle", x, y, 18, rl.NewColor(235, 232, 220, 255))
 	rl.DrawRectangle(int32(x+80), int32(y+4), 160, 12, rl.Fade(rl.Black, 0.5))

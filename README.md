@@ -30,7 +30,7 @@ go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous un
 | L | intensité du réticule éclairé (éteint, puis 1 à 5) |
 | R | régler la lunette comme conseillé pour la plaque visée |
 | T | corriger d'après l'écart du dernier tir sur la plaque visée |
-| Tab (maintenu) | carnet de tir |
+| Tab | ouvrir ou refermer le carnet ; ← → tournent les pages |
 | H | afficher ou masquer l'aide |
 | Échap | revenir au choix de l'arme, ou quitter |
 | F11 | plein écran |
@@ -55,6 +55,15 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 ![La tour : la ville vue du toit](assets/stand-tour.png)
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
+
+### Le carnet
+
+Le carnet se garde d'une partie à l'autre, dans `~/.config/volkov/carnet.json` (le dossier de configuration de l'utilisateur ; `-carnet fichier` pour en choisir un autre, `-carnet aucun` pour ne rien garder). Chaque tir y est noté avec le stand, l'arme, la munition, la lunette, l'angle de tir, l'altitude, la température, le vent, le réglage et l'écart de la balle. Tab l'ouvre, ← et → tournent les pages :
+
+- **Cette partie** : les tirs de la partie en cours ;
+- **Données de tir** : pour l'arme, la munition et la lunette en main, la hausse moyenne des tirs qui ont touché à chaque distance, toutes parties confondues, ramenée à plat, avec le réglage correspondant de la lunette. Ce sont tes données, pas celles de l'usine ;
+- **Mes notes** : on écrit, Entrée garde la note, datée ;
+- **Les pages de Grigori** : le zéro, la hausse, lire le vent, en pente, l'air, la lunette, le lâcher, le carnet.
 
 ### La lunette
 
@@ -190,6 +199,5 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
-2. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi, et les cerfs-volants de Bilal pour lire le vent.
-3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi, et les cerfs-volants de Bilal pour lire le vent.
+2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
