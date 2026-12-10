@@ -19,8 +19,10 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 - **`internal/monde`** : ce que la balle peut toucher, sans dépendance graphique.
   - Relief plat ou en grille d'altitudes interpolées, utilisé comme sol.
   - Plaques en acier rondes, avec la position de l'impact vue du tireur.
-- **`data/calibres.json`** : 14 calibres et 23 munitions, intégrés au binaire.
+- **`data/calibres.json`** : 14 calibres et 23 munitions, avec leur histoire, intégrés au binaire.
+- **`data/lunettes.json`** : 6 lunettes (PU, PSO-1, PSO-1-1, celle de la TOZ de Grigori, une lunette tactique en mrad, la Leupold M3A du M24), chargées par `internal/optiques` et converties en tourelles et tambours du moteur.
 - **`docs/CALIBRES.md`** : fiche de chaque calibre, avec des tables de tir calculées au niveau de la mer et à 2 200 m.
+- **`docs/LUNETTES.md`** : fiche de chaque lunette, avec les repères des tambours et leur écart en montagne.
 - **`docs/HISTOIRE.md`** : base de l'histoire, des personnages et des chapitres.
 
 ## Commandes
@@ -30,14 +32,14 @@ make help                                      # liste des tâches
 make check                                     # formatage, go vet et tests (avant chaque commit)
 make lint                                      # golangci-lint, dans son conteneur
 make vuln                                      # vulnérabilités connues (govulncheck)
-make doc                                       # régénère docs/CALIBRES.md après modification du JSON
+make doc                                       # régénère docs/CALIBRES.md et docs/LUNETTES.md après modification du JSON
 go run ./cmd/table -liste                      # liste des calibres et munitions
 go run ./cmd/table -calibre 762x54r -alt 2200 -temp 28 -hum 20 -vent 6 -heure 3 -site -15
 ```
 
 Aucune dépendance externe dans le code : seule la bibliothèque standard de Go est utilisée (govulncheck est un outil du module).
 
-La CI GitHub Actions vérifie le formatage, `go vet`, les tests avec le détecteur de courses, que `docs/CALIBRES.md` est à jour, les vulnérabilités et golangci-lint.
+La CI GitHub Actions vérifie le formatage, `go vet`, les tests avec le détecteur de courses, que les fiches de `docs/` sont à jour, les vulnérabilités et golangci-lint.
 
 ## Développement
 
@@ -57,8 +59,10 @@ data/                 données du jeu (JSON intégré au binaire)
 internal/balistique/  physique du tir
 internal/munitions/   chargement du catalogue
 internal/monde/       relief et cibles que la balle peut toucher
+internal/optiques/    chargement du catalogue des lunettes
 cmd/table/            table de tir en ligne de commande
 cmd/doc-calibres/     générateur de docs/CALIBRES.md
+cmd/doc-lunettes/     générateur de docs/LUNETTES.md
 docs/                 histoire et fiches
 ```
 

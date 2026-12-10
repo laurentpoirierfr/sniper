@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "note": "Valeurs indicatives pour le jeu, d'après les caractéristiques publiées des modèles réels ; les lunettes marquées « inventée » n'existent que dans le jeu. Unités de réglage : mrad, moa ou millieme (millième russe, 1/6000 de tour ≈ 1,047 mrad). Pour un tambour gradué en distances, les repères sont calculés par le moteur balistique pour la munition indiquée, au niveau de la mer.",
+  "lunettes": [
+    {
+      "id": "pu",
+      "nom": "PU 3,5×",
+      "origine": "russe",
+      "annee": 1940,
+      "grossissement_min": 3.5,
+      "grossissement_max": 3.5,
+      "champ_deg": 4.5,
+      "reticule": {
+        "type": "pointe",
+        "unite": "millieme",
+        "description": "Une pointe verticale au centre, encadrée de deux barres horizontales. Aucune échelle : les corrections de vent se font au jugé, en décalant la visée."
+      },
+      "hausse": { "type": "tambour", "pas_m": 100, "reperes": 13, "calibre": "762x54r", "munition": "lps" },
+      "derive": { "type": "tourelle", "unite": "millieme", "clic": 1, "plage": 10 },
+      "eclairage": false,
+      "description": "Petite lunette courte et légère, à grossissement fixe. Le tambour du dessus est gradué en centaines de mètres, de 1 à 13.",
+      "histoire": "Conçue en 1940 pour le fusil semi-automatique SVT-40, la PU est montée à partir de 1942 sur le Mosin-Nagant 91/30, plus fiable dans le froid et la boue. Simple et bon marché, elle équipe la plupart des tireurs d'élite soviétiques de la Seconde Guerre mondiale. Elle reste en service jusqu'à l'arrivée du Dragounov et de la PSO-1 dans les années 1960.",
+      "en_jeu": "Lunette des flash-backs : celle du vieux Mosin de l'instructeur de Grigori. Peu de grossissement, aucune graduation pour le vent : tout repose sur le jugement du tireur.",
+      "armes": ["Mosin-Nagant 91/30", "SVT-40"]
+    },
+    {
+      "id": "pso1",
+      "nom": "PSO-1 4×24",
+      "origine": "russe",
+      "annee": 1963,
+      "grossissement_min": 4,
+      "grossissement_max": 4,
+      "objectif_mm": 24,
+      "champ_deg": 6,
+      "reticule": {
+        "type": "chevrons",
+        "unite": "millieme",
+        "description": "Un chevron principal pour viser, trois petits chevrons en dessous pour 1 100, 1 200 et 1 300 m, une échelle horizontale graduée en millièmes pour le vent et les cibles mobiles, et en bas à gauche une courbe qui donne la distance d'un homme debout (1,70 m) de 200 à 1 000 m."
+      },
+      "hausse": { "type": "tambour", "pas_m": 100, "reperes": 10, "calibre": "762x54r", "munition": "7n1" },
+      "derive": { "type": "tourelle", "unite": "millieme", "clic": 0.5, "plage": 10 },
+      "eclairage": true,
+      "description": "Lunette à grossissement fixe, montée sur le côté gauche de l'arme. Le tambour de hausse est gradué de 1 à 10, en centaines de mètres. Le réticule est éclairé par une petite pile pour tirer au crépuscule.",
+      "histoire": "Elle est adoptée en même temps que le fusil SVD Dragounov, au début des années 1960, et reste depuis la lunette de référence de l'armée soviétique puis russe. Les premiers modèles ont un petit écran qui s'allume quand il reçoit un rayon infrarouge, pour repérer les projecteurs de vision nocturne de l'adversaire. Elle a été copiée ou imitée dans tous les pays qui utilisaient le Dragounov ou ses dérivés.",
+      "en_jeu": "La lunette de Grigori, au cœur du jeu à partir du chapitre 2. Le tambour tombe juste au niveau de la mer avec la 7N1, mais pas en altitude ni avec une autre munition : il faut savoir de combien le corriger, et c'est ce que contient le carnet.",
+      "armes": ["SVD Dragounov", "SVDS", "PKM (variante PSO-1M2)"]
+    },
+    {
+      "id": "pso1-1",
+      "nom": "PSO-1-1 4×24",
+      "origine": "russe",
+      "annee": 1987,
+      "grossissement_min": 4,
+      "grossissement_max": 4,
+      "objectif_mm": 24,
+      "champ_deg": 6,
+      "reticule": {
+        "type": "chevrons",
+        "unite": "millieme",
+        "description": "Le réticule de la PSO-1, avec la même échelle de vent en millièmes et la même courbe de distance."
+      },
+      "hausse": { "type": "tambour", "pas_m": 50, "reperes": 8, "calibre": "9x39", "munition": "sp5" },
+      "derive": { "type": "tourelle", "unite": "millieme", "clic": 0.5, "plage": 10 },
+      "eclairage": true,
+      "description": "Une PSO-1 dont le tambour de hausse est recalculé pour la balle lente de 9×39 mm : il va de 50 à 400 m, par pas de 50 m.",
+      "histoire": "Quand le fusil silencieux VSS Vintorez est adopté en 1987, il reçoit une PSO-1 adaptée à sa munition subsonique, dont la trajectoire est très courbe. Le reste de la lunette est inchangé, ce qui permet aux tireurs formés sur le Dragounov de l'utiliser sans nouvel apprentissage.",
+      "en_jeu": "Chapitre 4, « Nuit sans lune ». Les repères du tambour sont très espacés : une erreur de 50 m sur la distance fait manquer la cible de plusieurs dizaines de centimètres.",
+      "armes": ["VSS Vintorez", "AS Val"]
+    },
+    {
+      "id": "toz-grigori",
+      "nom": "La lunette de la TOZ",
+      "origine": "russe",
+      "annee": 1989,
+      "inventee": true,
+      "grossissement_min": 4,
+      "grossissement_max": 4,
+      "objectif_mm": 24,
+      "champ_deg": 6,
+      "reticule": {
+        "type": "chevrons",
+        "unite": "millieme",
+        "description": "Le réticule d'une PSO-1, avec l'échelle de vent en millièmes. La courbe de distance est fausse pour un si petit calibre et Grigori l'a recouverte d'un trait d'encre."
+      },
+      "hausse": { "type": "tambour", "pas_m": 25, "reperes": 6, "calibre": "22lr", "munition": "std" },
+      "derive": { "type": "tourelle", "unite": "millieme", "clic": 0.5, "plage": 10 },
+      "eclairage": false,
+      "description": "Une PSO-1 réformée, à l'éclairage hors d'usage, montée par Grigori sur sa carabine TOZ-8 avec un rail fait à la main. Il a regravé le tambour pour la .22 LR : de 25 à 150 m, par pas de 25 m.",
+      "histoire": "Objet inventé pour le jeu. Grigori a récupéré la lunette sur un Dragounov endommagé, l'année qui a suivi son installation au village. Il a calculé les nouveaux repères du tambour en tirant pendant tout un été sur des plaques de tôle, et les résultats sont les premières pages de son carnet.",
+      "en_jeu": "Chapitre 1 et mode entraînement. Les mêmes gestes que sur le Dragounov, mais avec une balle si lente et si légère que le vent se voit sur chaque tir.",
+      "armes": ["TOZ-8M"]
+    },
+    {
+      "id": "tactique-525",
+      "nom": "Lunette tactique 5-25×56",
+      "origine": "occidental",
+      "annee": 2015,
+      "grossissement_min": 5,
+      "grossissement_max": 25,
+      "objectif_mm": 56,
+      "champ_deg": 4,
+      "plan_focal": "premier",
+      "reticule": {
+        "type": "grille",
+        "unite": "mrad",
+        "description": "Une croisée fine graduée tous les 0,2 mrad, avec sous le centre une grille de points pour viser plus haut et à côté sans toucher aux tourelles. Le réticule est dans le premier plan focal : ses graduations restent justes à tous les grossissements."
+      },
+      "hausse": { "type": "tourelle", "unite": "mrad", "clic": 0.1, "plage": 30 },
+      "derive": { "type": "tourelle", "unite": "mrad", "clic": 0.1, "plage": 12 },
+      "eclairage": true,
+      "description": "Lunette moderne de tir à longue distance, à fort grossissement variable. Tourelles en mrad, tour après tour, avec un arrêt au zéro.",
+      "histoire": "Ce type de lunette se généralise dans les armées occidentales à partir des années 2000. Les fabricants d'Europe et d'Amérique adoptent le mrad pour les tourelles comme pour le réticule, ce qui permet de corriger un tir manqué en lisant directement l'écart dans la lunette. Le premier plan focal devient la norme sur les armes militaires.",
+      "en_jeu": "La lunette de Lina sur sa .308, puis sur la .338 Lapua. Tout se fait en mrad et rien n'est pré-calculé : Lina compte sur ses tables, et doit apprendre à s'en passer.",
+      "armes": [".308 de Lina", "Accuracy International AXMC", "Sako TRG-42"]
+    },
+    {
+      "id": "m3a",
+      "nom": "Leupold Ultra M3A 10×42",
+      "origine": "occidental",
+      "annee": 1988,
+      "grossissement_min": 10,
+      "grossissement_max": 10,
+      "objectif_mm": 42,
+      "champ_deg": 2.1,
+      "reticule": {
+        "type": "mil-dot",
+        "unite": "mrad",
+        "description": "Une croisée avec des points espacés de 1 mrad, pour estimer la distance d'une cible de taille connue et corriger le vent."
+      },
+      "hausse": { "type": "tambour", "pas_m": 100, "reperes": 10, "calibre": "308win", "munition": "175" },
+      "derive": { "type": "tourelle", "unite": "moa", "clic": 1, "plage": 30 },
+      "eclairage": false,
+      "description": "Lunette à fort grossissement fixe. La tourelle de hausse est gravée en distances, de 100 à 1 000 m, pour une seule munition : c'est le même principe que le tambour de la PSO-1.",
+      "histoire": "Elle équipe le système de tireur d'élite M24 de l'armée américaine, adopté en 1988. Sa tourelle de hausse est calculée pour la munition de précision M118 de 7,62×51 OTAN. La M24 et sa lunette servent en Irak et en Afghanistan jusqu'à leur remplacement par le M2010 au début des années 2010.",
+      "en_jeu": "Trouvée avec un M24 dans un ancien poste abandonné. La même logique que la PSO-1 vue par l'autre camp : Lina et Grigori comparent leurs méthodes.",
+      "armes": ["Remington 700 / M24"]
+    }
+  ]
+}

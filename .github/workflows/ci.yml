@@ -39,10 +39,10 @@ jobs:
       - name: Tests, avec le détecteur de courses
         run: go test -race ./...
 
-      - name: Fiche des calibres à jour
+      - name: Fiches des calibres et des lunettes à jour
         run: |
-          go run ./cmd/doc-calibres > docs/CALIBRES.md
-          git diff --exit-code docs/CALIBRES.md || { echo "Lancer make doc et committer docs/CALIBRES.md"; exit 1; }
+          make doc
+          git diff --exit-code docs/ || { echo "Lancer make doc et committer docs/"; exit 1; }
 
       - name: Vulnérabilités (govulncheck)
         run: go tool govulncheck ./...
