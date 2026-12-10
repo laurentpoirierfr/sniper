@@ -20,13 +20,29 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 ## Commandes
 
 ```
-go test ./...                                  # tests du moteur
+make help                                      # liste des tâches
+make check                                     # formatage, go vet et tests (avant chaque commit)
+make lint                                      # golangci-lint, dans son conteneur
+make vuln                                      # vulnérabilités connues (govulncheck)
+make doc                                       # régénère docs/CALIBRES.md après modification du JSON
 go run ./cmd/table -liste                      # liste des calibres et munitions
 go run ./cmd/table -calibre 762x54r -alt 2200 -temp 28 -hum 20 -vent 6 -heure 3 -site -15
-go run ./cmd/doc-calibres > docs/CALIBRES.md   # régénérer la fiche après modification du JSON
 ```
 
-Aucune dépendance externe pour l'instant : seule la bibliothèque standard de Go est utilisée.
+Aucune dépendance externe dans le code : seule la bibliothèque standard de Go est utilisée (govulncheck est un outil du module).
+
+La CI GitHub Actions vérifie le formatage, `go vet`, les tests avec le détecteur de courses, que `docs/CALIBRES.md` est à jour, les vulnérabilités et golangci-lint.
+
+## Développement
+
+Le dépôt suit git flow : `main` pour les versions, `develop` pour l'intégration, une branche par fonctionnalité.
+
+```
+git flow feature start <nom>
+make check && make lint
+git flow feature finish <nom>
+git push origin develop
+```
 
 ## Structure
 

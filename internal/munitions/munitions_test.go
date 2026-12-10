@@ -3,7 +3,7 @@ package munitions
 import (
 	"testing"
 
-	"sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
 )
 
 func TestCatalogueComplet(t *testing.T) {

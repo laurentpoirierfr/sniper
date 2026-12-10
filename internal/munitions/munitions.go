@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"sniper/data"
-	"sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/data"
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
 )
 
 type Munition struct {
