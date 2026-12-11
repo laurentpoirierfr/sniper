@@ -85,6 +85,7 @@ func main() {
 	switch *mode {
 	case "grigori":
 		*stand = "grigori"
+		o.Mission = "chapitre1"
 	case "exercice":
 	default:
 		log.Fatalf("mode %q inconnu : exercice ou grigori", *mode)
@@ -125,5 +126,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	opts.Recommencer = func() (*jeu.Partie, error) { return preparer(o) }
 	rendu.Lancer(p, nil, opts)
 }

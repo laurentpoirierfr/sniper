@@ -28,7 +28,7 @@ func chargerPolice() texte {
 	for r := rune(32); r < 256; r++ {
 		runes = append(runes, r)
 	}
-	runes = append(runes, 'œ', 'Œ', '’', '…', '−', '—', '·', '×', '±', '→', '←', '↑', '↓', '«', '»')
+	runes = append(runes, 'œ', 'Œ', '’', '…', '−', '—', '·', '×', '±', '→', '←', '↑', '↓', '«', '»', '✓', '○')
 	for _, f := range policesSysteme {
 		if _, err := os.Stat(f); err == nil {
 			p := rl.LoadFontEx(f, 40, runes)

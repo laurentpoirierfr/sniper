@@ -49,6 +49,7 @@ type etat struct {
 	bouffees      []bouffee
 	alea          *rand.Rand
 	carnet        *carnet.Carnet // le carnet qui se garde d'une partie à l'autre
+	mission       suiviMission
 	carnetOuvert  bool
 	modeles       *lesModeles
 	coupT         float64       // instant du dernier coup, pour le recul
@@ -85,6 +86,8 @@ type Options struct {
 	// Wayland : garder la fenêtre Wayland native, sans icône, plutôt que
 	// passer par XWayland.
 	Wayland bool
+	// Recommencer : refait la partie, pour rejouer une mission.
+	Recommencer func() (*jeu.Partie, error)
 	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
 	Grossissement float64
 }
@@ -149,9 +152,12 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, voute: vout, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
-			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
+			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), carnet: o.Carnet, mission: nouveauSuivi(), carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		son.preparerCoup(p.TirSonore(), p.Echos())
+		if o.Capture != "" && p.Mission != nil {
+			e.mission.briefing = len(p.Mission.Briefing) // le jeu tire seul
+		}
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
 			if m, ok := modeleBalle(p.Calibre); ok {
@@ -228,6 +234,13 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 				continue
 			}
 			e.commandes()
+			if e.mission.relancer && o.Recommencer != nil {
+				if np, err := o.Recommencer(); err == nil {
+					demarrer(np)
+					continue
+				}
+				e.mission.relancer = false
+			}
 		}
 		e.image(dt)
 	}
@@ -243,6 +256,7 @@ func (e *etat) image(dt float64) {
 	if imp, ok := p.Avancer(dt, ralenti); ok {
 		e.impact(imp)
 	}
+	e.suivreMission()
 	if !e.suivie && e.finSuivi > 0 && p.Temps >= e.finSuivi {
 		e.finSuivi = 0
 	}
@@ -348,6 +362,10 @@ func (e *etat) commandes() {
 	}
 	if e.carnetOuvert {
 		e.commandesCarnet()
+		p.RetenirSouffle(false)
+		return
+	}
+	if e.commandesMission() {
 		p.RetenirSouffle(false)
 		return
 	}
@@ -557,6 +575,7 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		}
 		t.panneau(w-l-30, h-float32(len(lignes))*21-20, lignes, 16)
 	}
+	e.dessinerMission(w, h)
 	if e.carnetOuvert {
 		e.dessinerCarnet()
 	}

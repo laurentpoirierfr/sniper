@@ -20,6 +20,8 @@ type OptionsStand struct {
 	Calibre, Munition, Lunette string // vides : l'arme par défaut du stand
 	// Conditions : météo et altitude ; nil pour celles du stand.
 	Conditions *Conditions
+	// Mission : identifiant d'une mission de Missions ; vide pour tirer librement.
+	Mission string
 }
 
 // Paysages : ce qui couvre le sol, pour le rendu.
@@ -350,6 +352,13 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	}
 	pt := balistique.PointageVers(p.Oeil, p.Cibles[pl.premiere].Plaque.Centre)
 	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	if o.Mission != "" {
+		f, ok := Missions[o.Mission]
+		if !ok {
+			return nil, fmt.Errorf("mission %q inconnue", o.Mission)
+		}
+		p.Mission = f(p)
+	}
 	return p, nil
 }
 

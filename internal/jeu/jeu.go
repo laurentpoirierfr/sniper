@@ -88,6 +88,8 @@ type Partie struct {
 	Plantes []Plante
 	Tour    int
 	Paysage string
+	// Mission : le but de la partie ; nil au stand d'exercice.
+	Mission *Mission
 	// SansTable : pas de table de tir devant le tireur.
 	SansTable bool
 	Vent      Vent
@@ -285,8 +287,11 @@ func (p *Partie) HeureVent(provenance float64) float64 {
 
 // Tirer lâche le coup, si aucune balle n'est déjà en vol.
 func (p *Partie) Tirer() bool {
-	if p.Balle != nil {
+	if p.Balle != nil || (p.Mission != nil && !p.Mission.PeutTirer()) {
 		return false
+	}
+	if p.Mission != nil {
+		p.Mission.tir()
 	}
 	pt := p.Pointage()
 	tir := balistique.Tir{
@@ -372,6 +377,9 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 	p.Carnet = append(p.Carnet, p.entree)
 	p.Impacts = append(p.Impacts, res)
 	p.Balle = nil
+	if p.Mission != nil {
+		p.Mission.impact(res.Cible)
+	}
 	return res, true
 }
 

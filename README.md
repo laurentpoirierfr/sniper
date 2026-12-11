@@ -119,6 +119,8 @@ Avec la caméra qui suit la balle, on voit la balle du calibre choisi en vraie g
 
 Le chapitre 1 : une vallée à 2 200 m d'altitude, la table de tir de Grigori et trois plaques en acier suspendues à 50, 100 et 150 m, à la TOZ-8. Des drapeaux montrent le vent, qui forcit et tourne par rafales. Le son du gong revient avec le retard dû à la distance.
 
+C'est une mission : « La leçon du vieil homme ». Grigori la présente d'abord, réplique par réplique (Entrée pour passer à la suivante). Il faut ensuite toucher les trois plaques avec dix cartouches de .22 LR. Les objectifs et les cartouches restantes s'affichent en haut à droite. Grigori commente les coups en sous-titre : un manqué, chaque plaque touchée, la dernière cartouche. Quand la mission se termine, réussie ou faute de cartouches, un écran le dit et le résultat est noté dans le carnet ; Entrée la recommence.
+
 ![Le stand, vue du tireur après un tir sur la plaque de 50 m](assets/stand-vue.png)
 
 Dans la lunette de la TOZ-8 : le chevron, l'échelle de dérive en millièmes et la courbe de distance que Grigori a barrée d'un trait d'encre. La visée tremble avec la respiration.
@@ -154,6 +156,10 @@ L'icône du jeu, la couverture du carnet et la vue d'une lunette, est embarquée
   - Repère du monde pour le jeu (X = nord, Y = haut, Z = est), avec azimut, site et vent venant d'un cap.
   - `Balle.Voler` : avance d'une image en petits pas de 0,5 ms et s'arrête au premier obstacle touché.
   - `SimulerAvecZero` : l'angle de zéro est calculé une seule fois par arme et munition.
+- **`internal/jeu`** : les missions (`mission.go`, `missions.go`).
+  - Une mission a un briefing, des objectifs (des cibles à toucher), un nombre de cartouches et des cibles interdites, dont un seul impact la fait échouer : un civil, une maison.
+  - Les personnages parlent selon les événements : premier coup, coup manqué, cible touchée, dernière cartouche, réussite, échec.
+  - Une fois la mission finie, on ne tire plus.
 - **`internal/monde`** : ce que la balle peut toucher, sans dépendance graphique.
   - Relief plat ou en grille d'altitudes interpolées, utilisé comme sol.
   - Plaques en acier rondes, avec la position de l'impact vue du tireur.
