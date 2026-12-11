@@ -151,6 +151,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
 			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
+		son.preparerCoup(p.TirSonore(), p.Echos())
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
 			if m, ok := modeleBalle(p.Calibre); ok {
@@ -332,7 +333,7 @@ func (e *etat) tirer() {
 	}
 	e.distTir = dist
 	e.coupT = p.Temps
-	e.sons.jouer(e.sons.tir, 0.8)
+	e.sons.tirer()
 	if e.cameraBalle {
 		vol := dist / (0.75 * p.Munition.VitesseMS) // durée de vol approchée
 		e.ralenti = math.Max(0.03, math.Min(1, vol/3))
@@ -430,7 +431,7 @@ func (e *etat) commandes() {
 func (e *etat) impact(imp jeu.Impact) {
 	p := e.p
 	e.effets.impact(p, imp)
-	retard := imp.Distance / 340
+	retard := imp.Distance / p.Atmo.VitesseSon()
 	// La pluie couvre les bruits lointains.
 	couvert := float32(1 - 0.18*float64(p.Conditions.Pluie))
 	if imp.Cible >= 0 {
