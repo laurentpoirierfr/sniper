@@ -99,7 +99,7 @@ Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les uni
 
 ### Les chapitres
 
-Le jeu s'ouvre sur les chapitres de l'histoire, devant une image de garde : un fusil de précision sur son trépied, dans les herbes (`internal/rendu/modeles/garde.png`, embarquée dans le binaire). La page la garde à droite, le fusil entier, quelle que soit la taille de la fenêtre. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; ceux qui restent à écrire sont « à venir ». Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
+Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina dans sa tenue de camouflage, le fusil en travers du corps (`internal/rendu/modeles/lina.jpg`, embarqué dans le binaire), à pleine hauteur à droite. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; ceux qui restent à écrire sont « à venir ». Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
 
 ![Les chapitres](assets/chapitres.png)
 

@@ -69,38 +69,33 @@ func (e *ecranMenu) fermer() {
 	}
 }
 
-// Le fusil de l'image de garde, de la crosse à la bouche, en pixels de
-// l'image : la page le garde entier à droite des chapitres.
-const gardeCrosse, gardeBouche = 135, 790
-
 // largeurChapitres : la colonne des chapitres, à gauche.
 func largeurChapitres(w float32) float32 { return min(560, w*0.44) }
 
-// fondGarde dessine l'image de garde à droite, à pleine hauteur, la
-// bouche du fusil près du bord ; à gauche, elle se fond dans le fond.
+// fondGarde dessine le portrait de Lina à droite des chapitres, à pleine
+// hauteur ; son bord gauche se fond dans le fond.
 func (e *ecranMenu) fondGarde(t texte, w, h float32) {
 	if !e.gardeOK {
 		return
 	}
 	iw, ih := float32(e.garde.Width), float32(e.garde.Height)
 	ech := h / ih
-	// Si la place manque, l'image rétrécit pour garder le fusil entier.
-	libre := w - 16 - (32 + largeurChapitres(w))
-	ech = min(ech, libre/(gardeBouche-gardeCrosse))
-	x := w - 16 - gardeBouche*ech
+	// Si la place manque, le portrait rétrécit pour rester entier.
+	libre := w - (32 + largeurChapitres(w) + 24)
+	ech = min(ech, libre/iw)
+	x := w - iw*ech
 	y := h - ih*ech
 	rl.DrawTexturePro(e.garde, rl.NewRectangle(0, 0, iw, ih),
 		rl.NewRectangle(x, y, iw*ech, ih*ech), rl.Vector2{}, 0, rl.White)
 	// Le bord gauche de l'image se fond dans le fond, et le haut aussi
 	// quand l'image ne couvre pas toute la hauteur.
-	fondu := min(260, iw*ech/3)
+	fondu := min(160, iw*ech/5)
 	rl.DrawRectangleGradientH(int32(x), 0, int32(fondu), int32(h), fondMenu, rl.Fade(fondMenu, 0))
 	if y > 0 {
 		rl.DrawRectangleGradientV(0, int32(y), int32(w), 80, fondMenu, rl.Fade(fondMenu, 0))
 	}
-	rl.DrawRectangleGradientH(0, 0, int32(32+largeurChapitres(w)+40), int32(h), rl.Fade(fondMenu, 0.75), rl.Fade(fondMenu, 0))
 	titre := "Le Carnet de Volkov"
-	t.ecrire(titre, w-32-t.largeur(titre, 46), 26, 46, papier)
+	t.ecrire(titre, 32, h-104, 40, papier)
 }
 
 // onglets dessine les deux onglets en haut et change de page au clic ou
@@ -139,7 +134,7 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 		larg = largeurChapitres(w) // le fusil reste visible à droite
 	}
 	n := len(jeu.Chapitres)
-	haut := min(96, (h-70-100)/float32(n))
+	haut := min(96, (h-70-130)/float32(n))
 	y0 := float32(70)
 	if rl.IsKeyPressed(rl.KeyDown) || rl.IsKeyPressed(rl.KeyUp) {
 		pas := 1
@@ -164,12 +159,12 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 			}
 			e.chapitre = i
 		}
-		fond := rl.Fade(fondMenu, 0.78)
+		fond := rl.Fade(papier, 0.08)
 		switch {
 		case i == e.chapitre:
 			fond = papier
 		case survol:
-			fond = rl.Fade(fondMenu, 0.95)
+			fond = rl.Fade(papier, 0.16)
 		}
 		rl.DrawRectangleRounded(r, 0.12, 8, fond)
 		texteC, douce := papier, rl.Fade(papier, 0.65)
