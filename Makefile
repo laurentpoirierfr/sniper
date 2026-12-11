@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc jouer grigori captures modeles
+.PHONY: help build test check lint vuln cover clean doc jouer grigori captures modeles icone installer
 
 ## help : liste les cibles
 help:
@@ -23,6 +23,20 @@ modeles:
 	@blender -b --factory-startup -P blender/cedres.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/rochers.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/immeubles.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+
+## icone : redessine l'icône du jeu (internal/rendu/icone.png)
+icone:
+	go run ./cmd/icone
+
+## installer : compile le jeu et l'ajoute au menu des applications du bureau (icône comprise), dans ~/.local
+APPLIS := $(HOME)/.local/share/applications
+ICONES := $(HOME)/.local/share/icons/hicolor/256x256/apps
+installer: build
+	install -Dm644 internal/rendu/icone.png $(ICONES)/volkov.png
+	@mkdir -p $(APPLIS)
+	printf '[Desktop Entry]\nType=Application\nName=Le Carnet de Volkov\nComment=Tir de précision à longue distance\nExec=$(CURDIR)/bin/volkov\nPath=$(CURDIR)\nIcon=volkov\nStartupWMClass=volkov\nCategories=Game;\nTerminal=false\n' > $(APPLIS)/volkov.desktop
+	-update-desktop-database $(APPLIS) 2>/dev/null
+	-gtk-update-icon-cache -q $(HOME)/.local/share/icons/hicolor 2>/dev/null
 
 ## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
 jouer:

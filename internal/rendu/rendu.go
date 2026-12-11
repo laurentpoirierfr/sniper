@@ -80,6 +80,9 @@ type Options struct {
 	Carnet *carnet.Carnet
 	// PageCarnet : si positive, le carnet est ouvert à cette page (1 = la première).
 	PageCarnet int
+	// Wayland : garder la fenêtre Wayland native, sans icône, plutôt que
+	// passer par XWayland.
+	Wayland bool
 	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
 	Grossissement float64
 }
@@ -97,8 +100,12 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	}
 	rl.SetTraceLogLevel(rl.LogWarning)
 	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagWindowResizable | rl.FlagVsyncHint)
+	if !o.Wayland {
+		preferX11()
+	}
 	rl.InitWindow(1280, 720, titre)
 	defer rl.CloseWindow()
+	poserIcone()
 	rl.SetTargetFPS(120)
 	rl.SetExitKey(rl.KeyNull) // Échap est géré par le jeu
 

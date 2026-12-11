@@ -132,6 +132,10 @@ sudo apt install gcc libgl1-mesa-dev libegl-dev libx11-dev libxrandr-dev libxine
 
 La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go build -tags glfw ./cmd/volkov` utilise l'ancien backend GLFW, qui n'a pas besoin de `libdrm-dev` ni de `libgbm-dev`.
 
+### L'icône
+
+L'icône du jeu, la couverture du carnet et la vue d'une lunette, est embarquée dans le programme (`internal/rendu/icone.png`, dessinée par `go run ./cmd/icone`) : la fenêtre la porte sous X11 et sous Windows, et sous Wayland quand le bureau accepte les icônes de fenêtre. `make installer` compile le jeu et l'ajoute au menu des applications (`~/.local/share/applications/volkov.desktop`), ce qui donne aussi l'icône dans la barre des tâches de GNOME sous Wayland. Avec le backend GLFW (`-tags glfw`), qui ne sait pas poser d'icône sous Wayland, la fenêtre passe par XWayland ; `-wayland` la garde en Wayland natif, sans icône.
+
 ## Ce qui existe déjà
 
 - **`internal/balistique`** : moteur balistique testé.

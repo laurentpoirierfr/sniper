@@ -41,6 +41,7 @@ func main() {
 	heure := flag.Float64("heure", d.VentHeure, "provenance du vent façon horloge, par rapport à la ligne de tir (3 = de la droite)")
 	rafales := flag.Int("rafales", int(d.Rafales), "force des rafales : 0 aucune, 1 légères, 2 moyennes, 3 fortes")
 	pluie := flag.Int("pluie", int(d.Pluie), "pluie : 0 aucune, 1 bruine, 2 pluie, 3 averse")
+	wayland := flag.Bool("wayland", false, "fenêtre Wayland native (sans icône dans la barre des tâches) plutôt que XWayland")
 	flag.Parse()
 
 	cat, err := munitions.Charger()
@@ -62,7 +63,7 @@ func main() {
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
-	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol, PageCarnet: *pageCarnet}
+	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol, PageCarnet: *pageCarnet, Wayland: *wayland}
 	// Le carnet se garde d'une partie à l'autre, sauf pour les captures.
 	chemin := *cheminCarnet
 	switch {
