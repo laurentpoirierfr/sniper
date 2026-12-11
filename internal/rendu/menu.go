@@ -76,7 +76,7 @@ type ecranMenu struct {
 func nouvelEcranMenu(m *Menu, c *carnet.Carnet) *ecranMenu {
 	e := &ecranMenu{m: m, chevrons: map[string][]float64{}, page: m.Page, carnet: c}
 	e.chapitre = e.premierAJouer()
-	e.garde, _, e.gardeOK = chargerPanorama("garde.jpg")
+	e.garde, _, e.gardeOK = chargerPanorama("garde.png")
 	e.calibres.titre, e.mun.titre, e.lun.titre, e.stand.titre = "Calibre", "Munition", "Lunette", "Stand"
 	for _, s := range jeu.Stands {
 		e.stand.elements = append(e.stand.elements, s.Nom)

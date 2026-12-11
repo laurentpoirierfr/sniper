@@ -4,7 +4,8 @@ import (
 	"bytes"
 	"image"
 	"image/draw"
-	"image/jpeg"
+	_ "image/jpeg" // les panoramas du ciel
+	_ "image/png"  // l'image de garde
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -35,7 +36,7 @@ func chargerPanorama(nom string) (rl.Texture2D, rl.Color, bool) {
 	if err != nil {
 		return rl.Texture2D{}, rl.Color{}, false
 	}
-	src, err := jpeg.Decode(bytes.NewReader(b))
+	src, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return rl.Texture2D{}, rl.Color{}, false
 	}

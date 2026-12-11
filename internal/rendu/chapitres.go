@@ -69,19 +69,38 @@ func (e *ecranMenu) fermer() {
 	}
 }
 
-// fondGarde dessine l'image de garde, qui couvre l'écran en gardant Lina
-// visible à droite, et assombrit la gauche, où vont les chapitres.
+// Le fusil de l'image de garde, de la crosse à la bouche, en pixels de
+// l'image : la page le garde entier à droite des chapitres.
+const gardeCrosse, gardeBouche = 135, 790
+
+// largeurChapitres : la colonne des chapitres, à gauche.
+func largeurChapitres(w float32) float32 { return min(560, w*0.44) }
+
+// fondGarde dessine l'image de garde à droite, à pleine hauteur, la
+// bouche du fusil près du bord ; à gauche, elle se fond dans le fond.
 func (e *ecranMenu) fondGarde(t texte, w, h float32) {
 	if !e.gardeOK {
 		return
 	}
 	iw, ih := float32(e.garde.Width), float32(e.garde.Height)
-	ech := max(w/iw, h/ih)
+	ech := h / ih
+	// Si la place manque, l'image rétrécit pour garder le fusil entier.
+	libre := w - 16 - (32 + largeurChapitres(w))
+	ech = min(ech, libre/(gardeBouche-gardeCrosse))
+	x := w - 16 - gardeBouche*ech
+	y := h - ih*ech
 	rl.DrawTexturePro(e.garde, rl.NewRectangle(0, 0, iw, ih),
-		rl.NewRectangle(w-iw*ech, (h-ih*ech)/2, iw*ech, ih*ech), rl.Vector2{}, 0, rl.White)
-	rl.DrawRectangleGradientH(0, 0, int32(w*0.7), int32(h), rl.Fade(rl.Black, 0.72), rl.Fade(rl.Black, 0))
+		rl.NewRectangle(x, y, iw*ech, ih*ech), rl.Vector2{}, 0, rl.White)
+	// Le bord gauche de l'image se fond dans le fond, et le haut aussi
+	// quand l'image ne couvre pas toute la hauteur.
+	fondu := min(260, iw*ech/3)
+	rl.DrawRectangleGradientH(int32(x), 0, int32(fondu), int32(h), fondMenu, rl.Fade(fondMenu, 0))
+	if y > 0 {
+		rl.DrawRectangleGradientV(0, int32(y), int32(w), 80, fondMenu, rl.Fade(fondMenu, 0))
+	}
+	rl.DrawRectangleGradientH(0, 0, int32(32+largeurChapitres(w)+40), int32(h), rl.Fade(fondMenu, 0.75), rl.Fade(fondMenu, 0))
 	titre := "Le Carnet de Volkov"
-	t.encre(titre, w-32-t.largeur(titre, 46), 26, 46, rl.Fade(encre, 0.85))
+	t.ecrire(titre, w-32-t.largeur(titre, 46), 26, 46, papier)
 }
 
 // onglets dessine les deux onglets en haut et change de page au clic ou
@@ -117,7 +136,7 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 	marge := float32(32)
 	larg := w - 2*marge
 	if e.gardeOK {
-		larg = max(560, w*0.55) - marge // Lina reste visible à droite
+		larg = largeurChapitres(w) // le fusil reste visible à droite
 	}
 	n := len(jeu.Chapitres)
 	haut := min(96, (h-70-100)/float32(n))
