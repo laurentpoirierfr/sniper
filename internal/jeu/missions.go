@@ -6,7 +6,7 @@ import "fmt"
 // pour la partie de son stand, dont elle connaît les cibles.
 var Missions = map[string]func(p *Partie) *Mission{
 	"chapitre1": lecon,
-	"chapitre2": routeEnLacets,
+	"chapitre2": routeEnLacets, "chapitre3": airMince,
 }
 
 // routeEnLacets : le chapitre 2. Depuis la crête, Lina met hors d'usage
@@ -105,4 +105,68 @@ func minuscule(s string) string {
 		r[0] += 'a' - 'A'
 	}
 	return string(r)
+}
+
+// airMince : le chapitre 3. La table de Lina a été calculée au niveau de
+// la mer ; à 3 000 m, l'air freine moins la balle, et vers le haut la
+// pesanteur la fait moins tomber : la table fait tirer haut. Grigori est
+// blessé par un tireur que personne n'entend.
+func airMince(p *Partie) *Mission {
+	g := func(t string) Replique { return Replique{"Grigori", t} }
+	l := func(t string) Replique { return Replique{"Lina", t} }
+	m := &Mission{
+		ID: "chapitre3", Titre: "L'air mince",
+		Cartouches: 10,
+		Briefing: []Replique{
+			g("Le relais est sur la pente, en face. C'est par lui que le Collecteur parle à ses hommes, de l'autre côté du col."),
+			l("Le panneau solaire, la parabole, et le boîtier sur le mât."),
+			g("Et l'homme qui le garde. Lui, tu le laisses."),
+			l("Ta SVD ?"),
+			g("Elle reste avec moi. Aujourd'hui, c'est ta .308, et ta table."),
+			l("Je l'ai calculée avant de partir. Elle ne m'a jamais trompée."),
+			g("Tu l'as calculée au bord de la mer. Ici, on est à trois mille mètres : l'air est mince, il freine moins la balle."),
+			g("Et tu tires vers le haut. Tire, regarde où elle va, et crois la balle plutôt que le papier."),
+		},
+		Repliques: []Declencheur{
+			{Quand: ManqueHaut, Repliques: []Replique{
+				g("Haut. Ta table ne connaît pas cet air-là : la balle tombe moins qu'au bord de la mer."),
+				g("Et vers le haut, compte la distance à plat, pas celle de la ligne. Corrige d'après l'impact (T)."),
+			}},
+			{Quand: Manque, Repliques: []Replique{g("La balle ne ment pas. C'est toi qui mens sur le vent.")}},
+			{Quand: PremierObjectif, Repliques: []Replique{
+				g("…"),
+				l("Grigori ?"),
+				g("Le bras. Ce n'est rien."),
+				l("Je n'ai pas entendu de coup."),
+				g("Moi non plus. Finis. Vite, et reste à plat."),
+			}},
+			{Quand: DerniereBalle, Repliques: []Replique{g("Dernière. Ne regarde plus ta table, regarde où sont allées les autres.")}},
+			{Quand: Reussite, Repliques: []Replique{
+				l("C'est fini. Montre-moi ce bras."),
+				g("Prends le carnet. Mes pages valent mieux que ta table, ici."),
+				g("Celui qui a tiré n'a pas fait de bruit. J'ai connu quelqu'un qui tirait comme ça."),
+			}},
+			{Quand: Echec, Repliques: []Replique{g("On redescend. La montagne sera encore là demain.")}},
+		},
+		ObjetsInterdits: map[int]string{},
+	}
+	textes := map[string][2]string{
+		"panneau":  {"Briser le panneau solaire", "Le panneau. Plus de courant demain matin."},
+		"parabole": {"Crever la parabole", "La parabole. Ils n'entendront plus la vallée d'en face."},
+		"relais":   {"Faire taire le relais", "Le relais. Le Collecteur parle dans le vide."},
+	}
+	for i, c := range p.Cibles {
+		if !c.Materiel() {
+			continue
+		}
+		t := textes[p.Objets[c.Objet].Modele]
+		m.Objectifs = append(m.Objectifs, Objectif{Texte: t[0], Cible: i})
+		m.Repliques = append(m.Repliques, Declencheur{Quand: Touche, Cible: i, Repliques: []Replique{g(t[1])}})
+	}
+	for i, o := range p.Objets {
+		if o.Modele == "homme" {
+			m.ObjetsInterdits[i] = "un homme a été touché"
+		}
+	}
+	return m
 }

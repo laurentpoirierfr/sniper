@@ -14,7 +14,7 @@ import (
 // cerfs-volants de Bilal.
 
 // modelesObjets : les modèles des objets, dans l'ordre où on les dessine.
-var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente"}
+var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente", "panneau", "parabole", "relais"}
 
 // placerObjets renvoie, pour chaque modèle, les matrices de placement de
 // ses variantes : tourné vers son cap, posé sur son pied.

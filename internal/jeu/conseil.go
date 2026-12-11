@@ -75,11 +75,25 @@ func (p *Partie) Conseiller() (Conseil, bool) {
 		elev -= h / dist * 1000
 		der -= d / dist * 1000
 	}
+	if p.TableMer {
+		elev = p.hausseTable(dist)
+	}
 	c := &Conseil{Cible: i, Distance: dist, calculeA: p.Temps, hausse: elev, deriv: der}
 	c.Reglage = p.reglagePour(elev, der)
 	p.conseil = c
 	c.Correction = p.correction(i)
 	return *c, true
+}
+
+// hausseTable : la hausse, en mrad, que donne pour cette distance une table
+// calculée au niveau de la mer (15 °C, air sec) et pour un tir à plat.
+func (p *Partie) hausseTable(dist float64) float64 {
+	tir := balistique.Tir{Proj: p.Munition.Projectile(p.Calibre), Arme: p.Arme, Atmo: balistique.Standard()}
+	pts := balistique.SimulerAvecZero(tir, p.angleZero, dist, dist)
+	if len(pts) == 0 {
+		return 0
+	}
+	return -pts[len(pts)-1].ChuteMrad
 }
 
 // reglagePour convertit des corrections en mrad dans les unités de la lunette.

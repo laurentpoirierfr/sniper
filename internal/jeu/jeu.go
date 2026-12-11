@@ -106,8 +106,12 @@ type Partie struct {
 	Mission *Mission
 	// SansTable : pas de table de tir devant le tireur.
 	SansTable bool
-	Vent      Vent
-	Temps     float64
+	// TableMer : la hausse conseillée (R) vient de la table de Lina,
+	// calculée au niveau de la mer et pour un tir à plat ; la dérive, elle,
+	// reste celle du vent du moment.
+	TableMer bool
+	Vent     Vent
+	Temps    float64
 
 	// Le tireur.
 	Oeil        vec
@@ -403,7 +407,11 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 	p.Impacts = append(p.Impacts, res)
 	p.Balle = nil
 	if p.Mission != nil {
-		p.Mission.impact(res.Cible, res.Objet)
+		haut := 0.0
+		if p.entree.Ecart && !p.entree.Touche {
+			haut = p.entree.EcartHaut
+		}
+		p.Mission.impact(res.Cible, res.Objet, haut)
 	}
 	return res, true
 }

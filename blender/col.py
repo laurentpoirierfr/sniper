@@ -1,6 +1,8 @@
-"""Le barrage des Hommes du Col, au chapitre 2 : leur pick-up, leur radio
-sur une caisse, leur générateur, les fûts qui barrent la route, deux
-d'entre eux ; et un camion du convoi qui attend plus bas.
+"""Le matériel des Hommes du Col. Au chapitre 2, leur barrage : leur
+pick-up, leur radio sur une caisse, leur générateur, les fûts qui barrent
+la route, deux d'entre eux ; et un camion du convoi qui attend plus bas.
+Au chapitre 3, leur relais : un panneau solaire, une parabole et le mât
+qui porte le boîtier radio.
 
     blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]
 
@@ -137,6 +139,84 @@ def tente():
         c.cylindre(f"jerrican{k}", (l + 0.5, y, 0), (l + 0.5, y, 0.46), 0.14, (0.3, 0.34, 0.2), cotes=6)
 
 
+def quad(nom, coins, epaisseur, couleur):
+    """Une plaque mince à quatre coins (dans l'ordre), d'une épaisseur donnée."""
+    import bmesh
+    bm = bmesh.new()
+    haut = [bm.verts.new(p) for p in coins]
+    a, b, d = Vector(coins[0]), Vector(coins[1]), Vector(coins[3])
+    n = (b - a).cross(d - a).normalized() * epaisseur
+    bas = [bm.verts.new(Vector(p) - n) for p in coins]
+    bm.faces.new(haut)
+    bm.faces.new(list(reversed(bas)))
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((haut[i], bas[i], bas[j], haut[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = c.objet(nom, bm)
+    ob["couleur"] = couleur
+    return ob
+
+
+ALU = (0.62, 0.63, 0.62)
+CELLULES = (0.07, 0.10, 0.22)
+
+
+def panneau():
+    """Un panneau solaire de 1,7 m sur 1 m, incliné vers l'avant (+x) sur
+    son cadre, et son coffre de batteries."""
+    bas, haut = (0.42, 0.62), (-0.42, 1.28)  # (x, z) du bord bas et du bord haut
+    quad("cadre", [(bas[0], -0.86, bas[1]), (bas[0], 0.86, bas[1]), (haut[0], 0.86, haut[1]), (haut[0], -0.86, haut[1])], 0.04, ALU)
+    for k in range(3):
+        y0 = -0.82 + k * 0.553
+        quad(f"cellules{k}", [(bas[0] - 0.03, y0, bas[1] + 0.03), (bas[0] - 0.03, y0 + 0.53, bas[1] + 0.03),
+                              (haut[0] + 0.03, y0 + 0.53, haut[1] - 0.02), (haut[0] + 0.03, y0, haut[1] - 0.02)], 0.01, CELLULES)
+    for y in (-0.75, 0.75):
+        c.cylindre(f"pied-av{y}", (bas[0] - 0.02, y, 0), (bas[0] - 0.02, y, bas[1] - 0.02), 0.025, ALU, cotes=6)
+        c.cylindre(f"pied-ar{y}", (haut[0] + 0.03, y, 0), (haut[0] + 0.03, y, haut[1] - 0.03), 0.025, ALU, cotes=6)
+        c.cylindre(f"jambe{y}", (bas[0] - 0.02, y, 0.05), (haut[0] + 0.03, y, 0.05), 0.02, ALU, cotes=6)
+    c.pave("coffre", (-0.1, 0, 0.17), (0.4, 0.5, 0.34), OLIVE, 0.02)
+    c.cylindre("cable", (-0.1, 0.2, 0.3), (-0.3, 0.6, 1.0), 0.012, NOIR, cotes=5)
+
+
+def parabole():
+    """Une parabole de 1 m sur son poteau, tournée vers l'avant (+x) et un
+    peu vers le ciel, avec le bras de sa tête de réception."""
+    c.cylindre("poteau", (-0.15, 0, 0), (-0.15, 0, 1.5), 0.04, JANTE, cotes=8)
+    c.pave("socle", (-0.15, 0, 0.1), (0.5, 0.5, 0.2), (0.45, 0.44, 0.42), 0.02)
+    centre, normale = Vector((0.0, 0, 1.55)), Vector((math.cos(0.35), 0, math.sin(0.35)))
+    c.cylindre("coque", centre - normale * 0.12, centre + normale * 0.06, 0.08, (0.86, 0.86, 0.83), cotes=20, rayon_b=0.52)
+    c.cylindre("dos", centre - normale * 0.12, centre - normale * 0.2, 0.08, JANTE, cotes=8)
+    foyer = centre + normale * 0.42
+    bas = centre + normale * 0.06 - Vector((-math.sin(0.35), 0, math.cos(0.35))) * 0.5
+    c.cylindre("bras", bas, foyer, 0.015, JANTE, cotes=6)
+    c.boule("tete", foyer, 0.05, NOIR)
+
+
+def relais():
+    """Le relais : un mât en treillis de 6 m, le boîtier radio fixé à 2 m,
+    côté avant (+x), son antenne fouet et une antenne directive en haut."""
+    r = 0.22
+    pieds = [(r * math.cos(a), r * math.sin(a)) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]
+    for k, (x, y) in enumerate(pieds):
+        c.cylindre(f"montant{k}", (x, y, 0), (x, y, 6.0), 0.022, JANTE, cotes=6)
+    for n in range(12):
+        z0, z1 = n * 0.5, n * 0.5 + 0.5
+        for k in range(3):
+            a, b = pieds[k], pieds[(k + 1) % 3]
+            c.cylindre(f"croix{n}{k}", (a[0], a[1], z0), (b[0], b[1], z1), 0.01, JANTE, cotes=4)
+    c.pave("dalle", (0, 0, 0.08), (0.7, 0.7, 0.16), (0.5, 0.49, 0.46), 0.02)
+    c.pave("boitier", (0.38, 0, 2.05), (0.3, 0.4, 0.5), OLIVE, 0.02)
+    c.pave("porte", (0.535, 0, 2.05), (0.01, 0.34, 0.42), c.teinte(OLIVE, 0.8))
+    c.pave("voyant", (0.545, 0.12, 2.24), (0.01, 0.04, 0.04), ROUGE)
+    c.cylindre("gaine", (0.38, 0, 2.3), (0.1, 0, 5.8), 0.015, NOIR, cotes=5)
+    c.cylindre("fouet", (0, 0, 6.0), (0, 0, 6.4), 0.015, NOIR, cotes=6, rayon_b=0.006)
+    c.cylindre("bome", (0.1, 0, 5.8), (0.9, 0, 5.8), 0.015, JANTE, cotes=6)
+    for k in range(5):
+        x = 0.15 + k * 0.18
+        c.cylindre(f"brin{k}", (x, -0.3 + 0.03 * k, 5.8), (x, 0.3 - 0.03 * k, 5.8), 0.008, JANTE, cotes=4)
+
+
 def camion():
     """Un camion du convoi : cabine blanche, caisse bâchée avec une bande
     bleue, trois essieux."""
@@ -185,6 +265,9 @@ MODELES = [
     ("camion-1", camion, 0.5, 5.5),
     ("abri-1", abri, 0.3, 3.0),
     ("tente-1", tente, 0.3, 3.0),
+    ("panneau-1", panneau, 0.25, 1.8),
+    ("parabole-1", parabole, 0.2, 1.8),
+    ("relais-1", relais, 0.2, 5.0),
     ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
     ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
 ]

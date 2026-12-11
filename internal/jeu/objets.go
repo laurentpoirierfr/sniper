@@ -32,6 +32,9 @@ var Gabarits = map[string]Gabarit{
 	"homme":      {0.35, 0.55, 1.78},
 	"abri":       {2.9, 2.45, 1.95},
 	"tente":      {3.3, 2.5, 1.8},
+	"panneau":    {0.95, 1.75, 1.35},
+	"parabole":   {0.9, 1.1, 2.1},
+	"relais":     {1.1, 0.7, 6.4},
 }
 
 // poser pose un objet au sol en (x, z), l'avant vers cap ; renvoie son indice.

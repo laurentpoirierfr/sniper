@@ -19,7 +19,15 @@ const (
 	DerniereBalle                  // il ne reste qu'une cartouche
 	Reussite                       // tous les objectifs sont atteints
 	Echec                          // la mission est perdue
+	// ManqueHaut : un coup manque en passant au-dessus de la cible visée
+	// (de plus de SeuilHaut) ; s'il n'a rien à dire, c'est un Manque.
+	ManqueHaut
+	PremierObjectif // le premier objectif est atteint
 )
+
+// SeuilHaut : au-delà de cet écart au-dessus du centre, en m, un coup
+// manqué est « haut ».
+const SeuilHaut = 0.2
 
 // Declencheur : des répliques dites quand l'événement arrive, une fois
 // (ou à chaque fois si Toujours).
@@ -91,16 +99,18 @@ func (m *Mission) Repliquer() (Replique, bool) {
 // EnAttente renvoie le nombre de répliques qui restent à dire.
 func (m *Mission) EnAttente() int { return len(m.aDire) }
 
-// dire met en attente les répliques de l'événement.
-func (m *Mission) dire(ev Evenement, cible int) {
+// dire met en attente les répliques de l'événement ; il dit s'il y en avait.
+func (m *Mission) dire(ev Evenement, cible int) bool {
+	dit := false
 	for i := range m.Repliques {
 		d := &m.Repliques[i]
 		if d.Quand != ev || (ev == Touche && d.Cible != cible) || (d.dit && !d.Toujours) {
 			continue
 		}
-		d.dit = true
+		d.dit, dit = true, true
 		m.aDire = append(m.aDire, d.Repliques...)
 	}
+	return dit
 }
 
 // tir compte un coup qui part.
@@ -112,9 +122,9 @@ func (m *Mission) tir() {
 }
 
 // impact tient compte d'un coup arrivé (la cible ou l'objet touché, −1
-// sinon) : objectif atteint, cible ou objet interdit touché, ou cartouches
-// épuisées.
-func (m *Mission) impact(cible, objet int) {
+// sinon, et de combien il est passé au-dessus de la cible visée, en m) :
+// objectif atteint, cible ou objet interdit touché, ou cartouches épuisées.
+func (m *Mission) impact(cible, objet int, haut float64) {
 	if m.Etat != EnCours {
 		return
 	}
@@ -133,20 +143,24 @@ func (m *Mission) impact(cible, objet int) {
 		echec(r)
 		return
 	}
-	if cible < 0 {
-		m.dire(Manque, -1)
-	} else {
+	avant := m.faits()
+	switch {
+	case cible >= 0:
 		m.dire(Touche, cible)
 		for k := range m.Objectifs {
 			if m.Objectifs[k].Cible == cible {
 				m.Objectifs[k].Fait = true
 			}
 		}
+	case haut > SeuilHaut && m.dire(ManqueHaut, -1):
+	default:
+		m.dire(Manque, -1)
 	}
-	fini := true
-	for _, o := range m.Objectifs {
-		fini = fini && o.Fait
+	faits := m.faits()
+	if avant == 0 && faits > 0 {
+		m.dire(PremierObjectif, -1)
 	}
+	fini := faits == len(m.Objectifs)
 	switch {
 	case fini:
 		m.Etat = Reussie
@@ -158,4 +172,15 @@ func (m *Mission) impact(cible, objet int) {
 	case m.Restantes() == 1:
 		m.dire(DerniereBalle, -1)
 	}
+}
+
+// faits renvoie le nombre d'objectifs atteints.
+func (m *Mission) faits() int {
+	n := 0
+	for _, o := range m.Objectifs {
+		if o.Fait {
+			n++
+		}
+	}
+	return n
 }

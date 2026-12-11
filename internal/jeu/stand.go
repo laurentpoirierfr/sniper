@@ -53,6 +53,9 @@ type plan struct {
 	peupler func(p *Partie, tx float64)
 	// cerfsVolants : les drapeaux sont des cerfs-volants.
 	cerfsVolants bool
+	// tableMer : le conseil (R) donne la hausse de la table de Lina,
+	// calculée au niveau de la mer et à plat.
+	tableMer bool
 }
 
 // planCible : distance en ligne droite depuis l'œil, décalage latéral et rayon.
@@ -74,6 +77,7 @@ var Stands = []Stand{
 	{"tour", "La tour", "Sur le toit d'une tour de vingt étages (60 m), en lisière de ville : huit plaques de 100 à 800 m entre les immeubles, qui arrêtent la balle.", planTour},
 	{"grigori", "Le stand du vieil homme", "Le stand de Grigori : trois plaques à 50, 100 et 150 m au fond d'une vallée étroite.", planGrigori},
 	{"lacets", "La route en lacets", "Du rebord d'une crête, au-dessus d'une route en lacets barrée par des fûts : un pick-up, une radio et un générateur, de 300 à 500 m, de 20° à 17° sous l'horizon.", planLacets},
+	{"cirque", "Le cirque du col", "À 3 000 m, au fond d'un cirque enneigé : le relais des Hommes du Col sur la pente d'en face, de 500 à 700 m, de 23° à 28° au-dessus de l'horizon.", planCirque},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.
@@ -285,6 +289,7 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 		souffle:     1,
 		Tour:        -1,
 		SansTable:   pl.sansTable,
+		TableMer:    pl.tableMer,
 	}
 	if p.Paysage == "" {
 		p.Paysage = Aride
