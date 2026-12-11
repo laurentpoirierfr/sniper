@@ -81,3 +81,27 @@ func TestPagesDeGrigori(t *testing.T) {
 		}
 	}
 }
+
+// Les missions se gardent : les essais comptés, la réussite acquise même
+// après un échec, et le meilleur nombre de cartouches.
+func TestMissions(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "carnet.json")
+	c, _ := Ouvrir(chemin)
+	quand := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+	for _, f := range []struct {
+		ok    bool
+		coups int
+	}{{false, 10}, {true, 6}, {false, 10}, {true, 4}, {true, 8}} {
+		if err := c.Terminer("chapitre1", f.ok, f.coups, quand); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, err := Ouvrir(chemin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := r.Missions["chapitre1"]
+	if !r.Reussie("chapitre1") || m.Essais != 5 || m.Coups != 4 || r.Reussie("chapitre2") {
+		t.Fatalf("relu : %+v", r.Missions)
+	}
+}

@@ -1,7 +1,8 @@
 // Commande volkov : le jeu.
 //
-//	go run ./cmd/volkov                    # choix du stand, de l'arme et des conditions
-//	go run ./cmd/volkov -mode grigori      # le stand de Grigori (chapitre 1), à la .22 LR
+//	go run ./cmd/volkov                    # les chapitres de l'histoire
+//	go run ./cmd/volkov -mode exercice     # choix du stand, de l'arme et des conditions
+//	go run ./cmd/volkov -chapitre 1        # un chapitre, sans passer par le choix
 //	go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 package main
 
@@ -17,7 +18,8 @@ import (
 )
 
 func main() {
-	mode := flag.String("mode", "exercice", "exercice (choix du stand et de l'arme) ou grigori (chapitre 1)")
+	mode := flag.String("mode", "", "vide : les chapitres ; exercice : le stand d'exercice ; grigori : le chapitre 1")
+	chapitre := flag.Int("chapitre", 0, "joue ce chapitre tout de suite, même s'il n'est pas encore ouvert")
 	stand := flag.String("stand", "", "stand de tir : vallee, foret, montee, descente, tour ou grigori")
 	neige := flag.Bool("neige", false, "sol enneigé")
 	calibre := flag.String("calibre", "", "identifiant du calibre ; donné, la partie commence sans écran de choix")
@@ -84,11 +86,17 @@ func main() {
 
 	switch *mode {
 	case "grigori":
-		*stand = "grigori"
-		o.Mission = "chapitre1"
-	case "exercice":
+		*chapitre = 1
+	case "", "exercice":
 	default:
 		log.Fatalf("mode %q inconnu : exercice ou grigori", *mode)
+	}
+	if *chapitre != 0 {
+		if *chapitre < 1 || *chapitre > len(jeu.Chapitres) || jeu.Chapitres[*chapitre-1].Mission == "" {
+			log.Fatalf("chapitre %d : il n'existe pas encore", *chapitre)
+		}
+		c := jeu.Chapitres[*chapitre-1]
+		*stand, o.Mission = c.Stand, c.Mission
 	}
 	if _, err := jeu.TrouverStand(*stand); err != nil {
 		log.Fatal(err)
@@ -114,10 +122,15 @@ func main() {
 		return p, err
 	}
 
-	// Le stand d'exercice commence par le choix de l'arme, sauf si elle est donnée.
-	if *mode == "exercice" && *calibre == "" && *lunette == "" {
+	// Sans arme ni chapitre donnés, le jeu commence par l'écran de choix :
+	// les chapitres, ou le stand d'exercice.
+	if *chapitre == 0 && *calibre == "" && *lunette == "" {
+		page := rendu.PageChapitres
+		if *mode == "exercice" || *stand != "" {
+			page = rendu.PageExercice
+		}
 		rendu.Lancer(nil, &rendu.Menu{
-			Munitions: cat, Lunettes: lun, Fabrique: preparer,
+			Munitions: cat, Lunettes: lun, Fabrique: preparer, Page: page,
 			Choix: jeu.OptionsStand{Stand: *stand, Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", Conditions: cond},
 		}, opts)
 		return

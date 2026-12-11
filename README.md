@@ -5,8 +5,10 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 ## Jouer
 
 ```
-make jouer                                          # choix du stand, de l'arme et des conditions
-make grigori                                        # le stand de Grigori (chapitre 1), à la .22 LR
+make jouer                                          # les chapitres de l'histoire
+make exercice                                       # le stand d'exercice : choix du stand, de l'arme et des conditions
+make grigori                                        # le chapitre 1, sans passer par le choix
+go run ./cmd/volkov -chapitre 1                     # un chapitre, même pas encore ouvert
 go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 go run ./cmd/volkov -stand montee -neige -temp -8   # le versant enneigé
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
@@ -94,6 +96,12 @@ Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est s
 ### Le réglage conseillé
 
 Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+
+### Les chapitres
+
+Le jeu s'ouvre sur les chapitres de l'histoire, devant une image de garde : Lina couchée sur une crête, le Dragounov posé sur son sac, en contre-jour au coucher du soleil, avec un cerf-volant de Bilal au-dessus de la vallée (`blender/garde.py`). Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; ceux qui restent à écrire sont « à venir ». Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
+
+![Les chapitres](assets/chapitres.png)
 
 ### L'écran de choix
 

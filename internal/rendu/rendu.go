@@ -129,7 +129,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 
 	var menu *ecranMenu
 	if m != nil {
-		menu = nouvelEcranMenu(m)
+		menu = nouvelEcranMenu(m, o.Carnet)
+		defer menu.fermer()
 	}
 	var e *etat
 	demarrer := func(p *jeu.Partie) {
@@ -174,6 +175,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		demarrer(p)
 	}
 
+	refaire := o.Recommencer
 	images, capture := 0, -1
 	for !rl.WindowShouldClose() {
 		images++
@@ -191,12 +193,14 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 				break
 			}
 			if lancer {
-				np, err := m.Fabrique(menu.choix())
+				choix := menu.choix()
+				np, err := m.Fabrique(choix)
 				if err != nil {
 					menu.erreur = err.Error()
 					continue
 				}
 				menu.erreur = ""
+				refaire = func() (*jeu.Partie, error) { return m.Fabrique(choix) }
 				demarrer(np)
 			}
 			continue
@@ -229,13 +233,14 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 					break
 				}
 				e = nil
+				menu.chapitre = menu.premierAJouer() // une mission a pu ouvrir le chapitre suivant
 				rl.EnableCursor()
 				rl.SetWindowTitle("Le Carnet de Volkov")
 				continue
 			}
 			e.commandes()
-			if e.mission.relancer && o.Recommencer != nil {
-				if np, err := o.Recommencer(); err == nil {
+			if e.mission.relancer && refaire != nil {
+				if np, err := refaire(); err == nil {
 					demarrer(np)
 					continue
 				}

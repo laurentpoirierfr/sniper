@@ -58,7 +58,7 @@ func (e *etat) suivreMission() {
 	}
 	if m.Etat != jeu.EnCours && !e.mission.notee && e.carnet != nil {
 		e.mission.notee = true
-		_ = e.carnet.Annoter(resumeMission(m), time.Now())
+		_ = e.carnet.Terminer(m.ID, m.Etat == jeu.Reussie, m.Coups, time.Now())
 	}
 }
 

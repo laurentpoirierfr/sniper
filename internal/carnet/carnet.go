@@ -53,10 +53,19 @@ type Note struct {
 	Texte string    `json:"texte"`
 }
 
+// Resultat : ce que le carnet garde d'une mission.
+type Resultat struct {
+	Reussie bool      `json:"reussie"`
+	Essais  int       `json:"essais"`
+	Coups   int       `json:"coups,omitempty"` // le moins de cartouches pour la réussir
+	Date    time.Time `json:"date"`
+}
+
 // Carnet : tout ce qui se garde.
 type Carnet struct {
-	Tirs  []Tir  `json:"tirs"`
-	Notes []Note `json:"notes"`
+	Tirs     []Tir               `json:"tirs"`
+	Notes    []Note              `json:"notes"`
+	Missions map[string]Resultat `json:"missions,omitempty"`
 	// chemin du fichier ; vide : rien n'est enregistré.
 	chemin string
 }
@@ -121,6 +130,26 @@ func (c *Carnet) Annoter(texte string, quand time.Time) error {
 	c.Notes = append(c.Notes, Note{Date: quand, Texte: texte})
 	return c.Enregistrer()
 }
+
+// Terminer note la fin d'une mission et enregistre : une réussite reste
+// acquise, avec le moins de cartouches qu'il a fallu.
+func (c *Carnet) Terminer(mission string, reussie bool, coups int, quand time.Time) error {
+	if c.Missions == nil {
+		c.Missions = map[string]Resultat{}
+	}
+	r := c.Missions[mission]
+	r.Essais++
+	r.Date = quand
+	if reussie && (!r.Reussie || coups < r.Coups) {
+		r.Coups = coups
+	}
+	r.Reussie = r.Reussie || reussie
+	c.Missions[mission] = r
+	return c.Enregistrer()
+}
+
+// Reussie dit si la mission a déjà été réussie.
+func (c *Carnet) Reussie(mission string) bool { return c.Missions[mission].Reussie }
 
 // Donnee : une ligne des données de tir d'une arme.
 type Donnee struct {

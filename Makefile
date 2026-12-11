@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc jouer grigori captures modeles icone installer
+.PHONY: help build test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer
 
 ## help : liste les cibles
 help:
@@ -26,6 +26,7 @@ modeles:
 	@blender -b --factory-startup -P blender/vegetation.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/montagnes.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'dénivelé|Error'
 	@blender -b --factory-startup -P blender/ciel.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E '×|Error'
+	@blender -b --factory-startup -P blender/garde.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'garde.jpg|Error'
 
 ## icone : redessine l'icône du jeu (internal/rendu/icone.png)
 icone:
@@ -41,9 +42,13 @@ installer: build
 	-update-desktop-database $(APPLIS) 2>/dev/null
 	-gtk-update-icon-cache -q $(HOME)/.local/share/icons/hicolor 2>/dev/null
 
-## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
+## jouer : lance le jeu, sur la page des chapitres
 jouer:
 	go run ./cmd/volkov
+
+## exercice : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
+exercice:
+	go run ./cmd/volkov -mode exercice
 
 ## grigori : lance le stand de Grigori (chapitre 1)
 grigori:
@@ -51,7 +56,8 @@ grigori:
 
 ## captures : refait les captures d'écran du README dans assets/
 captures: build
-	cd assets && ../bin/volkov -capture exercice-choix.png
+	cd assets && ../bin/volkov -capture chapitres.png
+	cd assets && ../bin/volkov -mode exercice -capture exercice-choix.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -vue-lunette -cible 6 -hausse 48 -grossissement 12 -calme -capture exercice-lunette-600m.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -cible 6 -hausse 48 -calme -camera-balle -capture-vol -capture exercice-camera-balle.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -pluie 3 -vent 6 -heure 3 -vue-lunette -grossissement 10 -cible 8 -hausse 70 -capture exercice-averse-lunette.png

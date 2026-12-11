@@ -7,6 +7,7 @@ import (
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
+	"github.com/laurentpoirierfr/sniper/internal/carnet"
 	"github.com/laurentpoirierfr/sniper/internal/illustrations"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
 	"github.com/laurentpoirierfr/sniper/internal/munitions"
@@ -20,6 +21,8 @@ type Menu struct {
 	Choix     jeu.OptionsStand // choix de départ
 	// Fabrique prépare la partie choisie.
 	Fabrique func(jeu.OptionsStand) (*jeu.Partie, error)
+	// Page : la page ouverte au départ, PageChapitres ou PageExercice.
+	Page int
 }
 
 // Couleurs de l'écran de choix, sobres comme un carnet.
@@ -61,10 +64,19 @@ type ecranMenu struct {
 	// Météo et altitude choisies, et bouton de réglage maintenu.
 	conditions jeu.Conditions
 	repete     repetition
+	// La page ouverte, le chapitre choisi, et le carnet qui dit lesquels
+	// sont réussis.
+	page, chapitre int
+	carnet         *carnet.Carnet
+	// L'image de garde de la page des chapitres.
+	garde   rl.Texture2D
+	gardeOK bool
 }
 
-func nouvelEcranMenu(m *Menu) *ecranMenu {
-	e := &ecranMenu{m: m, chevrons: map[string][]float64{}}
+func nouvelEcranMenu(m *Menu, c *carnet.Carnet) *ecranMenu {
+	e := &ecranMenu{m: m, chevrons: map[string][]float64{}, page: m.Page, carnet: c}
+	e.chapitre = e.premierAJouer()
+	e.garde, _, e.gardeOK = chargerPanorama("garde.jpg")
 	e.calibres.titre, e.mun.titre, e.lun.titre, e.stand.titre = "Calibre", "Munition", "Lunette", "Stand"
 	for _, s := range jeu.Stands {
 		e.stand.elements = append(e.stand.elements, s.Nom)
@@ -116,6 +128,9 @@ func (e *ecranMenu) majMunitions(id string) {
 
 // Choix renvoie les options correspondant à la sélection.
 func (e *ecranMenu) choix() jeu.OptionsStand {
+	if e.page == PageChapitres {
+		return jeu.Chapitres[e.chapitre].Options()
+	}
 	c := e.conditions
 	return jeu.OptionsStand{Stand: jeu.Stands[e.stand.choisi].ID, Calibre: e.calibre().ID, Munition: e.munition().ID, Lunette: e.lunette().ID, Conditions: &c}
 }
@@ -142,6 +157,15 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	gauche, droite, cond := e.disposer(w, h)
 	souris := rl.GetMousePosition()
 	clic := rl.IsMouseButtonPressed(rl.MouseButtonLeft)
+	if e.page == PageChapitres {
+		rl.ClearBackground(fondMenu)
+		e.fondGarde(t, w, h)
+		e.onglets(t, souris, clic)
+		if e.page == PageChapitres { // le clic a pu changer de page
+			return e.pageChapitres(t, souris, clic)
+		}
+		return false
+	}
 
 	// Une liste ouverte capte la souris.
 	ouverte := (*liste)(nil)
@@ -199,15 +223,19 @@ func (e *ecranMenu) afficher(t texte) (lancer bool) {
 	}
 
 	rl.ClearBackground(fondMenu)
-	t.ecrire("Stand de tir", 32, 14, 32, papier)
+	if ouverte == nil {
+		e.onglets(t, souris, clic)
+	} else {
+		e.onglets(t, souris, false)
+	}
 	t.paragraphe(jeu.Stands[e.stand.choisi].Description+" La molette fait défiler les fiches.",
-		34, 54, e.lun.rect.X-34-24, 14, rl.Fade(papier, 0.75))
+		34, 58, e.lun.rect.X-34-24, 14, rl.Fade(papier, 0.75))
 
 	e.contenu[0] = e.panneauCalibre(t, gauche, e.defil[0])
 	e.contenu[1] = e.panneauLunette(t, droite, e.defil[1])
 
 	e.bandeConditions(t, cond, ouverte == nil)
-	t.ecrire("Entrée : au pas de tir · Échap : quitter · au stand, Échap revient ici", 32, h-42, 16, rl.Fade(papier, 0.5))
+	t.ecrire("Entrée : au pas de tir · Tab : chapitres · Échap : quitter · au stand, Échap revient ici", 32, h-42, 16, rl.Fade(papier, 0.5))
 	if e.erreur != "" {
 		t.ecrire(e.erreur, 32, h-20, 16, rl.NewColor(240, 120, 100, 255))
 	}

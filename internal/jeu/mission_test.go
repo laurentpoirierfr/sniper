@@ -85,3 +85,28 @@ func TestMissionRegles(t *testing.T) {
 		t.Fatal("objectif coché après l'échec")
 	}
 }
+
+// Chaque chapitre jouable a sa mission et son stand ; le premier est
+// ouvert, les suivants attendent la réussite du précédent.
+func TestChapitres(t *testing.T) {
+	jamais := func(string) bool { return false }
+	toujours := func(string) bool { return true }
+	for i, c := range Chapitres {
+		if c.Numero != i+1 || c.Titre == "" || c.Resume == "" {
+			t.Fatalf("chapitre %d : %+v", i, c)
+		}
+		if c.Mission == "" {
+			continue
+		}
+		p := ouvrir(t, c.Stand, c.Options())
+		if p.Mission == nil || p.Mission.ID != c.Mission {
+			t.Fatalf("chapitre %d : mission %+v", c.Numero, p.Mission)
+		}
+		if Ouvert(i, jamais) != (i == 0) || !Ouvert(i, toujours) {
+			t.Fatalf("chapitre %d : ouverture", c.Numero)
+		}
+	}
+	if Ouvert(len(Chapitres)-1, toujours) {
+		t.Fatal("le dernier chapitre n'existe pas encore")
+	}
+}
