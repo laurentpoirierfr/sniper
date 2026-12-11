@@ -137,7 +137,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			if p.Conditions.Neige {
 				fond = couleurMontagnesNeige
 			}
-			d = decor{nouveauTerrain(p.Relief, couleurSol(p.Paysage, p.Conditions.Neige), 4), nouveauTerrain(montagnes(rayon), fond, 2)}
+			d = decor{nouveauTerrain(p.Relief, couleurSol(p.Paysage, p.Conditions.Neige), 4), nouveauTerrain(montagnes(rayon), fond, 4)}
 			d.vallee.modele.Materials.Shader = brouillard.shader
 			d.fond.modele.Materials.Shader = brouillard.shader
 			decors[cle] = d

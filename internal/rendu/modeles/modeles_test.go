@@ -2,7 +2,9 @@ package modeles
 
 import (
 	"bytes"
+	"image"
 	"image/jpeg"
+	"image/png"
 	"testing"
 )
 
@@ -33,6 +35,41 @@ func TestPanoramas(t *testing.T) {
 		zr, _, zb, _ := img.At(w/2, 1).RGBA()
 		if zb <= zr || zb >= bl {
 			t.Errorf("zénith (r %d, b %d) : ni bleu ni plus sombre que l'horizon (b %d)", zr>>8, zb>>8, bl>>8)
+		}
+	}
+}
+
+// Les cartes des montagnes : 512 × 512, le relief sur 16 bits de 0 à 1
+// (tout le dénivelé est employé), les éboulis sur 8 bits.
+func TestCartesMontagnes(t *testing.T) {
+	for _, c := range []struct {
+		nom        string
+		profondeur int
+	}{{"montagnes.png", 16}, {"eboulis.png", 8}} {
+		b, err := Fichiers.ReadFile(c.nom)
+		if err != nil {
+			t.Fatal(err)
+		}
+		img, err := png.Decode(bytes.NewReader(b))
+		if err != nil {
+			t.Fatalf("%s : %v", c.nom, err)
+		}
+		r := img.Bounds()
+		if r.Dx() != 512 || r.Dy() != 512 {
+			t.Errorf("%s : %v", c.nom, r)
+		}
+		var mini, maxi uint32 = 0xffff, 0
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				g, _, _, _ := img.At(x, y).RGBA()
+				mini, maxi = min(mini, g), max(maxi, g)
+			}
+		}
+		if mini != 0 || maxi != 0xffff {
+			t.Errorf("%s : de %d à %d", c.nom, mini, maxi)
+		}
+		if _, ok := img.(*image.Gray16); ok != (c.profondeur == 16) {
+			t.Errorf("%s : %T", c.nom, img)
 		}
 	}
 }

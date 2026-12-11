@@ -138,23 +138,63 @@ func couleurSol(paysage string, neige bool) func(x, z, h, pente float64) rl.Colo
 // couleurMontagnesNeige : tout le relief lointain sous la neige, sauf les à-pics.
 func couleurMontagnesNeige(x, z, h, pente float64) rl.Color {
 	c := couleurSol(jeu.Aride, true)(x, z, h, pente)
+	if _, eb := cartes(); eb != nil {
+		c = melange(c, roche(x, z, h), lisse(0.9, 1.5, pente))
+	}
 	return melange(c, brume, 0.75*lisse(400, 4500, math.Hypot(x, z)))
 }
 
 // brume : couleur de l'air au loin, qui se mélange au relief avec la distance.
 var brume = rl.NewColor(176, 198, 214, 255)
 
-// couleurMontagnes : roche, neige sur les sommets, et brume avec la distance.
+// roche : la roche nue des montagnes, en strates presque horizontales,
+// ondulées, de teintes ocre, grise et rouille.
+func roche(x, z, h float64) rl.Color {
+	s := h/23 + 2.5*bruitDoux(x/700, z/700) + 0.6*bruitDoux(x/90, z/90)
+	f := 0.5 + 0.5*math.Sin(s)
+	g := 0.5 + 0.5*math.Sin(s*0.37+1.7)
+	c := melange(rl.NewColor(132, 118, 102, 255), rl.NewColor(150, 128, 100, 255), f)
+	c = melange(c, rl.NewColor(112, 104, 98, 255), 0.6*g)
+	return melange(c, rl.NewColor(146, 104, 78, 255), 0.35*lisse(0.75, 1, f*g))
+}
+
+// couleurMontagnes : roche en strates sur les pentes, éboulis clairs au
+// pied des ravines, terre sur les replats, neige sur les sommets, et
+// brume avec la distance.
 func couleurMontagnes(x, z, h, pente float64) rl.Color {
-	c := couleurVallee(x, z, h, pente)
-	c = melange(c, rl.NewColor(236, 238, 242, 255), lisse(800, 1100, h+80*tache(x, z))*(1-lisse(0.7, 1.4, pente)))
-	return melange(c, brume, 0.75*lisse(400, 4500, math.Hypot(x, z)))
+	_, eb := cartes()
+	if eb == nil {
+		c := couleurVallee(x, z, h, pente)
+		c = melange(c, rl.NewColor(236, 238, 242, 255), lisse(800, 1100, h+80*tache(x, z))*(1-lisse(0.7, 1.4, pente)))
+		return melange(c, brume, 0.75*lisse(400, 4500, math.Hypot(x, z)))
+	}
+	// Vu de loin, une tache plus large que celle du sol de la vallée.
+	n := 0.5 + 0.5*bruitDoux(x/170, z/170)
+	terre := melange(rl.NewColor(176, 150, 110, 255), rl.NewColor(150, 128, 96, 255), n)
+	c := melange(terre, roche(x, z, h), lisse(0.35, 0.8, pente))
+	// Les éboulis, au pied des ravines : seulement dans la montagne, pas
+	// sur les replats que le jeu abaisse pour rejoindre la vallée.
+	eboulis := melange(rl.NewColor(170, 150, 120, 255), rl.NewColor(150, 134, 110, 255), n)
+	c = melange(c, eboulis, 0.8*lisse(0.1, 0.5, eb.en(x, z))*lisse(250, 600, h)*(1-lisse(0.9, 1.3, pente)))
+	// La neige tient sur les sommets, au-dessus de 1 850 m environ, pas sur
+	// les à-pics.
+	neige := lisse(1800, 2000, h+120*bruitDoux(x/400, z/400)) * (1 - lisse(0.7, 1.2, pente))
+	c = melange(c, rl.NewColor(236, 238, 242, 255), neige)
+	// Le brouillard du shader voile déjà le lointain : un peu de brume suffit.
+	return melange(c, brume, 0.4*lisse(800, 5000, math.Hypot(x, z)))
 }
 
 // montagnes : un grand relief décoratif autour de la vallée, que la balle ne
-// peut pas atteindre. Il reste sous la vallée là où elle existe.
+// peut pas atteindre. Il reste sous la vallée là où elle existe. Les crêtes
+// et les ravines viennent de la carte de blender/montagnes.py, étirée à la
+// hauteur voulue et écartée de la vallée.
 func montagnes(rayonVallee float64) *monde.Grille {
-	n, pas := 129, 80.0
+	rel, _ := cartes()
+	n := 129
+	if rel != nil {
+		n = 255 // au plus 65 536 sommets par maillage
+	}
+	pas := 10240.0 / float64(n-1)
 	demi := pas * float64(n-1) / 2
 	g := &monde.Grille{X0: -demi, Z0: -demi, Pas: pas, NX: n, NZ: n, H: make([]float64, n*n)}
 	for i := range n {
@@ -163,8 +203,17 @@ func montagnes(rayonVallee float64) *monde.Grille {
 			r := math.Hypot(x, z)
 			// Le long de la vallée (nord-sud), les montagnes s'éloignent davantage.
 			axe := math.Hypot(x*0.45, z)
-			h := -60 + 220*lisse(rayonVallee*0.95, rayonVallee*2.2, axe) + 1300*lisse(rayonVallee*1.8, 5000, axe)
-			h += 380 * lisse(rayonVallee, 3000, r) * (0.6*bruitDoux(x/900, z/900) + 0.4*bruitDoux(x/300, z/300))
+			h := -60 + 220*lisse(rayonVallee*0.95, rayonVallee*2.2, axe)
+			if rel != nil {
+				d := rel.en(x, z)
+				// Sur les flancs, les montagnes montent dès la vallée ; dans
+				// son axe, elles la ferment plus loin, un peu moins hautes.
+				e := math.Max(lisse(rayonVallee*1.4, 4600, axe), 0.85*lisse(rayonVallee*1.3, 3400, r))
+				h += e * (100 + 2000*math.Pow(d, 1.2))
+			} else {
+				h += 1300 * lisse(rayonVallee*1.8, 5000, axe)
+				h += 380 * lisse(rayonVallee, 3000, r) * (0.6*bruitDoux(x/900, z/900) + 0.4*bruitDoux(x/300, z/300))
+			}
 			g.H[i*n+j] = h
 		}
 	}
