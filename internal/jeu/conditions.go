@@ -82,6 +82,18 @@ type Conditions struct {
 	Neige bool
 }
 
+// Mirage renvoie la force du mirage, de 0 à 1 : l'air chauffé par le sol
+// ondule. Il croît avec la température ; la pluie et la neige au sol
+// l'effacent, un vent fort l'aplatit (au-delà de 6 m/s, il ne bout plus).
+func (c Conditions) Mirage() float64 {
+	if c.Pluie > SansPluie || c.Neige {
+		return 0
+	}
+	chaleur := math.Max(0, math.Min(1, (c.TempC-2)/30))
+	vent := 1 - 0.75*math.Min(1, c.VentMS/6)
+	return chaleur * vent
+}
+
 // NeigeQuiTombe dit si les précipitations sont de la neige.
 func (c Conditions) NeigeQuiTombe() bool { return c.Pluie > SansPluie && c.TempC <= 1 }
 

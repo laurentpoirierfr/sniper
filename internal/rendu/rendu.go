@@ -9,10 +9,12 @@ package rendu
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/carnet"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
 )
 
@@ -39,11 +41,29 @@ type etat struct {
 	effets        effets
 	sons          *sons
 	air           air
+	voute         voute
 	averse        *averse
 	balle         *rl.Model // la balle du calibre, en vraie grandeur
-	distTir       float64   // distance de la cible visée au dernier tir
-	orbite        orbite    // position de la caméra qui suit la balle, à la souris
-	dirVol        vec       // direction du vol, pour orienter l'orbite après l'impact
+	mirage        *mirage
+	herbes        []touffe
+	bouffees      []bouffee
+	alea          *rand.Rand
+	carnet        *carnet.Carnet // le carnet qui se garde d'une partie à l'autre
+	mission       suiviMission
+	carnetOuvert  bool
+	modeles       *lesModeles
+	coupT         float64       // instant du dernier coup, pour le recul
+	foret         [][]rl.Matrix // cèdres, par variante
+	rochers       [][]rl.Matrix
+	immeubles     [][]rl.Matrix // par type et teinte
+	tour          [][]rl.Matrix // la tour du tireur
+	plantes       []lotPlantes
+	objets        map[string][][]rl.Matrix
+	page          int
+	saisie        string  // note en cours d'écriture
+	distTir       float64 // distance de la cible visée au dernier tir
+	orbite        orbite  // position de la caméra qui suit la balle, à la souris
+	dirVol        vec     // direction du vol, pour orienter l'orbite après l'impact
 	centreImpact  vec
 	police        texte
 }
@@ -60,6 +80,15 @@ type Options struct {
 	// CaptureVol : avec Capture, l'image est prise pendant le vol de la
 	// balle, aux deux tiers de la distance, au lieu d'après l'impact.
 	CaptureVol bool
+	// Carnet : le carnet de tir qui se garde ; nil, rien n'est noté.
+	Carnet *carnet.Carnet
+	// PageCarnet : si positive, le carnet est ouvert à cette page (1 = la première).
+	PageCarnet int
+	// Wayland : garder la fenêtre Wayland native, sans icône, plutôt que
+	// passer par XWayland.
+	Wayland bool
+	// Recommencer : refait la partie, pour rejouer une mission.
+	Recommencer func() (*jeu.Partie, error)
 	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
 	Grossissement float64
 }
@@ -77,21 +106,32 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	}
 	rl.SetTraceLogLevel(rl.LogWarning)
 	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagWindowResizable | rl.FlagVsyncHint)
+	if !o.Wayland {
+		preferX11()
+	}
 	rl.InitWindow(1280, 720, titre)
 	defer rl.CloseWindow()
+	poserIcone()
 	rl.SetTargetFPS(120)
 	rl.SetExitKey(rl.KeyNull) // Échap est géré par le jeu
 
 	police, son := chargerPolice(), chargerSons()
 	defer son.fermer()
 	brouillard := chargerAir()
-	defer rl.UnloadShader(brouillard.shader)
+	defer brouillard.fermer()
+	mir := chargerMirage()
+	defer mir.fermer()
+	vout := chargerVoute()
+	defer vout.fermer()
 	decors := map[string]decor{}
+	mods := nouveauxModeles(brouillard)
+	defer mods.fermer()
 	balles := map[string]*rl.Model{}
 
 	var menu *ecranMenu
 	if m != nil {
-		menu = nouvelEcranMenu(m)
+		menu = nouvelEcranMenu(m, o.Carnet)
+		defer menu.fermer()
 	}
 	var e *etat
 	demarrer := func(p *jeu.Partie) {
@@ -99,20 +139,28 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		d, ok := decors[cle]
 		if !ok {
 			rayon := p.Relief.Pas * float64(p.Relief.NX-1) / 2
+			bas, _ := p.Relief.Etendue()
 			fond := couleurMontagnes
 			if p.Conditions.Neige {
 				fond = couleurMontagnesNeige
 			}
-			d = decor{nouveauTerrain(p.Relief, couleurSol(p.Paysage, p.Conditions.Neige), 4), nouveauTerrain(montagnes(rayon), fond, 2)}
+			d = decor{nouveauTerrain(p.Relief, avecRoute(p, couleurSol(p.Paysage, p.Conditions.Neige)), 4), nouveauTerrain(montagnes(rayon, bas), fond, 4)}
 			d.vallee.modele.Materials.Shader = brouillard.shader
 			d.fond.modele.Materials.Shader = brouillard.shader
 			decors[cle] = d
 		}
 		g := math.Max(p.Lunette.GrossMin, math.Min(p.Lunette.GrossMax, o.Grossissement))
+		imm, tour := placerImmeubles(p.Blocs, p.Tour)
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
-			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie)}
+			air: brouillard, voute: vout, averse: nouvelleAverse(p.Conditions.Pluie),
+			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
+			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), objets: placerObjets(p), carnet: o.Carnet, mission: nouveauSuivi(), carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
+		son.preparerCoup(p.TirSonore(), p.Echos())
+		if o.Capture != "" && p.Mission != nil {
+			e.mission.briefing = len(p.Mission.Briefing) // le jeu tire seul
+		}
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
 			if m, ok := modeleBalle(p.Calibre); ok {
@@ -129,6 +177,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		demarrer(p)
 	}
 
+	refaire := o.Recommencer
 	images, capture := 0, -1
 	for !rl.WindowShouldClose() {
 		images++
@@ -146,12 +195,14 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 				break
 			}
 			if lancer {
-				np, err := m.Fabrique(menu.choix())
+				choix := menu.choix()
+				np, err := m.Fabrique(choix)
 				if err != nil {
 					menu.erreur = err.Error()
 					continue
 				}
 				menu.erreur = ""
+				refaire = func() (*jeu.Partie, error) { return m.Fabrique(choix) }
 				demarrer(np)
 			}
 			continue
@@ -174,16 +225,29 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 				break
 			}
 		} else {
+			if rl.IsKeyPressed(rl.KeyEscape) && e.carnetOuvert {
+				e.carnetOuvert = false
+				e.image(dt)
+				continue
+			}
 			if rl.IsKeyPressed(rl.KeyEscape) {
 				if menu == nil {
 					break
 				}
 				e = nil
+				menu.chapitre = menu.premierAJouer() // une mission a pu ouvrir le chapitre suivant
 				rl.EnableCursor()
 				rl.SetWindowTitle("Le Carnet de Volkov")
 				continue
 			}
 			e.commandes()
+			if e.mission.relancer && refaire != nil {
+				if np, err := refaire(); err == nil {
+					demarrer(np)
+					continue
+				}
+				e.mission.relancer = false
+			}
 		}
 		e.image(dt)
 	}
@@ -199,6 +263,7 @@ func (e *etat) image(dt float64) {
 	if imp, ok := p.Avancer(dt, ralenti); ok {
 		e.impact(imp)
 	}
+	e.suivreMission()
 	if !e.suivie && e.finSuivi > 0 && p.Temps >= e.finSuivi {
 		e.finSuivi = 0
 	}
@@ -210,27 +275,76 @@ func (e *etat) image(dt float64) {
 	}
 	e.sons.ambiance(ambiance)
 
+	e.bouffees = souffler(p, e.bouffees, e.alea, dt*ralenti)
+
 	cam := e.camera()
-	rl.BeginDrawing()
-	cielHaut, horizon := ciel(pl)
-	rl.ClearBackground(horizon)
-	rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
-	rl.BeginMode3D(cam)
-	rl.BeginShaderMode(e.air.shader)
-	e.decor.fond.dessiner()
-	e.decor.vallee.dessiner()
-	dessinerDecor(p)
-	dessinerTable(p)
-	dessinerCibles(p, &e.effets)
-	dessinerDrapeaux(p)
-	dessinerPoussieres(p, &e.effets)
-	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
-	rl.EndShaderMode()
-	rl.EndMode3D()
 	vueTireur := !e.suivie && e.finSuivi == 0
+	ampl := float32(0)
+	if vueTireur {
+		ampl = e.amplitudeMirage()
+	}
+	if ampl > 0 {
+		// Dans la lunette, par temps chaud : la scène passe par le mirage.
+		rl.BeginTextureMode(e.mirage.image())
+		e.scene(cam)
+		rl.EndTextureMode()
+		rl.BeginDrawing()
+		rl.ClearBackground(rl.Black)
+		// Le vent de travers fait défiler les ondes (+ = vers la droite).
+		e.mirage.afficher(float32(p.Temps), ampl, 3*penteVent(p, cam)*7)
+	} else {
+		rl.BeginDrawing()
+		e.scene(cam)
+	}
 	e.averse.dessiner(pl, p.Conditions.NeigeQuiTombe(), dt*ralenti, penteVent(p, cam), vueTireur && e.lunette)
 	e.interface2D(cam)
 	rl.EndDrawing()
+}
+
+// scene dessine le ciel et le monde vus par la caméra.
+func (e *etat) scene(cam rl.Camera3D) {
+	p := e.p
+	cielHaut, horizon := ciel(p.Conditions.Pluie)
+	rl.ClearBackground(horizon)
+	if !e.voute.ok {
+		rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
+	}
+	rl.BeginMode3D(cam)
+	e.voute.dessiner(cam, p.Conditions.Pluie)
+	rl.BeginShaderMode(e.air.shader)
+	e.decor.fond.dessiner()
+	e.decor.vallee.dessiner()
+	neige := p.Conditions.Neige
+	e.modeles.regarder(cam)
+	cedres := e.modeles.dessinerLot("cedre", e.foret, neige)
+	e.modeles.dessinerLot("rocher", e.rochers, neige)
+	for _, l := range e.plantes {
+		e.modeles.dessinerLot(l.prefixe, l.places, neige)
+	}
+	immeubles := e.modeles.dessinerLot("immeuble", e.immeubles, neige) && e.modeles.dessinerLot("tour", e.tour, neige)
+	for _, m := range modelesObjets {
+		if places, ok := e.objets[m]; ok {
+			e.modeles.dessinerLot(m, places, false)
+		}
+	}
+	dessinerDecor(p, !cedres, !immeubles)
+	dessinerTable(p, e.modeles.poste)
+	if !e.lunette || !(!e.suivie && e.finSuivi == 0) {
+		// À l'œil nu, le fusil est à l'épaule ; dans la lunette, on ne voit
+		// que ce qu'elle montre.
+		dessinerFusil(e.modeles.fusil(p.Lunette.ID), p.Pointage(), math.Max(0, 1-(p.Temps-e.coupT)/0.25))
+	}
+	e.air.percer(p.Conditions.Pluie, 0.5)
+	dessinerCibles(p, &e.effets)
+	e.air.percer(p.Conditions.Pluie, 1)
+	dessinerDrapeaux(p)
+	dessinerHerbes(p, e.herbes)
+	dessinerPoussieres(p, &e.effets)
+	dessinerFumees(p)
+	dessinerBouffees(p, e.bouffees)
+	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
+	rl.EndShaderMode()
+	rl.EndMode3D()
 }
 
 // tirer lâche le coup. Avec la caméra qui suit la balle, le ralenti est
@@ -245,7 +359,8 @@ func (e *etat) tirer() {
 		return
 	}
 	e.distTir = dist
-	e.sons.jouer(e.sons.tir, 0.8)
+	e.coupT = p.Temps
+	e.sons.tirer()
 	if e.cameraBalle {
 		vol := dist / (0.75 * p.Munition.VitesseMS) // durée de vol approchée
 		e.ralenti = math.Max(0.03, math.Min(1, vol/3))
@@ -255,6 +370,18 @@ func (e *etat) tirer() {
 
 func (e *etat) commandes() {
 	p := e.p
+	if rl.IsKeyPressed(rl.KeyTab) {
+		e.carnetOuvert = !e.carnetOuvert
+	}
+	if e.carnetOuvert {
+		e.commandesCarnet()
+		p.RetenirSouffle(false)
+		return
+	}
+	if e.commandesMission() {
+		p.RetenirSouffle(false)
+		return
+	}
 	regarde := !e.suivie && e.finSuivi == 0
 	if regarde {
 		d := rl.GetMouseDelta()
@@ -275,6 +402,7 @@ func (e *etat) commandes() {
 		e.tirer()
 	}
 	touche := func(k int32) bool { return rl.IsKeyPressed(k) || rl.IsKeyPressedRepeat(k) }
+	hausse, derive, mise := p.PositionTambour, p.ClicsDerive, p.MiseAuPoint
 	switch {
 	case touche(rl.KeyUp):
 		p.TournerHausse(1)
@@ -284,6 +412,25 @@ func (e *etat) commandes() {
 		p.TournerDerive(1)
 	case touche(rl.KeyLeft):
 		p.TournerDerive(-1)
+	case touche(rl.KeyPageUp):
+		p.TournerParallaxe(1)
+	case touche(rl.KeyPageDown):
+		p.TournerParallaxe(-1)
+	}
+	// Chaque cran s'entend : clic sec des tourelles, cran plus sourd du
+	// tambour et de la molette de parallaxe.
+	switch {
+	case p.ClicsDerive != derive || p.PositionTambour != hausse && p.Tambour == nil:
+		e.sons.jouer(e.sons.clic, 0.5)
+	case p.PositionTambour != hausse || p.MiseAuPoint != mise:
+		e.sons.jouer(e.sons.cran, 0.5)
+	}
+	if rl.IsKeyPressed(rl.KeyL) {
+		if p.Eclairage == 5 {
+			p.RegleEclairage(-5)
+		} else {
+			p.RegleEclairage(1)
+		}
 	}
 	p.RetenirSouffle(rl.IsKeyDown(rl.KeyLeftShift) || rl.IsKeyDown(rl.KeyRightShift))
 	if rl.IsKeyPressed(rl.KeyC) {
@@ -315,16 +462,20 @@ func (e *etat) commandes() {
 func (e *etat) impact(imp jeu.Impact) {
 	p := e.p
 	e.effets.impact(p, imp)
-	retard := imp.Distance / 340
+	retard := imp.Distance / p.Atmo.VitesseSon()
 	// La pluie couvre les bruits lointains.
 	couvert := float32(1 - 0.18*float64(p.Conditions.Pluie))
-	if imp.Cible >= 0 {
+	switch {
+	case imp.Cible >= 0 && !p.Cibles[imp.Cible].Materiel():
 		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.9*couvert)
-	} else {
+	case imp.Objet >= 0 && p.Objets[imp.Objet].Modele != "homme":
+		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.45*couvert) // de la tôle
+	default:
 		e.sons.plusTard(p.Temps+retard, e.sons.terre, 0.5*couvert)
 	}
 	if n := len(p.Carnet); n > 0 {
 		e.dernier, e.dernierT = p.Carnet[n-1].Resume(), p.Temps
+		e.noterTir()
 	}
 	if e.suivie {
 		e.suivie, e.finSuivi = false, p.Temps+attenteImpact
@@ -358,6 +509,11 @@ func (e *etat) camera() rl.Camera3D {
 	if !e.lunette {
 		// Sans lunette, le tremblement ne se voit presque pas.
 		pt = balistique.Pointage{Oeil: p.Oeil, AzimutDeg: p.AzimutDeg, SiteDeg: p.SiteDeg}
+	} else {
+		// Parallaxe : l'image glisse sous le réticule, qui reste l'axe du tir.
+		d, h := p.ErreurParallaxe()
+		pt.AzimutDeg -= d / 1000 * 180 / math.Pi
+		pt.SiteDeg -= h / 1000 * 180 / math.Pi
 	}
 	return rl.Camera3D{
 		Position: v3(pt.Oeil), Target: v3(pt.Oeil.Add(pt.Visee())), Up: v3(haut),
@@ -375,7 +531,8 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	if vueTireur && e.lunette {
 		// Pixels par mrad : la moitié de la hauteur de l'écran couvre la moitié du champ.
 		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
-		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px)
+		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px, p.Eclairage)
+		ombreOeil(p.Excentrage())
 		masqueLunette() // après le réticule, qui ne doit pas déborder du champ
 		if p.Lunette.GrossMax > p.Lunette.GrossMin {
 			g := virgule("%.1f×", e.grossissement)
@@ -434,7 +591,8 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		}
 		t.panneau(w-l-30, h-float32(len(lignes))*21-20, lignes, 16)
 	}
-	if rl.IsKeyDown(rl.KeyTab) {
-		t.carnet(p)
+	e.dessinerMission(w, h)
+	if e.carnetOuvert {
+		e.dessinerCarnet()
 	}
 }

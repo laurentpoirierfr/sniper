@@ -21,3 +21,7 @@ coverage.*
 # Réglages locaux
 .env
 .claude/settings.local.json
+__pycache__/
+
+agent.sh
+dist/

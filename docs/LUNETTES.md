@@ -20,7 +20,7 @@ Valeurs indicatives pour le jeu, d'après les caractéristiques publiées des mo
 
 ## PU 3,5×
 
-*Origine : russe · 1940 · grossissement 3.5× · champ 4.5° · non éclairé*
+*Origine : russe · 1940 · grossissement 3.5× · champ 4.5° · non éclairé · parallaxe réglée à 300 m*
 
 <img src="images/lunette-pu.svg" alt="Réticule de la PU 3,5×" width="320">
 
@@ -59,7 +59,7 @@ Repères du tambour, calculés pour **7,62×54R LPS ordinaire 9,6 g** au niveau 
 
 ## PSO-1 4×24
 
-*Origine : russe · 1963 · grossissement 4× · objectif 24 mm · champ 6° · réticule éclairé*
+*Origine : russe · 1963 · grossissement 4× · objectif 24 mm · champ 6° · réticule éclairé · parallaxe réglée à 300 m*
 
 <img src="images/lunette-pso1.svg" alt="Réticule de la PSO-1 4×24" width="320">
 
@@ -95,7 +95,7 @@ Repères du tambour, calculés pour **7,62×54R 7N1 sniper 9,8 g** au niveau de 
 
 ## PSO-1-1 4×24
 
-*Origine : russe · 1987 · grossissement 4× · objectif 24 mm · champ 6° · réticule éclairé*
+*Origine : russe · 1987 · grossissement 4× · objectif 24 mm · champ 6° · réticule éclairé · parallaxe réglée à 300 m*
 
 <img src="images/lunette-pso1-1.svg" alt="Réticule de la PSO-1-1 4×24" width="320">
 
@@ -129,7 +129,7 @@ Repères du tambour, calculés pour **9×39 mm SP-5 16 g** au niveau de la mer �
 
 ## La lunette de la TOZ
 
-*Origine : russe · 1989 · grossissement 4× · objectif 24 mm · champ 6° · non éclairé*
+*Origine : russe · 1989 · grossissement 4× · objectif 24 mm · champ 6° · non éclairé · parallaxe réglée à 50 m*
 
 <img src="images/lunette-toz-grigori.svg" alt="Réticule de la La lunette de la TOZ" width="320">
 
@@ -161,7 +161,7 @@ Repères du tambour, calculés pour **.22 Long Rifle Standard 40 gr** au niveau 
 
 ## Lunette tactique 5-25×56
 
-*Origine : occidental · 2015 · grossissement 5-25× (premier plan focal) · objectif 56 mm · champ 4° · réticule éclairé*
+*Origine : occidental · 2015 · grossissement 5-25× (premier plan focal) · objectif 56 mm · champ 4° · réticule éclairé · parallaxe réglable de 10 m à l'infini*
 
 <img src="images/lunette-tactique-525.svg" alt="Réticule de la Lunette tactique 5-25×56" width="320">
 
@@ -182,7 +182,7 @@ Lunette moderne de tir à longue distance, à fort grossissement variable. Toure
 
 ## Leupold Ultra M3A 10×42
 
-*Origine : occidental · 1988 · grossissement 10× · objectif 42 mm · champ 2.1° · non éclairé*
+*Origine : occidental · 1988 · grossissement 10× · objectif 42 mm · champ 2.1° · non éclairé · parallaxe réglée à 300 m*
 
 <img src="images/lunette-m3a.svg" alt="Réticule de la Leupold Ultra M3A 10×42" width="320">
 

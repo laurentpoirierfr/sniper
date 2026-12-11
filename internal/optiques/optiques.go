@@ -44,26 +44,50 @@ type Reticule struct {
 }
 
 // Lunette : une lunette du catalogue.
+// Parallaxe : la distance à laquelle l'image de la cible se forme dans le
+// plan du réticule. À une autre distance, le réticule semble bouger sur la
+// cible quand l'œil n'est pas bien centré derrière l'oculaire.
+type Parallaxe struct {
+	Reglable  bool    `json:"reglable"`   // molette de mise au point
+	DistanceM float64 `json:"distance_m"` // réglage d'usine, ou de départ si réglable
+	MinM      float64 `json:"min_m"`      // plus courte distance de la molette
+}
+
+// ErreurParallaxeMrad renvoie le glissement apparent de l'image d'une cible
+// à la distance d par rapport au réticule, pour une lunette mise au point à
+// mise et un œil décentré de excentrage (0 = centré, ±1 = au bord de la
+// pupille de sortie). Il vaut le rayon de l'objectif balayé par l'œil
+// multiplié par l'écart de vergence 1/mise − 1/d, et change de sens de part
+// et d'autre de la distance de mise au point.
+func (l *Lunette) ErreurParallaxeMrad(mise, d, excentrage float64) float64 {
+	r := l.ObjectifMM / 2000 // m
+	if r == 0 {
+		r = 0.012
+	}
+	return excentrage * r * (1/mise - 1/d) * 1000
+}
+
 type Lunette struct {
-	ID          string   `json:"id"`
-	Nom         string   `json:"nom"`
-	Origine     string   `json:"origine"`
-	Annee       int      `json:"annee"`
-	Inventee    bool     `json:"inventee"` // n'existe que dans le jeu
-	GrossMin    float64  `json:"grossissement_min"`
-	GrossMax    float64  `json:"grossissement_max"`
-	ObjectifMM  float64  `json:"objectif_mm"` // 0 = inconnu
-	ChampDeg    float64  `json:"champ_deg"`   // champ de vision au grossissement minimal
-	PlanFocal   string   `json:"plan_focal"`  // premier ou second ; vide si grossissement fixe
-	Reticule    Reticule `json:"reticule"`
-	Hausse      Reglage  `json:"hausse"`
-	Derive      Reglage  `json:"derive"`
-	Eclairage   bool     `json:"eclairage"`
-	Description string   `json:"description"`
-	Histoire    string   `json:"histoire"`
-	EnJeu       string   `json:"en_jeu"`
-	Armes       []string `json:"armes"`
-	Image       string   `json:"image"` // illustration SVG du réticule en data URI base64
+	ID          string    `json:"id"`
+	Nom         string    `json:"nom"`
+	Origine     string    `json:"origine"`
+	Annee       int       `json:"annee"`
+	Inventee    bool      `json:"inventee"` // n'existe que dans le jeu
+	GrossMin    float64   `json:"grossissement_min"`
+	GrossMax    float64   `json:"grossissement_max"`
+	ObjectifMM  float64   `json:"objectif_mm"` // 0 = inconnu
+	ChampDeg    float64   `json:"champ_deg"`   // champ de vision au grossissement minimal
+	PlanFocal   string    `json:"plan_focal"`  // premier ou second ; vide si grossissement fixe
+	Reticule    Reticule  `json:"reticule"`
+	Hausse      Reglage   `json:"hausse"`
+	Derive      Reglage   `json:"derive"`
+	Eclairage   bool      `json:"eclairage"`
+	Parallaxe   Parallaxe `json:"parallaxe"`
+	Description string    `json:"description"`
+	Histoire    string    `json:"histoire"`
+	EnJeu       string    `json:"en_jeu"`
+	Armes       []string  `json:"armes"`
+	Image       string    `json:"image"` // illustration SVG du réticule en data URI base64
 }
 
 // Catalogue des lunettes.

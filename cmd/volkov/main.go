@@ -1,22 +1,29 @@
 // Commande volkov : le jeu.
 //
-//	go run ./cmd/volkov                    # choix du stand, de l'arme et des conditions
-//	go run ./cmd/volkov -mode grigori      # le stand de Grigori (chapitre 1), à la .22 LR
+//	go run ./cmd/volkov                    # les chapitres de l'histoire
+//	go run ./cmd/volkov -mode exercice     # choix du stand, de l'arme et des conditions
+//	go run ./cmd/volkov -chapitre 1        # un chapitre, sans passer par le choix
 //	go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
 
+	"github.com/laurentpoirierfr/sniper/internal/carnet"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
 	"github.com/laurentpoirierfr/sniper/internal/munitions"
 	"github.com/laurentpoirierfr/sniper/internal/optiques"
 	"github.com/laurentpoirierfr/sniper/internal/rendu"
 )
 
+// version : posée à la compilation par GoReleaser (-X main.version=…).
+var version = "dev"
+
 func main() {
-	mode := flag.String("mode", "exercice", "exercice (choix du stand et de l'arme) ou grigori (chapitre 1)")
+	mode := flag.String("mode", "", "vide : les chapitres ; exercice : le stand d'exercice ; grigori : le chapitre 1")
+	chapitre := flag.Int("chapitre", 0, "joue ce chapitre tout de suite, même s'il n'est pas encore ouvert")
 	stand := flag.String("stand", "", "stand de tir : vallee, foret, montee, descente, tour ou grigori")
 	neige := flag.Bool("neige", false, "sol enneigé")
 	calibre := flag.String("calibre", "", "identifiant du calibre ; donné, la partie commence sans écran de choix")
@@ -25,6 +32,8 @@ func main() {
 	calme := flag.Bool("calme", false, "air calme, sans vent")
 	capture := flag.String("capture", "", "enregistre une image PNG et quitte : l'écran de choix, ou un tir si la partie commence directement")
 	captureVol := flag.Bool("capture-vol", false, "avec -capture, prend l'image pendant le vol de la balle")
+	cheminCarnet := flag.String("carnet", "", "fichier du carnet de tir (par défaut, dans le dossier de configuration ; « aucun » pour ne rien garder)")
+	pageCarnet := flag.Int("page-carnet", 0, "ouvre le carnet à cette page (1 = la partie en cours)")
 	vueLunette := flag.Bool("vue-lunette", false, "commencer dans la lunette")
 	cameraBalle := flag.Bool("camera-balle", false, "la caméra suit la balle")
 	cible := flag.Int("cible", 0, "numéro de la plaque visée au départ (1 = la plus proche)")
@@ -38,7 +47,13 @@ func main() {
 	heure := flag.Float64("heure", d.VentHeure, "provenance du vent façon horloge, par rapport à la ligne de tir (3 = de la droite)")
 	rafales := flag.Int("rafales", int(d.Rafales), "force des rafales : 0 aucune, 1 légères, 2 moyennes, 3 fortes")
 	pluie := flag.Int("pluie", int(d.Pluie), "pluie : 0 aucune, 1 bruine, 2 pluie, 3 averse")
+	wayland := flag.Bool("wayland", false, "fenêtre Wayland native (sans icône dans la barre des tâches) plutôt que XWayland")
+	voirVersion := flag.Bool("version", false, "affiche la version et quitte")
 	flag.Parse()
+	if *voirVersion {
+		fmt.Println("Le Carnet de Volkov", version)
+		return
+	}
 
 	cat, err := munitions.Charger()
 	if err != nil {
@@ -59,14 +74,38 @@ func main() {
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
-	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol}
+	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol, PageCarnet: *pageCarnet, Wayland: *wayland}
+	// Le carnet se garde d'une partie à l'autre, sauf pour les captures.
+	chemin := *cheminCarnet
+	switch {
+	case chemin == "aucun" || chemin == "" && *capture != "":
+		chemin = ""
+	case chemin == "":
+		var err error
+		if chemin, err = carnet.Chemin(); err != nil {
+			log.Printf("carnet en mémoire seulement : %v", err)
+			chemin = ""
+		}
+	}
+	c, err := carnet.Ouvrir(chemin)
+	if err != nil {
+		log.Fatal(err)
+	}
+	opts.Carnet = c
 
 	switch *mode {
 	case "grigori":
-		*stand = "grigori"
-	case "exercice":
+		*chapitre = 1
+	case "", "exercice":
 	default:
 		log.Fatalf("mode %q inconnu : exercice ou grigori", *mode)
+	}
+	if *chapitre != 0 {
+		if *chapitre < 1 || *chapitre > len(jeu.Chapitres) || jeu.Chapitres[*chapitre-1].Mission == "" {
+			log.Fatalf("chapitre %d : il n'existe pas encore", *chapitre)
+		}
+		c := jeu.Chapitres[*chapitre-1]
+		*stand, o.Mission = c.Stand, c.Mission
 	}
 	if _, err := jeu.TrouverStand(*stand); err != nil {
 		log.Fatal(err)
@@ -92,10 +131,15 @@ func main() {
 		return p, err
 	}
 
-	// Le stand d'exercice commence par le choix de l'arme, sauf si elle est donnée.
-	if *mode == "exercice" && *calibre == "" && *lunette == "" {
+	// Sans arme ni chapitre donnés, le jeu commence par l'écran de choix :
+	// les chapitres, ou le stand d'exercice.
+	if *chapitre == 0 && *calibre == "" && *lunette == "" {
+		page := rendu.PageChapitres
+		if *mode == "exercice" || *stand != "" {
+			page = rendu.PageExercice
+		}
 		rendu.Lancer(nil, &rendu.Menu{
-			Munitions: cat, Lunettes: lun, Fabrique: preparer,
+			Munitions: cat, Lunettes: lun, Fabrique: preparer, Page: page,
 			Choix: jeu.OptionsStand{Stand: *stand, Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", Conditions: cond},
 		}, opts)
 		return
@@ -104,5 +148,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	opts.Recommencer = func() (*jeu.Partie, error) { return preparer(o) }
 	rendu.Lancer(p, nil, opts)
 }

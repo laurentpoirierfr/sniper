@@ -6,6 +6,8 @@ import (
 	"math/rand/v2"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
+
+	"github.com/laurentpoirierfr/sniper/internal/acoustique"
 )
 
 const frequence = 44100
@@ -14,8 +16,13 @@ const frequence = 44100
 type sons struct {
 	actifs           bool
 	tir, gong, terre rl.Sound
-	pluie            rl.Sound // bruit de fond, joué en boucle
-	aJouer           []sonDiffere
+	// coup : la détonation de la munition en service, avec les échos du
+	// stand (voir le paquet acoustique), refaite à chaque partie.
+	coup       rl.Sound
+	volumeCoup float32
+	pluie      rl.Sound // bruit de fond, joué en boucle
+	clic, cran rl.Sound // réglages de la lunette
+	aJouer     []sonDiffere
 }
 
 // sonDiffere : un son qui arrivera plus tard (le son voyage à 340 m/s).
@@ -47,6 +54,14 @@ func chargerSons() *sons {
 	s.terre = synthese(0.15, func(t float64) float64 {
 		prec += 0.15 * ((alea.Float64()*2 - 1) - prec) // bruit adouci
 		return 3 * prec * math.Exp(-t/0.03)
+	})
+	// Clic de tourelle : une impulsion très brève et aiguë, un petit ressort.
+	s.clic = synthese(0.03, func(t float64) float64 {
+		return (alea.Float64()*2-1)*math.Exp(-t/0.0012) + 0.4*math.Sin(2*math.Pi*3200*t)*math.Exp(-t/0.004)
+	})
+	// Cran du tambour ou de la molette : plus grave et plus mat.
+	s.cran = synthese(0.05, func(t float64) float64 {
+		return 0.7*(alea.Float64()*2-1)*math.Exp(-t/0.003) + 0.5*math.Sin(2*math.Pi*900*t)*math.Exp(-t/0.01)
 	})
 	// Pluie : un bruit large, grave et doux, semé de petits impacts.
 	doux := 0.0
@@ -81,13 +96,43 @@ func (s *sons) ambiance(volume float32) {
 
 // synthese fabrique un son mono 16 bits à partir d'une fonction du temps.
 func synthese(duree float64, f func(t float64) float64) rl.Sound {
-	n := int(duree * frequence)
-	data := make([]byte, 2*n)
-	for i := range n {
-		v := math.Max(-1, math.Min(1, f(float64(i)/frequence)))
+	s := make([]float64, int(duree*frequence))
+	for i := range s {
+		s[i] = f(float64(i) / frequence)
+	}
+	return depuisEchantillons(s)
+}
+
+// depuisEchantillons fait un son mono 16 bits d'échantillons entre −1 et 1.
+func depuisEchantillons(s []float64) rl.Sound {
+	data := make([]byte, 2*len(s))
+	for i, v := range s {
+		v = math.Max(-1, math.Min(1, v))
 		binary.LittleEndian.PutUint16(data[2*i:], uint16(int16(v*28000)))
 	}
-	return rl.LoadSoundFromWave(rl.NewWave(uint32(n), frequence, 16, 1, data))
+	return rl.LoadSoundFromWave(rl.NewWave(uint32(len(s)), frequence, 16, 1, data))
+}
+
+// preparerCoup calcule la détonation de la munition, avec les échos du
+// lieu, et remplace la précédente.
+func (s *sons) preparerCoup(t acoustique.Tir, l acoustique.Lieu) {
+	if !s.actifs {
+		return
+	}
+	if s.coup.FrameCount > 0 {
+		rl.UnloadSound(s.coup)
+	}
+	s.coup = depuisEchantillons(acoustique.Detonation(t, l, frequence))
+	s.volumeCoup = float32(t.Volume())
+}
+
+// tirer joue la détonation, ou le claquement de secours.
+func (s *sons) tirer() {
+	if s.coup.FrameCount > 0 {
+		s.jouer(s.coup, s.volumeCoup)
+	} else {
+		s.jouer(s.tir, 0.8)
+	}
 }
 
 // jouer lance un son tout de suite.

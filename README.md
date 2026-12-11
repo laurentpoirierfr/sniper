@@ -5,8 +5,10 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 ## Jouer
 
 ```
-make jouer                                          # choix du stand, de l'arme et des conditions
-make grigori                                        # le stand de Grigori (chapitre 1), à la .22 LR
+make jouer                                          # les chapitres de l'histoire
+make exercice                                       # le stand d'exercice : choix du stand, de l'arme et des conditions
+make grigori                                        # le chapitre 1, sans passer par le choix
+go run ./cmd/volkov -chapitre 1                     # un chapitre, même pas encore ouvert
 go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 go run ./cmd/volkov -stand montee -neige -temp -8   # le versant enneigé
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
@@ -26,9 +28,11 @@ go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous un
 | C | caméra qui suit la balle au ralenti |
 | Souris, molette (caméra qui suit la balle) | tourner autour de la balle, puis de l'impact ; reculer ou approcher. R : vue par défaut ; clic gauche : revenir au tireur |
 | V | afficher ou masquer les aides (vent, cible visée, réglage conseillé) |
+| Page ↑ ↓ | molette de parallaxe (lunette tactique), de 10 m à l'infini |
+| L | intensité du réticule éclairé (éteint, puis 1 à 5) |
 | R | régler la lunette comme conseillé pour la plaque visée |
 | T | corriger d'après l'écart du dernier tir sur la plaque visée |
-| Tab (maintenu) | carnet de tir |
+| Tab | ouvrir ou refermer le carnet ; ← → tournent les pages |
 | H | afficher ou masquer l'aide |
 | Échap | revenir au choix de l'arme, ou quitter |
 | F11 | plein écran |
@@ -54,9 +58,58 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
 
+### Le carnet
+
+Le carnet se garde d'une partie à l'autre, dans `~/.config/volkov/carnet.json` (le dossier de configuration de l'utilisateur ; `-carnet fichier` pour en choisir un autre, `-carnet aucun` pour ne rien garder). Chaque tir y est noté avec le stand, l'arme, la munition, la lunette, l'angle de tir, l'altitude, la température, le vent, le réglage et l'écart de la balle. Tab l'ouvre, ← et → tournent les pages :
+
+- **Cette partie** : les tirs de la partie en cours ;
+- **Données de tir** : pour l'arme, la munition et la lunette en main, la hausse moyenne des tirs qui ont touché à chaque distance, toutes parties confondues, ramenée à plat, avec le réglage correspondant de la lunette. Ce sont tes données, pas celles de l'usine ;
+- **Mes notes** : on écrit, Entrée garde la note, datée ;
+- **Les pages de Grigori** : le zéro, la hausse, lire le vent, en pente, l'air, la lunette, le lâcher, le carnet.
+
+### Les détonations
+
+Chaque cartouche a son propre son, calculé et non enregistré (`internal/acoustique`). La détonation est l'onde de choc des gaz à la sortie du canon : sa durée suit la racine cubique de l'énergie de la balle, si bien qu'une 12,7 mm gronde, grave et longue, quand une .22 LR claque. Une balle plus rapide que le son y ajoute son claquement ; la VSS et la munition subsonique de la .338, tirées avec un silencieux, ne laissent qu'un souffle étouffé et le bruit de la culasse. Le son revient ensuite des parois de la vallée, des immeubles ou du sol, chaque écho retardé par l'aller et retour à la vitesse du son du jour, plus faible et plus sourd quand il vient de loin ; la forêt réverbère, la vallée roule. Le bruit de l'impact revient lui aussi à la vitesse du son, qui dépend de la température.
+
+### Les modèles 3D
+
+Le poste de tir (la table en planches, les sacs de sable qui portent l'arme, la caisse de munitions, le carnet, les murets de sacs) et les fusils sont des modèles fabriqués par des scripts Python pour Blender, dans `blender/`. Le sol se couvre de touffes d'herbe (sèches, ou vertes en forêt), de buissons de la steppe, de genévriers et de plaques de cailloux (`blender/vegetation.py`), semés à chaque stand toujours de la même façon, hors des lignes de visée : rien de ce qui dépasse du sol ne masque une plaque, et la balle les traverse. Les herbes qui ploient au vent restent les mêmes, pour lire le vent. Ce qui sort du champ de la caméra, ou de la lunette, n'est pas dessiné. Les montagnes du fond viennent d'une carte du relief faite par `blender/montagnes.py` : le bruit fractal « en crêtes » de Blender, puis une érosion par gouttes d'eau qui creuse les ravines, affine les crêtes et dépose les éboulis à leur pied. Le jeu l'étire à la hauteur voulue autour de la vallée de chaque stand et la colore : roche en strates sur les pentes, éboulis, terre sur les replats, neige sur les plus hauts sommets ; la balle n'y va pas, la vallée où elle tombe ne change pas. Le ciel est un panorama calculé par Cycles (`blender/ciel.py`) : un ciel physique à 2 000 m, le soleil là où l'éclairage des modèles le place, et des cumulus qui s'effacent au loin ; sous la pluie, un ciel couvert. Le jeu le pose sur une voûte autour de l'œil, si bien qu'il suit le regard, et le teinte pour que son horizon ait la couleur de la brume où le relief se fond. La ville est faite de six types de bâtiments, des maisons basses en pisé aux barres à balcons et aux tours de béton de l'époque soviétique, en deux teintes chacun, tournés par quarts de tour, et de la tour du tireur ; leurs fenêtres sont de vraies ouvertures, et un test vérifie que chaque modèle a exactement les dimensions de la boîte sur laquelle bute la balle. Les rochers, des blocs de pierre éclatée en quatre variantes, sèches ou enneigées, parsèment les stands de montagne et la forêt hors des couloirs de tir ; ils arrêtent la balle. Les cèdres de la forêt sont des cèdres de l'Himalaya (*Cedrus deodara*), le cèdre des montagnes afghanes : trois variantes, sèches ou enneigées, que le jeu met à l'échelle de chaque arbre et dessine d'un seul appel par variante ; la balle, elle, bute toujours sur le tronc et la couronne de chaque arbre comme avant. Il y a un fusil par lunette, l'arme qui la porte dans le jeu : la .308 tactique, le Remington M24, le Dragounov, la VSS, le Mosin-Nagant et la TOZ-8M. Les formes sont simplifiées : les silhouettes et les couleurs de ces armes, pas des plans. À l'œil nu, le fusil est à l'épaule, tête relevée : il suit le pointage, avec le tremblement, et recule au départ du coup. `make modeles` refait les fichiers `internal/rendu/modeles/*.glb`, embarqués dans le binaire : Blender n'est utile que pour les changer. Comme le terrain, chaque modèle porte son éclairage cuit dans les couleurs de ses sommets, et le brouillard du jeu s'applique par-dessus. Pour regarder un modèle sans lancer le jeu :
+
+```sh
+blender -b --factory-startup -P blender/poste.py -- /tmp/poste.glb /tmp/apercu.png -1.8,-2.4,2 0.6,0,0.8
+```
+
+### La lunette
+
+Chaque cran s'entend : le clic sec des tourelles, le cran plus sourd du tambour et de la molette de parallaxe. Le réticule éclairé (PSO-1, lunette tactique) se règle de éteint à 5 : par temps sombre, sous la pluie ou en forêt, il ressort mieux.
+
+La parallaxe : l'image de la cible ne se forme dans le plan du réticule qu'à la distance de mise au point de la lunette. Ailleurs, quand l'œil n'est pas centré derrière l'oculaire, l'image glisse sous le réticule et le tir part à côté, d'autant plus que l'objectif est grand et la cible loin de la distance de mise au point : jusqu'à 0,25 mrad, 25 cm à 1 000 m, pour la lunette tactique (objectif de 56 mm) réglée à 100 m. Une ombre en croissant au bord du champ montre que l'œil est décentré ; retenir son souffle stabilise la tête. Les lunettes militaires et la TOZ ont une mise au point fixe (300 m et 50 m) ; la lunette tactique a une molette, de 10 m à l'infini, qu'on règle sur la distance de la cible.
+
+### Lire le vent
+
+Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est sa force, comme sur un vrai pas de tir :
+
+- **le mirage**, dans la lunette à fort grossissement : l'air chauffé par le sol ondule. Les ondes défilent dans le sens du vent de travers, et « bouillent » sur place quand l'air est calme. Le mirage est fort par temps chaud et sec ; un vent de plus de 6 m/s l'aplatit, la pluie et la neige au sol l'effacent ;
+- **les herbes**, au pied des plaques et le long des lignes de tir, qui se couchent dans le sens du vent et battent avec les rafales ;
+- **la poussière** soulevée par le vent, qui file au ras du sol sur terrain sec quand il dépasse 3 m/s.
+
 ### Le réglage conseillé
 
 Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+
+### Les chapitres
+
+Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, en pied sur un rocher au-dessus de la vallée, dans sa tenue de camouflage (`internal/rendu/modeles/lina.jpg`, embarqué dans le binaire). Le portrait reste entier à droite, devant la même image floue qui remplit la place libre. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; ceux qui restent à écrire sont « à venir ». Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
+
+![Les chapitres](assets/chapitres.png)
+
+### La route en lacets
+
+Le chapitre 2 : à 2 600 m, au rebord d'une crête, au-dessus de la route en lacets qui descend vers la vallée. Les Hommes du Col ont barré le deuxième lacet avec des fûts, et le convoi de *Pierres Claires* attend plus bas. Au Dragounov et à la PSO-1, dix cartouches de 7N1, il faut mettre hors d'usage leur matériel sans toucher personne : le moteur du pick-up (323 m), la radio (450 m), sous son abri de bâche bleue, et le générateur (515 m), devant la tente, de 21° à 18° sous l'horizon. Toucher un des deux hommes du barrage, ou un camion du convoi, fait échouer la mission. Le matériel touché fume. Le vent remonte la vallée ; les cerfs-volants de Bilal, au bout de leur ficelle, le montent : plus il souffle, plus ils se couchent.
+
+Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
+
+![La radio, sous son abri de bâche bleue, dans la PSO-1](assets/chapitre2-lunette.png)
 
 ### L'écran de choix
 
@@ -70,7 +123,7 @@ La pluie (bruine, pluie ou averse) sature l'air (humidité de 100 %) et réduit 
 
 ![Le choix de l'arme et de la lunette](assets/exercice-choix.png)
 
-Le stand compte dix plaques en acier, de 100 à 1 000 m, de plus en plus grandes, tour à tour à gauche et à droite, et de plus en plus écartées de l'axe : vue du tireur, aucune ne se cache derrière une plus proche. Ici, la .308 et la lunette tactique à 12× : 48 clics de hausse (4,8 mrad) pour la plaque de 600 m. Le carnet note l'écart de chaque balle, même manquée, dans le plan de la cible visée.
+Le stand compte dix plaques en acier, de 100 à 1 000 m, peintes comme sur un vrai stand pour trancher sur le fond : face blanche cerclée de noir, orange vif sur la neige, avec une peinture qui perce un peu mieux la brume que le décor. Elles sont de plus en plus grandes, tour à tour à gauche et à droite, et de plus en plus écartées de l'axe : vue du tireur, aucune ne se cache derrière une plus proche. Ici, la .308 et la lunette tactique à 12× : 48 clics de hausse (4,8 mrad) pour la plaque de 600 m. Le carnet note l'écart de chaque balle, même manquée, dans le plan de la cible visée.
 
 ![La plaque de 600 m dans la lunette tactique](assets/exercice-lunette-600m.png)
 
@@ -81,6 +134,8 @@ Avec la caméra qui suit la balle, on voit la balle du calibre choisi en vraie g
 ### Le stand du vieil homme
 
 Le chapitre 1 : une vallée à 2 200 m d'altitude, la table de tir de Grigori et trois plaques en acier suspendues à 50, 100 et 150 m, à la TOZ-8. Des drapeaux montrent le vent, qui forcit et tourne par rafales. Le son du gong revient avec le retard dû à la distance.
+
+C'est une mission : « La leçon du vieil homme ». Grigori la présente d'abord, réplique par réplique (Entrée pour passer à la suivante). Il faut ensuite toucher les trois plaques avec dix cartouches de .22 LR. Les objectifs et les cartouches restantes s'affichent en haut à droite. Grigori commente les coups en sous-titre : un manqué, chaque plaque touchée, la dernière cartouche. Quand la mission se termine, réussie ou faute de cartouches, un écran le dit et le résultat est noté dans le carnet ; Entrée la recommence.
 
 ![Le stand, vue du tireur après un tir sur la plaque de 50 m](assets/stand-vue.png)
 
@@ -99,6 +154,20 @@ sudo apt install gcc libgl1-mesa-dev libegl-dev libx11-dev libxrandr-dev libxine
 
 La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go build -tags glfw ./cmd/volkov` utilise l'ancien backend GLFW, qui n'a pas besoin de `libdrm-dev` ni de `libgbm-dev`.
 
+### L'icône
+
+L'icône du jeu, la couverture du carnet et la vue d'une lunette, est embarquée dans le programme (`internal/rendu/icone.png`, dessinée par `go run ./cmd/icone`) : la fenêtre la porte sous X11 et sous Windows, et sous Wayland quand le bureau accepte les icônes de fenêtre. `make installer` compile le jeu et l'ajoute au menu des applications (`~/.local/share/applications/volkov.desktop`), ce qui donne aussi l'icône dans la barre des tâches de GNOME sous Wayland. Avec le backend GLFW (`-tags glfw`), qui ne sait pas poser d'icône sous Wayland, la fenêtre passe par XWayland ; `-wayland` la garde en Wayland natif, sans icône.
+
+### Les versions publiées
+
+Chaque version est publiée sur GitHub, dans les *Releases* : une archive pour Linux (`volkov_X.Y.Z_linux_amd64.tar.gz`, avec l'icône et le fichier `.desktop`), un paquet Debian et Ubuntu (`volkov_X.Y.Z_amd64.deb`), une archive pour Windows (`volkov_X.Y.Z_windows_amd64.zip`) et leurs sommes de contrôle. Le jeu tient en un seul fichier : tout y est embarqué. `volkov -version` affiche sa version.
+
+```
+sudo apt install ./volkov_X.Y.Z_amd64.deb           # Debian, Ubuntu : le jeu apparaît dans le menu
+```
+
+Pour publier : `git flow release start X.Y.Z`, puis `git flow release finish X.Y.Z`, qui pose le tag `vX.Y.Z`, et `git push origin main develop --tags`. Le workflow `.github/workflows/release.yml` lance alors GoReleaser (`.goreleaser.yaml`) : Linux est compilé sur place, Windows avec mingw-w64, raylib demandant cgo. La CI compile aussi le jeu pour Windows à chaque push. `make instantane` essaie GoReleaser sur la machine, sans rien publier.
+
 ## Ce qui existe déjà
 
 - **`internal/balistique`** : moteur balistique testé.
@@ -113,6 +182,10 @@ La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go b
   - Repère du monde pour le jeu (X = nord, Y = haut, Z = est), avec azimut, site et vent venant d'un cap.
   - `Balle.Voler` : avance d'une image en petits pas de 0,5 ms et s'arrête au premier obstacle touché.
   - `SimulerAvecZero` : l'angle de zéro est calculé une seule fois par arme et munition.
+- **`internal/jeu`** : les missions (`mission.go`, `missions.go`).
+  - Une mission a un briefing, des objectifs (des cibles à toucher), un nombre de cartouches et des cibles interdites, dont un seul impact la fait échouer : un civil, une maison.
+  - Les personnages parlent selon les événements : premier coup, coup manqué, cible touchée, dernière cartouche, réussite, échec.
+  - Une fois la mission finie, on ne tire plus.
 - **`internal/monde`** : ce que la balle peut toucher, sans dépendance graphique.
   - Relief plat ou en grille d'altitudes interpolées, utilisé comme sol.
   - Plaques en acier rondes, avec la position de l'impact vue du tireur.
@@ -135,6 +208,7 @@ make vuln                                      # vulnérabilités connues (govul
 make doc                                       # régénère les images et les fiches après modification d'un JSON
 go run ./cmd/table -liste                      # liste des calibres et munitions
 go run ./cmd/table -calibre 762x54r -alt 2200 -temp 28 -hum 20 -vent 6 -heure 3 -site -15
+go run ./cmd/sons -calibre 338lm -stand vallee -o coup.wav   # écouter une détonation, échos compris
 ```
 
 Seul le rendu a une dépendance externe, raylib-go ; tout le reste n'utilise que la bibliothèque standard de Go (govulncheck est un outil du module). `make captures` refait les captures d'écran de `assets/` : le jeu tire seul, enregistre l'image et se ferme.
@@ -174,8 +248,5 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Indicateurs de vent** : poussière, herbes, cerfs-volants de Bilal et mirage de chaleur.
-2. **Lunette** : clics sonores des tourelles, parallaxe, éclairage du réticule réglable.
-3. **Carnet** : pages de Grigori, annotations du joueur, sauvegarde entre les parties.
-4. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi.
-5. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Chapitre 3** : l'air mince, à 3 000 m.
+2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

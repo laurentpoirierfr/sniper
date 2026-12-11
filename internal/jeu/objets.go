@@ -1,0 +1,77 @@
+package jeu
+
+import (
+	"math"
+
+	"github.com/laurentpoirierfr/sniper/internal/monde"
+)
+
+// Objet : une chose posée au sol, que la balle peut toucher : un véhicule,
+// une radio, un fût, un homme. Le rendu le dessine avec le modèle
+// Modele-Variante de blender/col.py.
+type Objet struct {
+	Nom      string
+	Modele   string
+	Variante int
+	Pied     vec
+	Cap      float64 // vers où regarde l'avant, en radians depuis +X vers +Z
+	Boite    monde.Boite
+	Touches  int
+}
+
+// Gabarit : longueur, largeur et hauteur d'un modèle, en m.
+type Gabarit struct{ Long, Large, Haut float64 }
+
+// Gabarits : ceux des modèles de blender/col.py.
+var Gabarits = map[string]Gabarit{
+	"pickup":     {5.3, 1.86, 1.85},
+	"radio":      {0.6, 0.42, 0.68},
+	"generateur": {0.7, 0.52, 0.6},
+	"fut":        {0.6, 0.6, 0.88},
+	"camion":     {7.2, 2.5, 3.3},
+	"homme":      {0.35, 0.55, 1.78},
+	"abri":       {2.9, 2.45, 1.95},
+	"tente":      {3.3, 2.5, 1.8},
+}
+
+// poser pose un objet au sol en (x, z), l'avant vers cap ; renvoie son indice.
+func (p *Partie) poser(nom, modele string, variante int, x, z, cap float64) int {
+	g := Gabarits[modele]
+	pied := vec{X: x, Y: p.Relief.Hauteur(x, z), Z: z}
+	o := Objet{
+		Nom: nom, Modele: modele, Variante: variante, Pied: pied, Cap: cap,
+		Boite: monde.Boite{Centre: pied.Add(vec{Y: g.Haut / 2}), Demi: vec{X: g.Long / 2, Y: g.Haut / 2, Z: g.Large / 2}, Cap: cap},
+	}
+	p.Objets = append(p.Objets, o)
+	return len(p.Objets) - 1
+}
+
+// point renvoie la position dans le monde d'un point de l'objet donné dans
+// le repère de son modèle (Blender) : x vers l'avant, y vers sa gauche, z en haut.
+func (o Objet) point(x, y, z float64) vec {
+	c, s := math.Cos(o.Cap), math.Sin(o.Cap)
+	return o.Pied.Add(vec{X: x*c + y*s, Y: z, Z: x*s - y*c})
+}
+
+// viserObjet fait d'une partie de l'objet i une cible : le moteur, la
+// radio. La plaque, invisible, est le disque de rayon r posé là où la
+// ligne de visée entre dans l'objet : la balle qui touche l'objet à cet
+// endroit la rencontre avant la carrosserie.
+func (p *Partie) viserObjet(i int, nom string, x, y, z, r float64) {
+	o := p.Objets[i]
+	zone := o.point(x, y, z)
+	entree := zone
+	if f, ok := o.Boite.Traverse(p.Oeil, zone); ok {
+		entree = p.Oeil.Add(zone.Sub(p.Oeil).Mul(f))
+	}
+	u := p.Oeil.Sub(entree)
+	u = u.Mul(1 / u.Norme())
+	centre := entree.Add(u.Mul(0.03))
+	p.Cibles = append(p.Cibles, Cible{
+		Nom:      nom,
+		Plaque:   monde.PlaqueFaceA(centre, p.Oeil, r),
+		Pied:     o.Pied,
+		Distance: centre.Sub(p.Oeil).Norme(),
+		Objet:    i,
+	})
+}

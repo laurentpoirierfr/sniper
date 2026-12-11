@@ -1,0 +1,46 @@
+package jeu
+
+// Chapitre : une étape de l'histoire (docs/HISTOIRE.md). Mission est
+// l'identifiant de sa mission dans Missions, vide tant qu'il reste à faire.
+type Chapitre struct {
+	Numero      int
+	Titre, Arme string
+	Resume      string
+	Mission     string
+	Stand       string
+}
+
+// Chapitres : l'histoire dans l'ordre. Chacun s'ouvre quand le précédent
+// est réussi.
+var Chapitres = []Chapitre{
+	{Numero: 1, Titre: "Le stand du vieil homme", Arme: "TOZ-8, .22 LR",
+		Resume:  "Grigori t'apprend à lire le vent et à régler la lunette, sur trois plaques d'acier.",
+		Mission: "chapitre1", Stand: "grigori"},
+	{Numero: 2, Titre: "La route en lacets", Arme: "SVD et PSO-1, 7,62×54R",
+		Resume:  "Depuis la crête, arrêter le barrage du Collecteur sans toucher un homme.",
+		Mission: "chapitre2", Stand: "lacets"},
+	{Numero: 3, Titre: "L'air mince", Arme: "SVD et .308",
+		Resume: "À 3 000 m, les réglages du niveau de la mer ne tombent plus juste."},
+	{Numero: 4, Titre: "Nuit sans lune", Arme: "VSS, 9×39 subsonique",
+		Resume: "En silence, libérer les démineurs retenus en otage."},
+	{Numero: 5, Titre: "Vallée contre vallée", Arme: ".338 Lapua",
+		Resume: "Au-delà de 1 200 m, un vent par zone et le mirage de chaleur."},
+	{Numero: 6, Titre: "L'Écho", Arme: ".338 ou 12,7×108",
+		Resume: "Le duel dans le vent du col, puis un choix."},
+}
+
+// Ouvert dit si le chapitre i (indice dans Chapitres) se joue : il
+// existe, et le précédent est réussi.
+func Ouvert(i int, reussie func(mission string) bool) bool {
+	c := Chapitres[i]
+	if c.Mission == "" {
+		return false
+	}
+	return i == 0 || reussie(Chapitres[i-1].Mission)
+}
+
+// Options renvoie de quoi ouvrir la partie du chapitre : son stand, son
+// arme et sa mission.
+func (c Chapitre) Options() OptionsStand {
+	return OptionsStand{Stand: c.Stand, Mission: c.Mission}
+}

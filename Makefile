@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc jouer grigori captures
+.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer
 
 ## help : liste les cibles
 help:
@@ -15,9 +15,40 @@ doc:
 	go run ./cmd/doc-calibres > docs/CALIBRES.md
 	go run ./cmd/doc-lunettes > docs/LUNETTES.md
 
-## jouer : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
+## modeles : refait les modèles 3D et le ciel (internal/rendu/modeles/) avec les scripts de blender/ ; demande Blender
+MODELES := poste
+modeles:
+	@for m in $(MODELES); do blender -b --factory-startup -P blender/$$m.py -- $(CURDIR)/internal/rendu/modeles/$$m.glb 2>&1 | grep -E 'faces|Error' ; done
+	@blender -b --factory-startup -P blender/fusils.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/cedres.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/rochers.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/immeubles.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/vegetation.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/col.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/montagnes.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'dénivelé|Error'
+	@blender -b --factory-startup -P blender/ciel.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E '×|Error'
+
+## icone : redessine l'icône du jeu (internal/rendu/icone.png)
+icone:
+	go run ./cmd/icone
+
+## installer : compile le jeu et l'ajoute au menu des applications du bureau (icône comprise), dans ~/.local
+APPLIS := $(HOME)/.local/share/applications
+ICONES := $(HOME)/.local/share/icons/hicolor/256x256/apps
+installer: build
+	install -Dm644 internal/rendu/icone.png $(ICONES)/volkov.png
+	@mkdir -p $(APPLIS)
+	printf '[Desktop Entry]\nType=Application\nName=Le Carnet de Volkov\nComment=Tir de précision à longue distance\nExec=$(CURDIR)/bin/volkov\nPath=$(CURDIR)\nIcon=volkov\nStartupWMClass=volkov\nCategories=Game;\nTerminal=false\n' > $(APPLIS)/volkov.desktop
+	-update-desktop-database $(APPLIS) 2>/dev/null
+	-gtk-update-icon-cache -q $(HOME)/.local/share/icons/hicolor 2>/dev/null
+
+## jouer : lance le jeu, sur la page des chapitres
 jouer:
 	go run ./cmd/volkov
+
+## exercice : lance le stand d'exercice (choix de l'arme, plaques jusqu'à 1 000 m)
+exercice:
+	go run ./cmd/volkov -mode exercice
 
 ## grigori : lance le stand de Grigori (chapitre 1)
 grigori:
@@ -25,7 +56,8 @@ grigori:
 
 ## captures : refait les captures d'écran du README dans assets/
 captures: build
-	cd assets && ../bin/volkov -capture exercice-choix.png
+	cd assets && ../bin/volkov -capture chapitres.png
+	cd assets && ../bin/volkov -mode exercice -capture exercice-choix.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -vue-lunette -cible 6 -hausse 48 -grossissement 12 -calme -capture exercice-lunette-600m.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -cible 6 -hausse 48 -calme -camera-balle -capture-vol -capture exercice-camera-balle.png
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -pluie 3 -vent 6 -heure 3 -vue-lunette -grossissement 10 -cible 8 -hausse 70 -capture exercice-averse-lunette.png
@@ -34,10 +66,18 @@ captures: build
 	cd assets && ../bin/volkov -stand montee -calibre 308win -lunette tactique-525 -cible 4 -neige -temp -8 -capture stand-versant-neige.png
 	cd assets && ../bin/volkov -mode grigori -capture stand-vue.png
 	cd assets && ../bin/volkov -mode grigori -vue-lunette -capture stand-lunette.png
+	cd assets && ../bin/volkov -chapitre 2 -vue-lunette -cible 2 -capture chapitre2-lunette.png
+	cd assets && ../bin/volkov -chapitre 2 -capture chapitre2-vue.png
 
 ## build : compile les programmes dans bin/
 build:
 	go build -o bin/ ./cmd/...
+
+## instantane : essai local de GoReleaser, sans rien publier : vérifie la configuration et compile le binaire Linux dans dist/
+GORELEASER := go run github.com/goreleaser/goreleaser/v2@v2.20.6
+instantane:
+	$(GORELEASER) check
+	$(GORELEASER) build --snapshot --clean --single-target --id volkov-linux
 
 ## test : lance tous les tests
 test:

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
+	"github.com/laurentpoirierfr/sniper/internal/monde"
 	"github.com/laurentpoirierfr/sniper/internal/munitions"
 	"github.com/laurentpoirierfr/sniper/internal/optiques"
 )
@@ -58,6 +59,9 @@ func TestStands(t *testing.T) {
 				t.Errorf("lieu %q", p.Lieu)
 			}
 			for i, c := range p.Cibles {
+				if c.Materiel() {
+					continue // voir TestLacets
+				}
 				var nominal float64
 				if _, err := fmt.Sscanf(c.Nom, "Plaque de %f m", &nominal); err != nil {
 					t.Fatal(err)
@@ -151,11 +155,49 @@ func TestObstaclesArretentLaBalle(t *testing.T) {
 	}
 
 	v := ouvrir(t, "tour", OptionsStand{SansVent: true, SansTremblement: true})
-	k := v.Blocs[1]
-	mur := balistique.Vec3{X: (k.Min.X + k.Max.X) / 2, Y: k.Min.Y + 4, Z: (k.Min.Z + k.Max.Z) / 2}
+	// Le plus proche des immeubles devant le tireur, à plus de 80 m : plus
+	// près, du haut de la tour, il faudrait tirer si bas que la balle
+	// frapperait le bord du toit. Un autre immeuble peut le cacher : la
+	// balle doit s'arrêter sur un immeuble, quel qu'il soit.
+	var k monde.Bloc
+	best = math.Inf(1)
+	for i, b := range v.Blocs {
+		c := b.Min.Add(b.Max).Mul(0.5)
+		if d := math.Hypot(c.X-v.Oeil.X, c.Z-v.Oeil.Z); i != v.Tour && c.X > v.Oeil.X && d > 80 && d < best {
+			k, best = b, d
+		}
+	}
+	mur := balistique.Vec3{X: (k.Min.X + k.Max.X) / 2, Y: k.Max.Y - 1, Z: (k.Min.Z + k.Max.Z) / 2}
 	imp = tirerVers(t, v, mur)
-	if imp.Cible >= 0 || !k.Contient(imp.Pos.Add(imp.Pos.Sub(v.Oeil).Mul(0.001))) && !proche(k, imp.Pos) {
-		t.Fatalf("balle arrêtée en %+v, immeuble %+v", imp.Pos, k)
+	surUnImmeuble := false
+	for i, b := range v.Blocs {
+		if i != v.Tour && (b.Contient(imp.Pos.Add(imp.Pos.Sub(v.Oeil).Mul(0.001))) || proche(b, imp.Pos)) {
+			surUnImmeuble = true
+		}
+	}
+	if imp.Cible >= 0 || !surUnImmeuble {
+		t.Fatalf("balle arrêtée en %+v, visée sur l'immeuble %+v", imp.Pos, k)
+	}
+}
+
+func TestRocherArreteLaBalle(t *testing.T) {
+	p := ouvrir(t, "vallee", OptionsStand{SansVent: true, SansTremblement: true})
+	// Le plus proche des gros rochers devant le tireur.
+	var r monde.Rocher
+	best := math.Inf(1)
+	for _, x := range p.Rochers {
+		if d := x.Centre.X - p.Oeil.X; x.Rayon > 1.2 && d > 25 && d < best && math.Abs(x.Centre.Z-p.Oeil.Z) < d/2 {
+			r, best = x, d
+		}
+	}
+	if math.IsInf(best, 1) {
+		t.Fatal("pas de gros rocher devant le tireur")
+	}
+	imp := tirerVers(t, p, r.Centre.Add(balistique.Vec3{Y: r.Rayon * r.Aplat * 0.4}))
+	q := imp.Pos.Sub(r.Centre)
+	n := math.Sqrt(q.X*q.X/(r.Rayon*r.Rayon) + q.Y*q.Y/(r.Rayon*r.Aplat*r.Rayon*r.Aplat) + q.Z*q.Z/(r.Rayon*r.Rayon))
+	if imp.Cible >= 0 || math.Abs(n-1) > 0.05 {
+		t.Fatalf("balle arrêtée en %+v (%.2f du rocher), rocher %+v", imp.Pos, n, r)
 	}
 }
 

@@ -28,7 +28,7 @@ func chargerPolice() texte {
 	for r := rune(32); r < 256; r++ {
 		runes = append(runes, r)
 	}
-	runes = append(runes, 'œ', 'Œ', '’', '…', '−', '—', '·', '×', '±', '→', '←', '↑', '↓', '«', '»')
+	runes = append(runes, 'œ', 'Œ', '’', '…', '−', '—', '·', '×', '±', '→', '←', '↑', '↓', '«', '»', '✓', '○')
 	for _, f := range policesSysteme {
 		if _, err := os.Stat(f); err == nil {
 			p := rl.LoadFontEx(f, 40, runes)
@@ -50,27 +50,36 @@ func (t texte) largeur(s string, taille float32) float32 {
 
 // virgule : nombre à la française.
 func virgule(format string, v float64) string {
-	return strings.ReplaceAll(fmt.Sprintf(format, v), ".", ",")
+	s := strings.ReplaceAll(fmt.Sprintf(format, v), ".", ",")
+	// Une valeur qui s'arrondit à zéro ne garde pas son signe : pas de « -0,0 ».
+	if strings.HasPrefix(s, "-") && strings.Trim(s, "-0,") == "" {
+		s = s[1:]
+	}
+	return s
 }
 
 // --- Réticule ---------------------------------------------------------------
 
 // dessinerReticule dessine le réticule d'une lunette centré en (cx, cy) ;
 // pxMrad : pixels par mrad au grossissement courant ; chevrons : visées des
-// petits chevrons de longue distance, en mrad sous le centre.
-func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad float32) {
+// petits chevrons de longue distance, en mrad sous le centre ; eclairage :
+// intensité des parties éclairées, de 0 (éteintes, gravées en noir) à 5.
+func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad float32, eclairage int) {
 	m := func(x, y float64) rl.Vector2 { return rl.NewVector2(cx+float32(x)*pxMrad, cy+float32(y)*pxMrad) }
 	noir := rl.NewColor(15, 15, 15, 255)
 	eclaire := noir
-	if l.Eclairage {
-		eclaire = rl.NewColor(190, 30, 24, 255)
+	if l.Eclairage && eclairage > 0 {
+		f := float64(eclairage) / 5
+		eclaire = melange(rl.NewColor(110, 18, 14, 255), rl.NewColor(255, 64, 40, 255), f)
 	}
 	trait := func(a, b rl.Vector2, epaisseur float32, c rl.Color) { rl.DrawLineEx(a, b, epaisseur, c) }
 	chevron := func(y, demi float64, ep float32) {
 		trait(m(-demi, y+demi*1.4), m(0, y), ep, eclaire)
 		trait(m(0, y), m(demi, y+demi*1.4), ep, eclaire)
 	}
-	fin := float32(math.Max(1, float64(pxMrad)*0.12))
+	// Les traits fins d'une vraie lunette font quelques centièmes de mrad :
+	// plus épais, ils masquent la cible au loin.
+	fin := float32(math.Max(1, float64(pxMrad)*0.05))
 
 	switch l.Reticule.Type {
 	case "pointe":
@@ -116,6 +125,8 @@ func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad fl
 			l := 0.25
 			if i%5 == 0 {
 				l = 0.6
+			} else if i < 5 {
+				continue // centre dégagé : la cible visée n'est pas hachée
 			}
 			for _, s := range []float64{-1, 1} {
 				trait(m(s*v, -l), m(s*v, l), fin, noir)
@@ -148,6 +159,16 @@ func dessinerReticule(l *optiques.Lunette, chevrons []float64, cx, cy, pxMrad fl
 }
 
 // masqueLunette : tout est noir autour du champ circulaire, avec un léger vignettage.
+// ombreOeil : quand l'œil n'est pas centré derrière l'oculaire, une ombre
+// en croissant envahit le bord du champ du côté opposé.
+func ombreOeil(droite, haut float64) {
+	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
+	r := h / 2 * 0.97
+	c := rl.NewVector2(w/2-float32(droite)*r*0.12, h/2+float32(haut)*r*0.12)
+	rl.DrawRing(c, r, r*2, 0, 360, 96, rl.Fade(rl.Black, 0.9))
+	rl.DrawRing(c, r*0.95, r, 0, 360, 96, rl.Fade(rl.Black, 0.35))
+}
+
 func masqueLunette() {
 	w, h := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
 	c := rl.NewVector2(w/2, h/2)
@@ -181,7 +202,7 @@ func reglages(p *jeu.Partie) []string {
 	if p.Tambour != nil {
 		hausse = fmt.Sprintf("Hausse : repère %s (%.0f m), %s mrad", virgule("%.2f", p.PositionTambour), p.DistanceTambour(), virgule("%.1f", elev))
 	} else {
-		hausse = fmt.Sprintf("Hausse : %d clics, %s mrad", int(p.PositionTambour), virgule("%.1f", elev))
+		hausse = fmt.Sprintf("Hausse : %s, %s mrad", clics(int(p.PositionTambour)), virgule("%.1f", elev))
 	}
 	cote := "à droite"
 	if p.ClicsDerive < 0 {
@@ -189,12 +210,35 @@ func reglages(p *jeu.Partie) []string {
 	}
 	derive := "Dérive : au zéro"
 	if p.ClicsDerive != 0 {
-		derive = fmt.Sprintf("Dérive : %d clics %s, %s mrad", abs(p.ClicsDerive), cote, virgule("%.2f", math.Abs(p.DeriveMrad())))
+		derive = fmt.Sprintf("Dérive : %s %s, %s mrad", clics(abs(p.ClicsDerive)), cote, virgule("%.2f", math.Abs(p.DeriveMrad())))
+	}
+	optique := fmt.Sprintf("Parallaxe : fixe, %s m", milliers(p.MiseAuPoint))
+	if p.Lunette.Parallaxe.Reglable {
+		d := milliers(p.MiseAuPoint) + " m"
+		if math.IsInf(p.MiseAuPoint, 1) {
+			d = "infini"
+		}
+		optique = "Parallaxe : " + d
+	}
+	if p.Lunette.Eclairage {
+		e := "éteint"
+		if p.Eclairage > 0 {
+			e = fmt.Sprintf("%d/5", p.Eclairage)
+		}
+		optique += " · éclairage " + e
 	}
 	return []string{
 		fmt.Sprintf("%s %s · %s", p.Calibre.Nom, p.Munition.Nom, p.Lunette.Nom),
-		hausse, derive,
+		hausse, derive, optique,
 	}
+}
+
+// clics écrit un nombre de clics, au singulier jusqu'à 1.
+func clics(n int) string {
+	if n <= 1 {
+		return fmt.Sprintf("%d clic", n)
+	}
+	return fmt.Sprintf("%d clics", n)
 }
 
 // texteReglage décrit un réglage dans les unités de la lunette.
@@ -203,7 +247,7 @@ func texteReglage(p *jeu.Partie, r jeu.Reglage) string {
 	if p.Tambour != nil {
 		h = fmt.Sprintf("tambour au repère %s (%s mrad)", virgule("%.2f", r.Hausse), virgule("%.1f", r.HausseMrad))
 	} else {
-		h = fmt.Sprintf("hausse %d clics (%s mrad)", int(r.Hausse), virgule("%.1f", r.HausseMrad))
+		h = fmt.Sprintf("hausse %s (%s mrad)", clics(int(r.Hausse)), virgule("%.1f", r.HausseMrad))
 	}
 	d := "dérive au zéro"
 	if r.ClicsDerive != 0 {
@@ -211,7 +255,7 @@ func texteReglage(p *jeu.Partie, r jeu.Reglage) string {
 		if r.ClicsDerive < 0 {
 			cote = "à gauche"
 		}
-		d = fmt.Sprintf("dérive %d clics %s", abs(r.ClicsDerive), cote)
+		d = fmt.Sprintf("dérive %s %s", clics(abs(r.ClicsDerive)), cote)
 	}
 	s := h + ", " + d
 	if r.HorsPlage {
@@ -254,22 +298,9 @@ func commandes() []string {
 		"↑ ↓ : hausse · ← → : dérive · molette : grossissement",
 		"Maj : retenir son souffle · C : caméra qui suit la balle",
 		"R : réglage conseillé · T : correction du dernier tir",
+		"Page ↑ ↓ : parallaxe · L : éclairage du réticule",
 		"V : aides (vent, cible visée) · Tab : carnet · H : cette aide · Échap : retour",
 	}
-}
-
-func (t texte) carnet(p *jeu.Partie) {
-	lignes := []string{"Carnet de tir — " + p.Lieu, ""}
-	debut := max(0, len(p.Carnet)-14)
-	for i, e := range p.Carnet[debut:] {
-		reglage := virgule("%.2f", e.Tambour)
-		lignes = append(lignes, fmt.Sprintf("%2d. %s · vent %s m/s de %s h · hausse %s · dérive %+d",
-			debut+i+1, e.Resume(), virgule("%.1f", e.VentMS), virgule("%.1f", e.VentHeure), reglage, e.ClicsDerive))
-	}
-	if len(p.Carnet) == 0 {
-		lignes = append(lignes, "Aucun tir pour l'instant.")
-	}
-	t.panneau(60, 60, lignes, 20)
 }
 
 func (t texte) jaugeSouffle(p *jeu.Partie, x, y float32) {

@@ -16,6 +16,9 @@ type Munition struct {
 	VitesseMS float64 `json:"vitesse_ms"`
 	BCG1      float64 `json:"bc_g1"`
 	Note      string  `json:"note"`
+	// Silencieux : la munition se tire avec un silencieux (le fusil VSS,
+	// ou un modérateur pour les munitions subsoniques).
+	Silencieux bool `json:"silencieux,omitempty"`
 }
 
 type Calibre struct {
