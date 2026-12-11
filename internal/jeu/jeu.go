@@ -47,10 +47,21 @@ type Vent struct {
 	ProvenanceDeg float64 // azimut d'où il vient
 	Rafales       float64 // amplitude relative des rafales (0,3 = ±30 %)
 	Tournant      float64 // amplitude des changements de direction, en degrés
+	// Phase : décalage, en s, des rafales : deux zones ne soufflent pas
+	// ensemble.
+	Phase float64
+}
+
+// ZoneVent : le vent qui souffle jusqu'à l'abscisse JusquA (X du monde, le
+// long de la ligne de tir) ; la dernière zone vaut aussi au-delà.
+type ZoneVent struct {
+	JusquA float64
+	Vent   Vent
 }
 
 // Au renvoie la vitesse et la provenance du vent à l'instant t.
 func (v Vent) Au(t float64) (vitesse, provenance float64) {
+	t += v.Phase
 	r := 1 + v.Rafales*(0.6*math.Sin(t*0.43)+0.3*math.Sin(t*1.37+1)+0.1*math.Sin(t*3.1+2))
 	d := v.Tournant * (0.7*math.Sin(t*0.21+0.5) + 0.3*math.Sin(t*0.83))
 	return math.Max(0, v.VitesseMS*r), v.ProvenanceDeg + d
@@ -91,6 +102,11 @@ type Partie struct {
 	Drapeaux   []Drapeau
 	// Lumieres : les lampes et les feux, la nuit.
 	Lumieres []Lumiere
+	// Zones : le vent change le long de la ligne de tir ; vide, il est le
+	// même partout (Vent).
+	Zones []ZoneVent
+	// ConseilPoste : le conseil (R) ne connaît que le vent du poste.
+	ConseilPoste bool
 	// Le décor qui arrête la balle : arbres, immeubles, et la tour du
 	// tireur (indice dans Blocs, −1 sans tour). Paysage : Aride, Foret, Ville.
 	Arbres  []monde.Arbre
@@ -293,10 +309,43 @@ func (p *Partie) Pointage() balistique.Pointage {
 	}
 }
 
-// VentEn renvoie le vecteur du vent à l'instant présent.
+// VentActuel renvoie le vecteur du vent au poste de tir, à l'instant présent.
 func (p *Partie) VentActuel() vec {
 	v, prov := p.Vent.Au(p.Temps)
 	return balistique.VentDeCap(v, prov)
+}
+
+// VentA renvoie le vent qui souffle en pos : celui de sa zone, ou celui du
+// poste s'il n'y a pas de zones.
+func (p *Partie) VentA(pos vec) Vent {
+	for _, z := range p.Zones {
+		if pos.X <= z.JusquA {
+			return z.Vent
+		}
+	}
+	if n := len(p.Zones); n > 0 {
+		return p.Zones[n-1].Vent
+	}
+	return p.Vent
+}
+
+// champFige : le vent par zones, figé à l'instant du départ du coup.
+type champFige struct {
+	p *Partie
+	t float64
+}
+
+func (c champFige) VentEn(pos vec) vec {
+	v, prov := c.p.VentA(pos).Au(c.t)
+	return balistique.VentDeCap(v, prov)
+}
+
+// champVent : le vent que traverse la balle tirée maintenant.
+func (p *Partie) champVent() balistique.ChampVent {
+	if len(p.Zones) == 0 {
+		return balistique.VentUniforme(p.VentActuel())
+	}
+	return champFige{p, p.Temps}
 }
 
 // HeureVent convertit une provenance en heure d'horloge par rapport à la visée.
@@ -322,8 +371,9 @@ func (p *Partie) Tirer() bool {
 		ElevMrad: p.ElevationMrad(), DeriveMrad: p.DeriveMrad(),
 	}
 	bouche, vel := pt.Depart(tir, p.angleZero)
-	// Le vent est figé pendant le vol, qui dure moins d'une seconde au stand.
-	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, balistique.VentUniforme(p.VentActuel()), bouche, vel)
+	// Le vent est figé pendant le vol, qui dure moins d'une seconde au
+	// stand, deux à mille cinq cents mètres.
+	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, vel)
 	p.Trace = append(p.Trace[:0], bouche)
 
 	p.cibleVisee = p.CibleVisee()

@@ -14,7 +14,7 @@ import (
 // cerfs-volants de Bilal.
 
 // modelesObjets : les modèles des objets, dans l'ordre où on les dessine.
-var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente", "panneau", "parabole", "relais", "projecteur"}
+var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente", "panneau", "parabole", "relais", "projecteur", "mitrailleuse"}
 
 // placerObjets renvoie, pour chaque modèle, les matrices de placement de
 // ses variantes : tourné vers son cap, posé sur son pied.
@@ -36,12 +36,12 @@ func placerObjets(p *jeu.Partie) map[string][][]rl.Matrix {
 // dessinerFumees : le matériel touché fume, une colonne qui monte et que
 // le vent couche.
 func dessinerFumees(p *jeu.Partie) {
-	v, prov := p.Vent.Au(p.Temps)
-	vers := balistique.Direction(prov + 180)
 	for _, c := range p.Cibles {
 		if !c.Materiel() || c.Touches == 0 {
 			continue
 		}
+		v, prov := p.VentA(c.Plaque.Centre).Au(p.Temps)
+		vers := balistique.Direction(prov + 180)
 		base := c.Plaque.Centre
 		for k := range 14 {
 			t := math.Mod(p.Temps*0.18+float64(k)/14, 1)

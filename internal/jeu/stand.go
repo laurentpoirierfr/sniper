@@ -56,6 +56,16 @@ type plan struct {
 	// tableMer : le conseil (R) donne la hausse de la table de Lina,
 	// calculée au niveau de la mer et à plat.
 	tableMer bool
+	// zones : le vent par zones, de l'œil vers la cible : jusqu'à quelle
+	// distance (le long de l'axe), et le vent ; le premier est celui du
+	// poste, conditions.VentMS et VentHeure n'y servent pas. Le conseil
+	// (R) ne connaît alors que le vent du poste.
+	zones []zonePlan
+}
+
+// zonePlan : une zone de vent d'un stand.
+type zonePlan struct {
+	jusqua, vitesse, heure float64
 }
 
 // planCible : distance en ligne droite depuis l'œil, décalage latéral et rayon.
@@ -79,6 +89,7 @@ var Stands = []Stand{
 	{"lacets", "La route en lacets", "Du rebord d'une crête, au-dessus d'une route en lacets barrée par des fûts : un pick-up, une radio et un générateur, de 300 à 500 m, de 20° à 17° sous l'horizon.", planLacets},
 	{"cirque", "Le cirque du col", "À 3 000 m, au fond d'un cirque enneigé : le relais des Hommes du Col sur la pente d'en face, de 500 à 700 m, de 23° à 28° au-dessus de l'horizon.", planCirque},
 	{"camp", "Le camp, de nuit", "Une nuit sans lune, depuis une butte : un camp éclairé par deux projecteurs et un feu, de 170 à 250 m. À la VSS, la balle tombe de près de 2 m.", planCamp},
+	{"versants", "Vallée contre vallée", "D'un versant à l'autre, par un après-midi chaud : trois cibles de 1 240 à 1 450 m, trois vents (notre versant, le fond, en face) et le mirage. Le conseil ne connaît que le vent du poste.", planVersants},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.
@@ -295,8 +306,18 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	if p.Paysage == "" {
 		p.Paysage = Aride
 	}
+	for k, z := range pl.zones {
+		c := cond
+		c.VentMS, c.VentHeure = z.vitesse, z.heure
+		v := c.vent(0)
+		v.Phase = 37 * float64(k)
+		p.Zones = append(p.Zones, ZoneVent{JusquA: tx + z.jusqua, Vent: v})
+	}
+	if len(p.Zones) > 0 {
+		p.Vent, p.ConseilPoste = p.Zones[0].Vent, true
+	}
 	if o.SansVent {
-		p.Vent = Vent{}
+		p.Vent, p.Zones = Vent{}, nil
 	}
 	if o.SansTremblement {
 		p.Oscillation = 0

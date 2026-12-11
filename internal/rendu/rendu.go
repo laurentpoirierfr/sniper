@@ -291,7 +291,7 @@ func (e *etat) image(dt float64) {
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 		// Le vent de travers fait défiler les ondes (+ = vers la droite).
-		e.mirage.afficher(float32(p.Temps), ampl, 3*penteVent(p, cam)*7)
+		e.mirage.afficher(float32(p.Temps), ampl, 3*penteMirage(p, cam)*7)
 	} else {
 		rl.BeginDrawing()
 		e.scene(cam)

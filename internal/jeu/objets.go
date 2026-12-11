@@ -24,18 +24,19 @@ type Gabarit struct{ Long, Large, Haut float64 }
 
 // Gabarits : ceux des modèles de blender/col.py.
 var Gabarits = map[string]Gabarit{
-	"pickup":     {5.3, 1.86, 1.85},
-	"radio":      {0.6, 0.42, 0.68},
-	"generateur": {0.7, 0.52, 0.6},
-	"fut":        {0.6, 0.6, 0.88},
-	"camion":     {7.2, 2.5, 3.3},
-	"homme":      {0.35, 0.55, 1.78},
-	"abri":       {2.9, 2.45, 1.95},
-	"tente":      {3.3, 2.5, 1.8},
-	"panneau":    {0.95, 1.75, 1.35},
-	"parabole":   {0.9, 1.1, 2.1},
-	"relais":     {1.1, 0.7, 6.4},
-	"projecteur": {0.7, 0.7, 4.2},
+	"pickup":       {5.3, 1.86, 1.85},
+	"radio":        {0.6, 0.42, 0.68},
+	"generateur":   {0.7, 0.52, 0.6},
+	"fut":          {0.6, 0.6, 0.88},
+	"camion":       {7.2, 2.5, 3.3},
+	"homme":        {0.35, 0.55, 1.78},
+	"abri":         {2.9, 2.45, 1.95},
+	"tente":        {3.3, 2.5, 1.8},
+	"panneau":      {0.95, 1.75, 1.35},
+	"parabole":     {0.9, 1.1, 2.1},
+	"relais":       {1.1, 0.7, 6.4},
+	"projecteur":   {0.7, 0.7, 4.2},
+	"mitrailleuse": {2.4, 1.3, 1.1},
 }
 
 // poser pose un objet au sol en (x, z), l'avant vers cap ; renvoie son indice.

@@ -6,6 +6,7 @@ import (
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
+	"github.com/laurentpoirierfr/sniper/internal/balistique"
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
 )
 
@@ -251,6 +252,30 @@ func penteVent(p *jeu.Partie, cam rl.Camera3D) float32 {
 		droite = droite.Mul(1 / n)
 	}
 	return float32(math.Max(-1.5, math.Min(1.5, p.VentActuel().Dot(droite)/7)))
+}
+
+// penteMirage : comme penteVent, mais avec le vent de là où l'on regarde :
+// le mirage qu'on voit dans la lunette est celui de l'air près de la
+// cible, pas du poste. Le point regardé est à la distance de la cible
+// visée, ou à 300 m.
+func penteMirage(p *jeu.Partie, cam rl.Camera3D) float32 {
+	avant := vec{X: float64(cam.Target.X - cam.Position.X), Y: float64(cam.Target.Y - cam.Position.Y), Z: float64(cam.Target.Z - cam.Position.Z)}
+	n := avant.Norme()
+	if n == 0 {
+		return 0
+	}
+	avant = avant.Mul(1 / n)
+	d := 300.0
+	if i := p.CibleVisee(); i >= 0 {
+		d = p.Cibles[i].Distance
+	}
+	o := vec{X: float64(cam.Position.X), Y: float64(cam.Position.Y), Z: float64(cam.Position.Z)}
+	v, prov := p.VentA(o.Add(avant.Mul(d * 0.8))).Au(p.Temps)
+	droite := avant.Vectoriel(haut)
+	if n := droite.Norme(); n > 0 {
+		droite = droite.Mul(1 / n)
+	}
+	return float32(math.Max(-1.5, math.Min(1.5, balistique.VentDeCap(v, prov).Dot(droite)/7)))
 }
 
 // dessiner fait tomber la pluie de dt secondes et la dessine sur l'écran.

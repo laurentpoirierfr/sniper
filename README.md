@@ -107,7 +107,7 @@ Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, e
 
 Le chapitre 2 : à 2 600 m, au rebord d'une crête, au-dessus de la route en lacets qui descend vers la vallée. Les Hommes du Col ont barré le deuxième lacet avec des fûts, et le convoi de *Pierres Claires* attend plus bas. Au Dragounov et à la PSO-1, dix cartouches de 7N1, il faut mettre hors d'usage leur matériel sans toucher personne : le moteur du pick-up (323 m), la radio (450 m), sous son abri de bâche bleue, et le générateur (515 m), devant la tente, de 21° à 18° sous l'horizon. Toucher un des deux hommes du barrage, ou un camion du convoi, fait échouer la mission. Le matériel touché fume. Le vent remonte la vallée ; les cerfs-volants de Bilal, au bout de leur ficelle, le montent : plus il souffle, plus ils se couchent.
 
-Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente, comme le panneau solaire, la parabole et le relais du chapitre 3 et les projecteurs du chapitre 4, sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
+Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente, comme le panneau solaire, la parabole et le relais du chapitre 3 et les projecteurs du chapitre 4 et la mitrailleuse du chapitre 5, sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
 
 ![La radio, sous son abri de bâche bleue, dans la PSO-1](assets/chapitre2-lunette.png)
 
@@ -126,6 +126,14 @@ Le chapitre 4 : une nuit sans lune à 2 200 m, 2 °C. Les Hommes du Col retienne
 La nuit, le jeu dessine un ciel étoilé, avec la Voie lactée, et n'éclaire plus le paysage que par les étoiles. Les lampes éclairent autour d'elles, jusqu'à quatre à la fois : le projecteur dans son faisceau, le feu qui vacille, la lanterne posée près de la radio. Le shader du brouillard retrouve la position de chaque fragment dans le monde et y ajoute leur lumière. Un projecteur touché à la lampe s'éteint ; touché au mât, il reste allumé.
 
 ![La radio, à côté du feu des gardes, dans la PSO-1-1](assets/chapitre4-lunette.png)
+
+### Vallée contre vallée
+
+Le chapitre 5 : un après-midi chaud, à 1 900 m, 24 °C. Lina tire d'un versant à l'autre, au-dessus du fond où coule la rivière de la centrale, 230 m plus bas. En face, les Hommes du Col ont monté une mitrailleuse lourde (1 240 m), avec leur générateur (1 330 m) et leur pick-up (1 426 m). À la .338 Lapua Magnum, balle de 300 grains, dix cartouches. Toucher un homme fait échouer la mission ; au premier objectif atteint, Grigori reconnaît celui qui les regarde depuis la crête.
+
+Le vent change le long de la ligne de tir : sur notre versant, 3 m/s de la gauche ; au fond, 6 m/s de la droite, qui remonte la rivière à contre-sens ; en face, 2,5 m/s de la gauche. Chaque zone a ses rafales, décalées, et ses drapeaux ; la balle, en vol pendant plus de deux secondes, traverse les trois. Le conseil (R) ne connaît que le vent du poste : il fait manquer de 2 à 2,7 m sur le côté. Restent les drapeaux de chaque zone, le mirage de la chaleur, qui ondule avec le vent de là où l'on regarde, et la correction d'après l'impact (T).
+
+![La mitrailleuse, à 1 240 m, dans la lunette à 25×](assets/chapitre5-lunette.png)
 
 ### L'écran de choix
 
@@ -264,5 +272,5 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Chapitre 5** : vallée contre vallée, au-delà de 1 200 m, un vent par zone et le mirage.
+1. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
 2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

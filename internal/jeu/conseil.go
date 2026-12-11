@@ -38,7 +38,11 @@ func (p *Partie) passage(i int, elev, derive float64) (droite, haut float64, ok 
 	pt := balistique.PointageVers(p.Oeil, c.Centre)
 	tir := balistique.Tir{Proj: p.Munition.Projectile(p.Calibre), Arme: p.Arme, Atmo: p.Atmo, ElevMrad: elev, DeriveMrad: derive}
 	bouche, vel := pt.Depart(tir, p.angleZero)
-	b := balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, balistique.VentUniforme(p.VentActuel()), bouche, vel)
+	champ := p.champVent()
+	if p.ConseilPoste {
+		champ = balistique.VentUniforme(p.VentActuel())
+	}
+	b := balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, champ, bouche, vel)
 	cote := func(v balistique.Vec3) float64 { return v.Sub(c.Centre).Dot(c.Normale) }
 	avant := b.Pos
 	for b.T < 5 {

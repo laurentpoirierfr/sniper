@@ -6,7 +6,7 @@ import "fmt"
 // pour la partie de son stand, dont elle connaît les cibles.
 var Missions = map[string]func(p *Partie) *Mission{
 	"chapitre1": lecon,
-	"chapitre2": routeEnLacets, "chapitre3": airMince, "chapitre4": nuitSansLune,
+	"chapitre2": routeEnLacets, "chapitre3": airMince, "chapitre4": nuitSansLune, "chapitre5": valleeContreVallee,
 }
 
 // routeEnLacets : le chapitre 2. Depuis la crête, Lina met hors d'usage
@@ -228,6 +228,68 @@ func nuitSansLune(p *Partie) *Mission {
 	}
 	if f, ok := p.feuDuCamp(); ok {
 		m.Calme = []ZoneCalme{{Centre: f, Rayon: 4.5, Raison: "une balle est tombée près des gardes"}}
+	}
+	return m
+}
+
+// valleeContreVallee : le chapitre 5. Au-delà de 1 200 m, trois vents ; le
+// conseil ne connaît que celui du poste. Au premier objectif atteint,
+// Grigori reconnaît l'homme de la crête : l'Écho, c'est Youssef, son fils.
+func valleeContreVallee(p *Partie) *Mission {
+	g := func(t string) Replique { return Replique{"Grigori", t} }
+	l := func(t string) Replique { return Replique{"Lina", t} }
+	m := &Mission{
+		ID: "chapitre5", Titre: "Vallée contre vallée",
+		Cartouches: 10,
+		Briefing: []Replique{
+			g("En face, sur l'autre versant, ils ont monté une mitrailleuse. D'ici, elle tient la centrale et la route."),
+			l("Mille deux cents mètres. Plus."),
+			g("C'est pour ça qu'on a sorti la .338. Et c'est pour ça qu'il faut lire trois vents, pas un."),
+			g("Sur notre versant, l'air descend. Au fond, l'après-midi, il remonte la rivière, à contre-sens. En face, il tourne encore. Chaque drapeau dit le vent de sa zone."),
+			g("Et la chaleur fait onduler l'air dans la lunette. Ce qui ondule, c'est le vent de là-bas, pas d'ici."),
+			l("Ton conseil ne vaut que pour ici, alors."),
+			g("Mon carnet dit : au fond, compter le double. Le reste, ce sont tes yeux."),
+			g("La mitrailleuse d'abord, le générateur, puis le moteur du pick-up. Les hommes, on les laisse."),
+		},
+		Repliques: []Declencheur{
+			{Quand: Manque, Repliques: []Replique{g("Regarde où elle est tombée. Le fond l'a poussée, pas notre vent.")}},
+			{Quand: ManqueHaut, Repliques: []Replique{g("Haut. La chaleur porte la balle, ici.")}},
+			{Quand: ManqueBas, Repliques: []Replique{g("Bas. À cette distance, un dixième de millième, c'est une main.")}},
+			{Quand: PremierObjectif, Repliques: []Replique{
+				g("Attends. Sur la crête, au-dessus du pick-up. Celui qui ne bouge pas."),
+				l("Je le vois. Il nous regarde."),
+				g("Il a la joue posée sur la crosse comme je l'apprenais. Et le fusil sur un sac, pas sur un bipied."),
+				g("C'est Youssef. C'est mon fils."),
+				l("L'Écho ? Ton fils ?"),
+				g("Parti il y a quinze ans. Finis le travail. On parlera après."),
+			}},
+			{Quand: DerniereBalle, Repliques: []Replique{g("Dernière. Attends que les drapeaux du fond retombent.")}},
+			{Quand: Reussite, Repliques: []Replique{
+				g("Il nous a regardés faire. Il aurait pu tirer."),
+				l("Pourquoi il ne l'a pas fait ?"),
+				g("Parce que je lui ai appris à attendre son vent. Ce sera au col, Lina. C'est là qu'il nous attendra."),
+			}},
+			{Quand: Echec, Repliques: []Replique{g("On redescend. La vallée sera encore là, et lui aussi.")}},
+		},
+		ObjetsInterdits: map[int]string{},
+	}
+	textes := map[string][2]string{
+		"mitrailleuse": {"Faire taire la mitrailleuse", "La mitrailleuse. La centrale respire."},
+		"generateur":   {"Arrêter le générateur", "Le générateur."},
+		"pickup":       {"Casser le moteur du pick-up", "Le moteur. Ils redescendront à pied."},
+	}
+	for i, c := range p.Cibles {
+		if !c.Materiel() {
+			continue
+		}
+		t := textes[p.Objets[c.Objet].Modele]
+		m.Objectifs = append(m.Objectifs, Objectif{Texte: t[0], Cible: i})
+		m.Repliques = append(m.Repliques, Declencheur{Quand: Touche, Cible: i, Repliques: []Replique{g(t[1])}})
+	}
+	for i, o := range p.Objets {
+		if o.Modele == "homme" {
+			m.ObjetsInterdits[i] = "un homme a été touché"
+		}
 	}
 	return m
 }

@@ -2,7 +2,8 @@
 pick-up, leur radio sur une caisse, leur générateur, les fûts qui barrent
 la route, deux d'entre eux ; et un camion du convoi qui attend plus bas.
 Au chapitre 3, leur relais : un panneau solaire, une parabole et le mât
-qui porte le boîtier radio. Au chapitre 4, les projecteurs de leur camp.
+qui porte le boîtier radio. Au chapitre 4, les projecteurs de leur camp. Au chapitre 5, leur
+mitrailleuse lourde.
 
     blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]
 
@@ -232,6 +233,28 @@ def projecteur():
     c.cylindre("cable-sol", (-0.03, 0, 0.6), (-1.4, 0.3, 0.01), 0.01, NOIR, cotes=5)
 
 
+def mitrailleuse():
+    """Une mitrailleuse lourde sur son affût trépied bas, le canon vers
+    l'avant (+x), et son caisson de bandes."""
+    arme = (0.16, 0.17, 0.15)
+    for k, (x, y) in enumerate(((0.75, 0.0), (-0.55, 0.55), (-0.55, -0.55))):
+        c.cylindre(f"pied{k}", (x, y, 0.02), (0.0, 0, 0.5), 0.03, OLIVE, cotes=6)
+    c.cylindre("pivot", (0, 0, 0.45), (0, 0, 0.62), 0.05, NOIR, cotes=8)
+    c.pave("boitier", (-0.15, 0, 0.72), (0.62, 0.2, 0.2), arme, 0.02)
+    c.pave("couvercle", (-0.1, 0, 0.84), (0.4, 0.18, 0.04), arme)
+    c.cylindre("canon", (0.16, 0, 0.74), (1.1, 0, 0.74), 0.035, arme, cotes=10)
+    c.cylindre("radiateur", (0.2, 0, 0.74), (0.55, 0, 0.74), 0.055, arme, cotes=10)
+    c.cylindre("frein", (1.1, 0, 0.74), (1.2, 0, 0.74), 0.05, arme, cotes=8)
+    for y in (-0.08, 0.08):
+        c.cylindre(f"poignee{y}", (-0.48, y, 0.72), (-0.6, y, 0.72), 0.02, arme, cotes=6)
+    c.cylindre("hausse", (-0.05, 0, 0.84), (-0.05, 0, 0.95), 0.01, arme, cotes=4)
+    c.pave("caisson", (-0.15, 0.28, 0.12), (0.3, 0.14, 0.22), OLIVE, 0.01)
+    c.cylindre("bande", (-0.12, 0.22, 0.24), (-0.12, 0.1, 0.72), 0.02, JAUNE, cotes=5)
+    # Un muret de sacs devant.
+    for k in range(4):
+        c.sac(f"sac{k}", (0.62, -0.45 + k * 0.3, 0.12), 0.42, 0.26, 0.2, 90, (0.55, 0.5, 0.38), k)
+
+
 def camion():
     """Un camion du convoi : cabine blanche, caisse bâchée avec une bande
     bleue, trois essieux."""
@@ -284,6 +307,7 @@ MODELES = [
     ("parabole-1", parabole, 0.2, 1.8),
     ("relais-1", relais, 0.2, 5.0),
     ("projecteur-1", projecteur, 0.2, 3.5),
+    ("mitrailleuse-1", mitrailleuse, 0.25, 2.0),
     ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
     ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
 ]

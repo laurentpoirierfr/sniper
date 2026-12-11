@@ -26,7 +26,8 @@ var Chapitres = []Chapitre{
 		Resume:  "En silence, plonger le camp dans le noir pour libérer les démineurs.",
 		Mission: "chapitre4", Stand: "camp"},
 	{Numero: 5, Titre: "Vallée contre vallée", Arme: ".338 Lapua",
-		Resume: "Au-delà de 1 200 m, un vent par zone et le mirage de chaleur."},
+		Resume:  "Au-delà de 1 200 m, trois vents à lire, et un homme sur la crête.",
+		Mission: "chapitre5", Stand: "versants"},
 	{Numero: 6, Titre: "L'Écho", Arme: ".338 ou 12,7×108",
 		Resume: "Le duel dans le vent du col, puis un choix."},
 }
