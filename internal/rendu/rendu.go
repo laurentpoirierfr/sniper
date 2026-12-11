@@ -56,6 +56,7 @@ type etat struct {
 	rochers       [][]rl.Matrix
 	immeubles     [][]rl.Matrix // par type et teinte
 	tour          [][]rl.Matrix // la tour du tireur
+	plantes       []lotPlantes
 	page          int
 	saisie        string  // note en cours d'écriture
 	distTir       float64 // distance de la cible visée au dernier tir
@@ -148,7 +149,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, voute: vout, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
-			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
+			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		b, ok := balles[p.Calibre.ID]
 		if !ok {
@@ -292,8 +293,12 @@ func (e *etat) scene(cam rl.Camera3D) {
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
 	neige := p.Conditions.Neige
+	e.modeles.regarder(cam)
 	cedres := e.modeles.dessinerLot("cedre", e.foret, neige)
 	e.modeles.dessinerLot("rocher", e.rochers, neige)
+	for _, l := range e.plantes {
+		e.modeles.dessinerLot(l.prefixe, l.places, neige)
+	}
 	immeubles := e.modeles.dessinerLot("immeuble", e.immeubles, neige) && e.modeles.dessinerLot("tour", e.tour, neige)
 	dessinerDecor(p, !cedres, !immeubles)
 	dessinerTable(p, e.modeles.poste)

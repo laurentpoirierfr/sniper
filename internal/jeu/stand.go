@@ -336,6 +336,7 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	case Foret:
 		p.semerRochers(pl.vallee.Graine, portee, pl.vallee.DemiCouloir+60, 300)
 	}
+	p.semerPlantes(pl.vallee.Graine, portee, pl.vallee.DemiCouloir+60)
 
 	cal, mun, l := o.Calibre, o.Munition, o.Lunette
 	if cal == "" {

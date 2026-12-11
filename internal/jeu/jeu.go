@@ -84,6 +84,8 @@ type Partie struct {
 	Arbres  []monde.Arbre
 	Blocs   []monde.Bloc
 	Rochers []monde.Rocher
+	// Plantes : herbes, buissons et cailloux, pour le décor seulement.
+	Plantes []Plante
 	Tour    int
 	Paysage string
 	// SansTable : pas de table de tir devant le tireur.

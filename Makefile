@@ -23,6 +23,7 @@ modeles:
 	@blender -b --factory-startup -P blender/cedres.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/rochers.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/immeubles.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/vegetation.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/montagnes.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'dénivelé|Error'
 	@blender -b --factory-startup -P blender/ciel.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E '×|Error'
 

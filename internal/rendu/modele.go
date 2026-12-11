@@ -49,6 +49,52 @@ type lesModeles struct {
 	fusils map[string]*rl.Model // par lunette, chargés à la demande
 	lots   map[string]*rl.Model // cèdres et rochers, par variante, secs ou enneigés
 	air    air
+	vue    cone        // ce que voit la caméra, pour ne dessiner que ce qui y entre
+	tampon []rl.Matrix // les placements retenus, réutilisé d'un lot à l'autre
+}
+
+// cone : le champ de la caméra, un cône autour de son axe qui contient
+// l'écran entier (sa diagonale).
+type cone struct {
+	pos, axe rl.Vector3
+	cos      float32
+}
+
+// regarder règle le cône sur la caméra de l'image à dessiner.
+func (m *lesModeles) regarder(cam rl.Camera3D) {
+	axe := rl.Vector3Normalize(rl.Vector3Subtract(cam.Target, cam.Position))
+	aspect := float64(rl.GetScreenWidth()) / math.Max(1, float64(rl.GetScreenHeight()))
+	demi := math.Atan(math.Tan(float64(cam.Fovy)/2*math.Pi/180) * math.Hypot(1, aspect))
+	m.vue = cone{pos: cam.Position, axe: axe, cos: float32(math.Cos(math.Min(demi, math.Pi/2)))}
+}
+
+// visibles garde les placements dont la sphère de rayon r autour du pied
+// entre dans le cône : un peu plus que l'écran, jamais moins.
+func (m *lesModeles) visibles(places []rl.Matrix, r float32) []rl.Matrix {
+	m.tampon = m.tampon[:0]
+	for _, t := range places {
+		v := rl.Vector3{X: t.M12 - m.vue.pos.X, Y: t.M13 - m.vue.pos.Y, Z: t.M14 - m.vue.pos.Z}
+		d := rl.Vector3Length(v)
+		if d < r || rl.Vector3DotProduct(v, m.vue.axe) >= d*m.vue.cos-r {
+			m.tampon = append(m.tampon, t)
+		}
+	}
+	return m.tampon
+}
+
+// rayonLot : le rayon de la sphère qui contient un exemplaire, autour de
+// son pied, selon le préfixe de ses modèles (à la plus grande échelle).
+func rayonLot(prefixe string) float32 {
+	switch prefixe {
+	case "cedre":
+		return 32
+	case "immeuble", "tour":
+		return 70
+	case "rocher":
+		return 6
+	default:
+		return 4
+	}
 }
 
 func nouveauxModeles(a air) *lesModeles {
@@ -95,6 +141,42 @@ func placerRochers(rochers []monde.Rocher) [][]rl.Matrix {
 	return res
 }
 
+// lotPlantes : les plantes d'une espèce, par variante de leur modèle.
+type lotPlantes struct {
+	prefixe string
+	places  [][]rl.Matrix
+}
+
+// placerPlantes range les plantes du stand par modèle : herbe et buissons
+// verts en forêt (sauf sous la neige), secs ailleurs ; chacune à sa
+// taille, tournée au hasard.
+func placerPlantes(p *jeu.Partie) []lotPlantes {
+	vert := p.Paysage == jeu.Foret && !p.Conditions.Neige
+	modeles := [...]struct {
+		prefixe   string
+		variantes int
+	}{
+		jeu.Touffe:    {map[bool]string{true: "touffe-verte", false: "touffe-seche"}[vert], 3},
+		jeu.Buisson:   {map[bool]string{true: "buisson-vert", false: "buisson-sec"}[p.Paysage == jeu.Foret], 3},
+		jeu.Genevrier: {"genevrier", 2},
+		jeu.Cailloux:  {"cailloux", 3},
+	}
+	lots := make([]lotPlantes, len(modeles))
+	for e, m := range modeles {
+		lots[e] = lotPlantes{prefixe: m.prefixe, places: make([][]rl.Matrix, m.variantes)}
+	}
+	for i, pl := range p.Plantes {
+		k := float32(pl.Taille)
+		t := rl.MatrixScale(k, k, k)
+		t = rl.MatrixMultiply(t, rl.MatrixRotateY(float32(i)*2.39996))
+		t = rl.MatrixMultiply(t, rl.MatrixTranslate(float32(pl.Pied.X), float32(pl.Pied.Y), float32(pl.Pied.Z)))
+		l := &lots[pl.Espece]
+		v := i % len(l.places)
+		l.places[v] = append(l.places[v], t)
+	}
+	return lots
+}
+
 // teintesImmeuble : chaque type de bâtiment existe en deux teintes.
 const teintesImmeuble = 2
 
@@ -136,7 +218,9 @@ func (m *lesModeles) dessinerLot(prefixe string, places [][]rl.Matrix, neige boo
 		if c == nil {
 			return false
 		}
-		rl.DrawMeshInstanced(c.GetMeshes()[0], c.GetMaterials()[0], pl, len(pl))
+		if pl = m.visibles(pl, rayonLot(prefixe)); len(pl) > 0 {
+			rl.DrawMeshInstanced(c.GetMeshes()[0], c.GetMaterials()[0], pl, len(pl))
+		}
 	}
 	return true
 }
