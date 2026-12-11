@@ -4,7 +4,7 @@ package modeles
 
 import "embed"
 
-// Fichiers : les modèles, au format glTF binaire.
+// Fichiers : les modèles, au format glTF binaire, et les panoramas du ciel.
 //
-//go:embed *.glb
+//go:embed *.glb *.jpg
 var Fichiers embed.FS

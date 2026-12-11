@@ -15,7 +15,7 @@ doc:
 	go run ./cmd/doc-calibres > docs/CALIBRES.md
 	go run ./cmd/doc-lunettes > docs/LUNETTES.md
 
-## modeles : refait les modèles 3D (internal/rendu/modeles/*.glb) avec les scripts de blender/ ; demande Blender
+## modeles : refait les modèles 3D et le ciel (internal/rendu/modeles/) avec les scripts de blender/ ; demande Blender
 MODELES := poste
 modeles:
 	@for m in $(MODELES); do blender -b --factory-startup -P blender/$$m.py -- $(CURDIR)/internal/rendu/modeles/$$m.glb 2>&1 | grep -E 'faces|Error' ; done
@@ -23,6 +23,7 @@ modeles:
 	@blender -b --factory-startup -P blender/cedres.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/rochers.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/immeubles.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/ciel.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E '×|Error'
 
 ## icone : redessine l'icône du jeu (internal/rendu/icone.png)
 icone:

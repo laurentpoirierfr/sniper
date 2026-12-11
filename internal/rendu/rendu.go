@@ -41,6 +41,7 @@ type etat struct {
 	effets        effets
 	sons          *sons
 	air           air
+	voute         voute
 	averse        *averse
 	balle         *rl.Model // la balle du calibre, en vraie grandeur
 	mirage        *mirage
@@ -115,6 +116,8 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 	defer brouillard.fermer()
 	mir := chargerMirage()
 	defer mir.fermer()
+	vout := chargerVoute()
+	defer vout.fermer()
 	decors := map[string]decor{}
 	mods := nouveauxModeles(brouillard)
 	defer mods.fermer()
@@ -143,7 +146,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		imm, tour := placerImmeubles(p.Blocs, p.Tour)
 		e = &etat{p: p, decor: d, grossissement: g, aideVent: true, aide: true, orbite: orbiteDefaut,
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
-			air: brouillard, averse: nouvelleAverse(p.Conditions.Pluie),
+			air: brouillard, voute: vout, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
 			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, carnet: o.Carnet, carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
@@ -280,8 +283,11 @@ func (e *etat) scene(cam rl.Camera3D) {
 	p := e.p
 	cielHaut, horizon := ciel(p.Conditions.Pluie)
 	rl.ClearBackground(horizon)
-	rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
+	if !e.voute.ok {
+		rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
+	}
 	rl.BeginMode3D(cam)
+	e.voute.dessiner(cam, p.Conditions.Pluie)
 	rl.BeginShaderMode(e.air.shader)
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
