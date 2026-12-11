@@ -6,6 +6,62 @@ import "fmt"
 // pour la partie de son stand, dont elle connaît les cibles.
 var Missions = map[string]func(p *Partie) *Mission{
 	"chapitre1": lecon,
+	"chapitre2": routeEnLacets,
+}
+
+// routeEnLacets : le chapitre 2. Depuis la crête, Lina met hors d'usage
+// la radio, le générateur et le pick-up des Hommes du Col, sans toucher un
+// homme ni le convoi.
+func routeEnLacets(p *Partie) *Mission {
+	g := func(t string) Replique { return Replique{"Grigori", t} }
+	l := func(t string) Replique { return Replique{"Lina", t} }
+	m := &Mission{
+		ID: "chapitre2", Titre: "La route en lacets",
+		Cartouches: 10,
+		Briefing: []Replique{
+			g("Le convoi attend sous le troisième lacet. Ils ont barré la route avec des fûts."),
+			l("Ils sont combien ?"),
+			g("Deux au barrage. On ne tire pas sur eux. On leur enlève de quoi tenir la route."),
+			g("La radio d'abord : sans elle, le Collecteur n'apprendra rien avant demain. Le générateur qui la charge. Et le moteur du pick-up, pour qu'ils redescendent à pied."),
+			g("Tu tires vers le bas. Ce qui compte pour la hausse, c'est la distance à plat, pas celle de la ligne de visée. Le tambour, règle-le court."),
+			g("Et regarde les cerfs-volants de Bilal. Ici, le vent remonte la vallée."),
+			l("Dix cartouches."),
+			g("Neuf de trop, si tu lis bien le vent."),
+		},
+		Repliques: []Declencheur{
+			{Quand: Manque, Repliques: []Replique{g("La balle ne ment pas. C'est toi qui mens sur le vent.")}},
+			{Quand: DerniereBalle, Repliques: []Replique{g("Dernière. Attends que les cerfs-volants se calment.")}},
+			{Quand: Reussite, Repliques: []Replique{
+				g("Regarde-les. Ils ramassent leurs affaires."),
+				l("Personne n'a été touché."),
+				g("C'est pour ça qu'ils partent. Le convoi peut monter."),
+			}},
+			{Quand: Echec, Repliques: []Replique{g("On rentre. Le convoi attendra demain, et nous aussi, on en reparlera.")}},
+		},
+		ObjetsInterdits: map[int]string{},
+	}
+	textes := map[string][2]string{
+		"pickup":     {"Casser le moteur du pick-up", "Le moteur. Ils redescendront à pied, comme tout le monde."},
+		"radio":      {"Faire taire la radio", "La radio. Le Collecteur peut toujours appeler."},
+		"generateur": {"Arrêter le générateur", "Le générateur. Ils auront froid cette nuit."},
+	}
+	for i, c := range p.Cibles {
+		if !c.Materiel() {
+			continue
+		}
+		t := textes[p.Objets[c.Objet].Modele]
+		m.Objectifs = append(m.Objectifs, Objectif{Texte: t[0], Cible: i})
+		m.Repliques = append(m.Repliques, Declencheur{Quand: Touche, Cible: i, Repliques: []Replique{g(t[1])}})
+	}
+	for i, o := range p.Objets {
+		switch o.Modele {
+		case "homme":
+			m.ObjetsInterdits[i] = "un homme a été touché"
+		case "camion":
+			m.ObjetsInterdits[i] = "le convoi a été touché"
+		}
+	}
+	return m
 }
 
 // lecon : le chapitre 1. Trois plaques à 50, 100 et 150 m, dix cartouches

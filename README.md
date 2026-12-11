@@ -103,6 +103,14 @@ Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, e
 
 ![Les chapitres](assets/chapitres.png)
 
+### La route en lacets
+
+Le chapitre 2 : à 2 600 m, au rebord d'une crête, au-dessus de la route en lacets qui descend vers la vallée. Les Hommes du Col ont barré le deuxième lacet avec des fûts, et le convoi de *Pierres Claires* attend plus bas. Au Dragounov et à la PSO-1, dix cartouches de 7N1, il faut mettre hors d'usage leur matériel sans toucher personne : le moteur du pick-up (323 m), la radio (450 m), sous son abri de bâche bleue, et le générateur (515 m), devant la tente, de 21° à 18° sous l'horizon. Toucher un des deux hommes du barrage, ou un camion du convoi, fait échouer la mission. Le matériel touché fume. Le vent remonte la vallée ; les cerfs-volants de Bilal, au bout de leur ficelle, le montent : plus il souffle, plus ils se couchent.
+
+Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
+
+![La radio, sous son abri de bâche bleue, dans la PSO-1](assets/chapitre2-lunette.png)
+
 ### L'écran de choix
 
 Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
@@ -230,5 +238,5 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Chapitre 2** : la route en lacets, tir vers le bas au Dragounov pour couvrir un convoi, et les cerfs-volants de Bilal pour lire le vent.
+1. **Chapitre 3** : l'air mince, à 3 000 m.
 2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

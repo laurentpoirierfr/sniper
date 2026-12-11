@@ -58,6 +58,7 @@ type etat struct {
 	immeubles     [][]rl.Matrix // par type et teinte
 	tour          [][]rl.Matrix // la tour du tireur
 	plantes       []lotPlantes
+	objets        map[string][][]rl.Matrix
 	page          int
 	saisie        string  // note en cours d'écriture
 	distTir       float64 // distance de la cible visée au dernier tir
@@ -138,11 +139,12 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		d, ok := decors[cle]
 		if !ok {
 			rayon := p.Relief.Pas * float64(p.Relief.NX-1) / 2
+			bas, _ := p.Relief.Etendue()
 			fond := couleurMontagnes
 			if p.Conditions.Neige {
 				fond = couleurMontagnesNeige
 			}
-			d = decor{nouveauTerrain(p.Relief, couleurSol(p.Paysage, p.Conditions.Neige), 4), nouveauTerrain(montagnes(rayon), fond, 4)}
+			d = decor{nouveauTerrain(p.Relief, avecRoute(p, couleurSol(p.Paysage, p.Conditions.Neige)), 4), nouveauTerrain(montagnes(rayon, bas), fond, 4)}
 			d.vallee.modele.Materials.Shader = brouillard.shader
 			d.fond.modele.Materials.Shader = brouillard.shader
 			decors[cle] = d
@@ -153,7 +155,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			sons: son, police: police, lunette: o.Lunette, cameraBalle: o.CameraBalle,
 			air: brouillard, voute: vout, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
-			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), carnet: o.Carnet, mission: nouveauSuivi(), carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
+			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), objets: placerObjets(p), carnet: o.Carnet, mission: nouveauSuivi(), carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions.Pluie)
 		son.preparerCoup(p.TirSonore(), p.Echos())
 		if o.Capture != "" && p.Mission != nil {
@@ -320,6 +322,11 @@ func (e *etat) scene(cam rl.Camera3D) {
 		e.modeles.dessinerLot(l.prefixe, l.places, neige)
 	}
 	immeubles := e.modeles.dessinerLot("immeuble", e.immeubles, neige) && e.modeles.dessinerLot("tour", e.tour, neige)
+	for _, m := range modelesObjets {
+		if places, ok := e.objets[m]; ok {
+			e.modeles.dessinerLot(m, places, false)
+		}
+	}
 	dessinerDecor(p, !cedres, !immeubles)
 	dessinerTable(p, e.modeles.poste)
 	if !e.lunette || !(!e.suivie && e.finSuivi == 0) {
@@ -333,6 +340,7 @@ func (e *etat) scene(cam rl.Camera3D) {
 	dessinerDrapeaux(p)
 	dessinerHerbes(p, e.herbes)
 	dessinerPoussieres(p, &e.effets)
+	dessinerFumees(p)
 	dessinerBouffees(p, e.bouffees)
 	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
 	rl.EndShaderMode()
@@ -457,9 +465,12 @@ func (e *etat) impact(imp jeu.Impact) {
 	retard := imp.Distance / p.Atmo.VitesseSon()
 	// La pluie couvre les bruits lointains.
 	couvert := float32(1 - 0.18*float64(p.Conditions.Pluie))
-	if imp.Cible >= 0 {
+	switch {
+	case imp.Cible >= 0 && !p.Cibles[imp.Cible].Materiel():
 		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.9*couvert)
-	} else {
+	case imp.Objet >= 0 && p.Objets[imp.Objet].Modele != "homme":
+		e.sons.plusTard(p.Temps+retard, e.sons.gong, 0.45*couvert) // de la tôle
+	default:
 		e.sons.plusTard(p.Temps+retard, e.sons.terre, 0.5*couvert)
 	}
 	if n := len(p.Carnet); n > 0 {

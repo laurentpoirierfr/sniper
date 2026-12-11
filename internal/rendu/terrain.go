@@ -188,7 +188,7 @@ func couleurMontagnes(x, z, h, pente float64) rl.Color {
 // peut pas atteindre. Il reste sous la vallée là où elle existe. Les crêtes
 // et les ravines viennent de la carte de blender/montagnes.py, étirée à la
 // hauteur voulue et écartée de la vallée.
-func montagnes(rayonVallee float64) *monde.Grille {
+func montagnes(rayonVallee, bas float64) *monde.Grille {
 	rel, _ := cartes()
 	n := 129
 	if rel != nil {
@@ -203,7 +203,10 @@ func montagnes(rayonVallee float64) *monde.Grille {
 			r := math.Hypot(x, z)
 			// Le long de la vallée (nord-sud), les montagnes s'éloignent davantage.
 			axe := math.Hypot(x*0.45, z)
-			h := -60 + 220*lisse(rayonVallee*0.95, rayonVallee*2.2, axe)
+			// Dans la vallée, le fond passe sous son point le plus bas (bas) :
+			// il ne doit pas recouvrir une pente qui descend.
+			fond := math.Min(-60, bas-30)
+			h := fond + (160-fond)*lisse(rayonVallee*0.95, rayonVallee*2.2, axe)
 			if rel != nil {
 				d := rel.en(x, z)
 				// Sur les flancs, les montagnes montent dès la vallée ; dans

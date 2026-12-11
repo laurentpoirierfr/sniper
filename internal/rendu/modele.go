@@ -92,6 +92,8 @@ func rayonLot(prefixe string) float32 {
 		return 70
 	case "rocher":
 		return 6
+	case "camion", "pickup":
+		return 5
 	default:
 		return 4
 	}

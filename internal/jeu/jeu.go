@@ -24,12 +24,21 @@ type Cible struct {
 	// Balancement de la plaque après un impact : angle (rad) et vitesse angulaire.
 	Angle, VitesseAngle float64
 	Touches             int
+	// Objet : la cible est une partie de cet objet (le moteur d'un
+	// pick-up) plutôt qu'une plaque ; −1 pour une plaque.
+	Objet int
 }
+
+// Materiel dit si la cible est du matériel plutôt qu'une plaque.
+func (c Cible) Materiel() bool { return c.Objet >= 0 }
 
 // Drapeau : un indicateur de vent planté sur le pas de tir.
 type Drapeau struct {
 	Pied    vec
 	Hauteur float64
+	// CerfVolant : un cerf-volant de Bilal, Hauteur m au bout de sa ficelle,
+	// plutôt qu'un drapeau.
+	CerfVolant bool
 }
 
 // Vent : vent moyen et rafales, qui changent lentement avec le temps.
@@ -51,6 +60,7 @@ func (v Vent) Au(t float64) (vitesse, provenance float64) {
 type Impact struct {
 	Pos      vec
 	Cible    int     // indice de la cible touchée, -1 pour le sol
+	Objet    int     // indice de l'objet touché, −1 sinon
 	Temps    float64 // instant de l'impact (temps de la partie)
 	Distance float64
 }
@@ -84,6 +94,10 @@ type Partie struct {
 	Arbres  []monde.Arbre
 	Blocs   []monde.Bloc
 	Rochers []monde.Rocher
+	// Objets : véhicules, matériel et gens, qui arrêtent la balle.
+	Objets []Objet
+	// Route : le milieu de la route, de point en point ; vide sans route.
+	Route []vec
 	// Plantes : herbes, buissons et cailloux, pour le décor seulement.
 	Plantes []Plante
 	Tour    int
@@ -138,6 +152,9 @@ func (p *Partie) obstacles() []balistique.Obstacle {
 	obs := []balistique.Obstacle{monde.Sol{Relief: p.Relief}}
 	for _, c := range p.Cibles {
 		obs = append(obs, c.Plaque)
+	}
+	for _, o := range p.Objets {
+		obs = append(obs, o.Boite)
 	}
 	for _, a := range p.Arbres {
 		obs = append(obs, a)
@@ -360,12 +377,20 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 		return Impact{}, false
 	}
 	// Impact, ou balle perdue (sortie du terrain ou trop longue).
-	res := Impact{Pos: p.Balle.Pos, Cible: -1, Temps: p.Temps, Distance: p.Balle.Pos.Sub(p.Oeil).Norme()}
-	// Les obstacles sont le sol, puis les plaques, puis le décor.
+	res := Impact{Pos: p.Balle.Pos, Cible: -1, Objet: -1, Temps: p.Temps, Distance: p.Balle.Pos.Sub(p.Oeil).Norme()}
+	// Les obstacles sont le sol, puis les plaques, les objets, puis le décor.
+	if k := imp.Obstacle - 1 - len(p.Cibles); touche && k >= 0 && k < len(p.Objets) {
+		res.Objet = k
+		p.Objets[k].Touches++
+	}
 	if touche && imp.Obstacle > 0 && imp.Obstacle <= len(p.Cibles) {
 		res.Cible = imp.Obstacle - 1
 		c := &p.Cibles[res.Cible]
 		c.Touches++
+		if c.Materiel() {
+			res.Objet = c.Objet
+			p.Objets[c.Objet].Touches++
+		}
 		c.VitesseAngle += 0.004 * imp.EnergieJ
 		p.entree.Touche = res.Cible == p.cibleVisee
 		if p.entree.Touche {
@@ -378,7 +403,7 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 	p.Impacts = append(p.Impacts, res)
 	p.Balle = nil
 	if p.Mission != nil {
-		p.Mission.impact(res.Cible)
+		p.Mission.impact(res.Cible, res.Objet)
 	}
 	return res, true
 }

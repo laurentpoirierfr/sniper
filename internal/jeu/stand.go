@@ -49,6 +49,10 @@ type plan struct {
 	conditions Conditions
 	defaut     [3]string // calibre, munition, lunette par défaut
 	premiere   int       // cible visée au départ
+	// peupler pose les objets et leurs cibles, une fois le relief fait.
+	peupler func(p *Partie, tx float64)
+	// cerfsVolants : les drapeaux sont des cerfs-volants.
+	cerfsVolants bool
 }
 
 // planCible : distance en ligne droite depuis l'œil, décalage latéral et rayon.
@@ -69,6 +73,7 @@ var Stands = []Stand{
 	{"descente", "La crête : tir vers le bas", "Du rebord d'une crête vers la vallée : huit plaques de 100 à 800 m, de 25° à 14° sous l'horizon.", planDescente},
 	{"tour", "La tour", "Sur le toit d'une tour de vingt étages (60 m), en lisière de ville : huit plaques de 100 à 800 m entre les immeubles, qui arrêtent la balle.", planTour},
 	{"grigori", "Le stand du vieil homme", "Le stand de Grigori : trois plaques à 50, 100 et 150 m au fond d'une vallée étroite.", planGrigori},
+	{"lacets", "La route en lacets", "Du rebord d'une crête, au-dessus d'une route en lacets barrée par des fûts : un pick-up, une radio et un générateur, de 300 à 500 m, de 20° à 17° sous l'horizon.", planLacets},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.
@@ -319,13 +324,24 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 			Plaque:   monde.PlaqueFaceA(centre, p.Oeil, c.rayon),
 			Pied:     balistique.Vec3{X: x, Y: sol, Z: z},
 			Distance: centre.Sub(p.Oeil).Norme(),
+			Objet:    -1,
 		})
+	}
+	if pl.peupler != nil {
+		pl.peupler(p, tx)
 	}
 	for _, d := range pl.drapeaux {
 		x, z := tx+d, tz+pl.decalDrap
-		p.Drapeaux = append(p.Drapeaux, Drapeau{Pied: balistique.Vec3{X: x, Y: relief.Hauteur(x, z), Z: z}, Hauteur: 3})
+		h := 3.0
+		if pl.cerfsVolants {
+			h = 30
+		}
+		p.Drapeaux = append(p.Drapeaux, Drapeau{Pied: balistique.Vec3{X: x, Y: relief.Hauteur(x, z), Z: z}, Hauteur: h, CerfVolant: pl.cerfsVolants})
 	}
-	portee := pl.cibles[len(pl.cibles)-1].dist
+	portee := 0.0
+	for _, c := range p.Cibles {
+		portee = math.Max(portee, c.Pied.X-tx)
+	}
 	switch p.Paysage {
 	case Foret:
 		p.planterForet(pl.vallee.Graine, portee, pl.vallee.DemiCouloir+60)
@@ -379,6 +395,28 @@ func (p *Partie) degage(x, z float64) float64 {
 	}
 	for _, f := range p.Drapeaux {
 		vers(f.Pied)
+	}
+	// Les objets, et la route, restent dégagés eux aussi.
+	for _, o := range p.Objets {
+		g := Gabarits[o.Modele]
+		d = math.Min(d, math.Hypot(x-o.Pied.X, z-o.Pied.Z)-math.Hypot(g.Long, g.Large)/2)
+	}
+	if len(p.Route) > 1 {
+		d = math.Min(d, p.DistanceRoute(x, z)-4)
+	}
+	return d
+}
+
+// DistanceRoute renvoie la distance horizontale de (x, z) au milieu de la
+// route (l'infini sans route).
+func (p *Partie) DistanceRoute(x, z float64) float64 {
+	d := math.Inf(1)
+	for i := 1; i < len(p.Route); i++ {
+		a, b := p.Route[i-1], p.Route[i]
+		ux, uz := b.X-a.X, b.Z-a.Z
+		l2 := ux*ux + uz*uz
+		t := math.Max(0, math.Min(1, ((x-a.X)*ux+(z-a.Z)*uz)/l2))
+		d = math.Min(d, math.Hypot(x-a.X-t*ux, z-a.Z-t*uz))
 	}
 	return d
 }

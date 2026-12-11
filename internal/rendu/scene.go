@@ -41,7 +41,7 @@ type effets struct {
 }
 
 func (e *effets) impact(p *jeu.Partie, imp jeu.Impact) {
-	if imp.Cible >= 0 {
+	if imp.Cible >= 0 && !p.Cibles[imp.Cible].Materiel() {
 		d, h := p.Cibles[imp.Cible].Plaque.PointSurPlaque(imp.Pos)
 		e.marques = append(e.marques, marque{imp.Cible, d, h})
 		if e.eclairs == nil {
@@ -70,6 +70,9 @@ func dessinerCibles(p *jeu.Partie, e *effets) {
 	bord := rl.NewColor(22, 22, 24, 255)
 	bois := rl.NewColor(110, 82, 52, 255)
 	for i, c := range p.Cibles {
+		if c.Materiel() {
+			continue // le modèle de l'objet est dessiné avec les autres
+		}
 		droite, h, n := repere(c)
 		r := c.Plaque.Rayon
 		pivot := c.Plaque.Centre.Add(h.Mul(r + 0.25))
@@ -166,6 +169,10 @@ func dessinerDrapeaux(p *jeu.Partie) {
 	cote := vec{X: -vers.Z, Z: vers.X}
 	angle := math.Min(85, 12+v*16) * math.Pi / 180
 	for k, d := range p.Drapeaux {
+		if d.CerfVolant {
+			dessinerCerfVolant(p, d, k, v, vers)
+			continue
+		}
 		sommet := d.Pied.Add(haut.Mul(d.Hauteur))
 		rl.DrawCylinderEx(v3(d.Pied), v3(sommet), 0.025, 0.02, 6, rl.NewColor(120, 120, 115, 255))
 		long := 0.9

@@ -55,3 +55,23 @@ func TestRocher(t *testing.T) {
 		t.Fatal("segment trop court")
 	}
 }
+
+// Une boîte de 4 m sur 2, tournée de 90° : son avant regarde +Z. Un tir le
+// long de X la traverse dans sa largeur, un tir décalé de 1,5 m en X la
+// manque (il passerait dans sa longueur si elle n'était pas tournée).
+func TestBoite(t *testing.T) {
+	k := Boite{Centre: balistique.Vec3{X: 10, Y: 1, Z: 0}, Demi: balistique.Vec3{X: 2, Y: 1, Z: 1}, Cap: math.Pi / 2}
+	f, ok := k.Traverse(balistique.Vec3{X: 0, Y: 1, Z: 0}, balistique.Vec3{X: 20, Y: 1, Z: 0})
+	if !ok || math.Abs(f*20-9) > 1e-9 {
+		t.Fatalf("de face : %v %v (entrée à %.3f m)", f, ok, f*20)
+	}
+	if _, ok := k.Traverse(balistique.Vec3{X: 0, Y: 1, Z: 1.5}, balistique.Vec3{X: 20, Y: 1, Z: 1.5}); !ok {
+		t.Fatal("dans sa longueur, le long de Z : manqué")
+	}
+	if _, ok := k.Traverse(balistique.Vec3{X: 11.5, Y: 1, Z: -10}, balistique.Vec3{X: 11.5, Y: 1, Z: 10}); ok {
+		t.Fatal("à 1,5 m du centre en X, la boîte tournée n'y est pas")
+	}
+	if !k.Contient(balistique.Vec3{X: 10, Y: 1, Z: 1.9}) || k.Contient(balistique.Vec3{X: 11.5, Y: 1, Z: 0}) {
+		t.Fatal("Contient")
+	}
+}

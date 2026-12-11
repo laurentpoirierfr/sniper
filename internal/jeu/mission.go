@@ -56,7 +56,10 @@ type Mission struct {
 	Cartouches int   // 0 : autant qu'on veut
 	Interdites []int // cibles qu'il ne faut jamais toucher
 	Raisons    map[int]string
-	Repliques  []Declencheur
+	// ObjetsInterdits : les objets qu'il ne faut jamais toucher (un homme,
+	// un camion du convoi), et ce qu'on en dit.
+	ObjetsInterdits map[int]string
+	Repliques       []Declencheur
 
 	Etat   EtatMission
 	Raison string // pourquoi elle a échoué, en minuscules et sans point
@@ -108,19 +111,27 @@ func (m *Mission) tir() {
 	}
 }
 
-// impact tient compte d'un coup arrivé : objectif atteint, cible interdite
-// touchée, ou cartouches épuisées.
-func (m *Mission) impact(cible int) {
+// impact tient compte d'un coup arrivé (la cible ou l'objet touché, −1
+// sinon) : objectif atteint, cible ou objet interdit touché, ou cartouches
+// épuisées.
+func (m *Mission) impact(cible, objet int) {
 	if m.Etat != EnCours {
 		return
 	}
+	echec := func(raison string) {
+		m.Raison = raison
+		m.Etat = Echouee
+		m.dire(Echec, -1)
+	}
 	for _, i := range m.Interdites {
 		if cible == i {
-			m.Raison = m.Raisons[i]
-			m.Etat = Echouee
-			m.dire(Echec, -1)
+			echec(m.Raisons[i])
 			return
 		}
+	}
+	if r, ok := m.ObjetsInterdits[objet]; ok && objet >= 0 {
+		echec(r)
+		return
 	}
 	if cible < 0 {
 		m.dire(Manque, -1)

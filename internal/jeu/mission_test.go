@@ -61,7 +61,7 @@ func TestMissionRegles(t *testing.T) {
 			t.Fatal("tir refusé trop tôt")
 		}
 		m.tir()
-		m.impact(cible)
+		m.impact(cible, -1)
 	}
 	if m.Etat != Echouee || m.Raison == "" || m.PeutTirer() {
 		t.Fatalf("après trois coups : %+v", m)
@@ -76,11 +76,11 @@ func TestMissionRegles(t *testing.T) {
 
 	n := &Mission{Objectifs: []Objectif{{Cible: 0}}, Interdites: []int{2}, Raisons: map[int]string{2: "une maison touchée"}}
 	n.tir()
-	n.impact(2)
+	n.impact(2, -1)
 	if n.Etat != Echouee || n.Raison != "une maison touchée" {
 		t.Fatalf("cible interdite : %+v", n)
 	}
-	n.impact(0) // trop tard : la mission est finie
+	n.impact(0, -1) // trop tard : la mission est finie
 	if n.Objectifs[0].Fait {
 		t.Fatal("objectif coché après l'échec")
 	}
@@ -108,5 +108,51 @@ func TestChapitres(t *testing.T) {
 	}
 	if Ouvert(len(Chapitres)-1, toujours) {
 		t.Fatal("le dernier chapitre n'existe pas encore")
+	}
+}
+
+// Le chapitre 2 joué pour de vrai : les trois cibles de matériel touchées
+// avec le réglage conseillé, la mission réussit et Grigori finit sur le
+// convoi qui peut monter.
+func TestRouteEnLacets(t *testing.T) {
+	p := ouvrir(t, "lacets", OptionsStand{Mission: "chapitre2", SansTremblement: true, SansVent: true})
+	m := p.Mission
+	if len(m.Objectifs) != 3 || len(m.ObjetsInterdits) != 4 {
+		t.Fatalf("%d objectifs, %d objets interdits", len(m.Objectifs), len(m.ObjetsInterdits))
+	}
+	for i := range p.Cibles {
+		if err := p.Viser(i); err != nil {
+			t.Fatal(err)
+		}
+		cs, _ := p.Conseiller()
+		p.Appliquer(cs.Reglage)
+		tirerSur(t, p, i)
+	}
+	if m.Etat != Reussie || m.Coups != 3 {
+		t.Fatalf("état %v après %d coups, %+v", m.Etat, m.Coups, m.Objectifs)
+	}
+	var dernier string
+	for r, ok := m.Repliquer(); ok; r, ok = m.Repliquer() {
+		dernier = r.Texte
+	}
+	if dernier != "C'est pour ça qu'ils partent. Le convoi peut monter." {
+		t.Fatalf("dernière réplique : %q", dernier)
+	}
+}
+
+// Un homme ou un camion touché : la mission échoue, et dit pourquoi.
+func TestRouteEnLacetsInterdits(t *testing.T) {
+	for _, modele := range []string{"homme", "camion"} {
+		p := ouvrir(t, "lacets", OptionsStand{Mission: "chapitre2"})
+		for i, o := range p.Objets {
+			if o.Modele == modele {
+				p.Mission.tir()
+				p.Mission.impact(-1, i)
+				break
+			}
+		}
+		if p.Mission.Etat != Echouee || p.Mission.Raison == "" {
+			t.Fatalf("%s touché : %+v", modele, p.Mission)
+		}
 	}
 }

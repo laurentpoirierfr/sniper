@@ -81,6 +81,35 @@ func (k Bloc) Contient(p balistique.Vec3) bool {
 	return p.X >= k.Min.X && p.X <= k.Max.X && p.Y >= k.Min.Y && p.Y <= k.Max.Y && p.Z >= k.Min.Z && p.Z <= k.Max.Z
 }
 
+// Boite : une chose posée au sol et tournée autour de la verticale (un
+// véhicule, une caisse, un homme debout).
+type Boite struct {
+	Centre balistique.Vec3
+	// Demi : demi-longueur (le long de l'avant), demi-hauteur, demi-largeur.
+	Demi balistique.Vec3
+	// Cap : vers où regarde l'avant, en radians depuis +X vers +Z.
+	Cap float64
+}
+
+// local ramène un point dans le repère de la boîte : X vers l'avant, Y en
+// haut, Z en travers.
+func (k Boite) local(p balistique.Vec3) balistique.Vec3 {
+	d := p.Sub(k.Centre)
+	c, s := math.Cos(k.Cap), math.Sin(k.Cap)
+	return balistique.Vec3{X: d.X*c + d.Z*s, Y: d.Y, Z: -d.X*s + d.Z*c}
+}
+
+// Traverse implémente balistique.Obstacle : dans le repère de la boîte,
+// c'est un bloc aligné sur les axes.
+func (k Boite) Traverse(a, b balistique.Vec3) (float64, bool) {
+	return Bloc{Min: k.Demi.Mul(-1), Max: k.Demi}.Traverse(k.local(a), k.local(b))
+}
+
+// Contient dit si un point est dans la boîte.
+func (k Boite) Contient(p balistique.Vec3) bool {
+	return Bloc{Min: k.Demi.Mul(-1), Max: k.Demi}.Contient(k.local(p))
+}
+
 // Rocher : un bloc de pierre, un ellipsoïde aplati en partie enterré.
 type Rocher struct {
 	Centre balistique.Vec3

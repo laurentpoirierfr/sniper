@@ -59,6 +59,9 @@ func TestStands(t *testing.T) {
 				t.Errorf("lieu %q", p.Lieu)
 			}
 			for i, c := range p.Cibles {
+				if c.Materiel() {
+					continue // voir TestLacets
+				}
 				var nominal float64
 				if _, err := fmt.Sscanf(c.Nom, "Plaque de %f m", &nominal); err != nil {
 					t.Fatal(err)

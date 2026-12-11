@@ -1,0 +1,198 @@
+"""Le barrage des Hommes du Col, au chapitre 2 : leur pick-up, leur radio
+sur une caisse, leur générateur, les fûts qui barrent la route, deux
+d'entre eux ; et un camion du convoi qui attend plus bas.
+
+    blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]
+
+L'avant de chaque modèle regarde +x ; l'origine est au sol, au milieu.
+Les dimensions sont celles des boîtes sur lesquelles bute la balle dans le
+jeu (internal/jeu/objets.go)."""
+
+import math
+import os
+import sys
+
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(__file__))
+import commun as c  # noqa: E402
+
+CARROSSERIE = (0.70, 0.66, 0.58)  # un blanc poussiéreux
+BACHE = (0.82, 0.82, 0.79)
+BLEU_ONG = (0.16, 0.36, 0.62)
+VITRE = (0.08, 0.09, 0.10)
+PNEU = (0.07, 0.07, 0.07)
+JANTE = (0.35, 0.35, 0.33)
+BOIS = (0.46, 0.34, 0.21)
+OLIVE = (0.25, 0.26, 0.17)
+NOIR = (0.08, 0.08, 0.08)
+ROUGE = (0.62, 0.13, 0.08)
+JAUNE = (0.75, 0.58, 0.14)
+PEAU = (0.46, 0.31, 0.23)
+
+
+def roue(nom, x, y, r, larg):
+    c.cylindre(nom, (x, y - larg / 2, r), (x, y + larg / 2, r), r, PNEU, cotes=14)
+    c.cylindre(nom + "-jante", (x, y - larg / 2 - 0.005, r), (x, y + larg / 2 + 0.005, r), r * 0.55, JANTE, cotes=10)
+
+
+def pickup():
+    """Un pick-up à cabine simple, 5,2 m sur 1,85 m."""
+    c.pave("chassis", (0.05, 0, 0.62), (5.0, 1.8, 0.3), CARROSSERIE, 0.04)
+    c.pave("capot", (1.95, 0, 0.92), (1.3, 1.78, 0.42), CARROSSERIE, 0.06)
+    c.pave("cabine", (0.6, 0, 1.25), (1.6, 1.74, 1.08), CARROSSERIE, 0.07)
+    c.pave("pare-brise", (1.41, 0, 1.47), (0.02, 1.56, 0.48), VITRE)
+    for s in (-1, 1):
+        c.pave(f"vitre{s}", (0.65, s * 0.872, 1.47), (1.2, 0.02, 0.42), VITRE)
+        c.pave(f"ridelle{s}", (-1.42, s * 0.88, 0.98), (2.1, 0.05, 0.42), CARROSSERIE, 0.015)
+        c.pave(f"phare{s}", (2.61, s * 0.68, 0.95), (0.03, 0.22, 0.12), (0.8, 0.78, 0.7))
+        for x in (1.72, -1.45):
+            roue(f"roue{s}{x}", x, s * 0.8, 0.38, 0.26)
+    c.pave("plateau", (-1.42, 0, 0.8), (2.1, 1.76, 0.06), CARROSSERIE)
+    c.pave("hayon", (-2.45, 0, 0.98), (0.05, 1.8, 0.42), CARROSSERIE, 0.015)
+    c.pave("calandre", (2.61, 0, 0.92), (0.03, 1.1, 0.28), NOIR)
+    c.pave("pare-chocs", (2.64, 0, 0.62), (0.1, 1.86, 0.16), JANTE, 0.02)
+    # Un bidon et une bâche roulée dans la benne.
+    c.cylindre("bidon", (-1.9, 0.45, 0.83), (-1.9, 0.45, 1.25), 0.15, (0.2, 0.32, 0.18))
+    c.cylindre("bache", (-1.1, -0.85, 1.0), (-1.1, 0.85, 1.0), 0.16, (0.35, 0.33, 0.25))
+
+
+def radio():
+    """Une radio de campagne sur une caisse, son antenne fouet, sa batterie."""
+    c.pave("caisse", (0, 0, 0.2), (0.6, 0.42, 0.4), BOIS, 0.01)["trame"] = 0.1
+    c.pave("poste", (0, 0, 0.53), (0.38, 0.26, 0.26), OLIVE, 0.015)
+    c.pave("facade", (0.192, 0, 0.55), (0.01, 0.22, 0.18), NOIR)
+    for k, y in enumerate((-0.06, 0.0, 0.06)):
+        c.cylindre(f"bouton{k}", (0.195, y, 0.58), (0.22, y, 0.58), 0.016, JANTE, cotes=8)
+    c.cylindre("antenne", (-0.12, 0.08, 0.66), (-0.12, 0.08, 2.6), 0.012, NOIR, cotes=6, rayon_b=0.006)
+    c.pave("combine", (0.05, -0.2, 0.42), (0.2, 0.06, 0.06), NOIR)
+    c.pave("batterie", (-0.12, 0.36, 0.13), (0.26, 0.18, 0.26), NOIR, 0.01)
+
+
+def generateur():
+    """Un groupe électrogène dans son cadre de tubes, réservoir rouge."""
+    for x in (-0.33, 0.33):
+        for y in (-0.24, 0.24):
+            c.cylindre(f"montant{x}{y}", (x, y, 0.02), (x, y, 0.56), 0.018, NOIR, cotes=6)
+        c.cylindre(f"traverse{x}", (x, -0.24, 0.56), (x, 0.24, 0.56), 0.018, NOIR, cotes=6)
+        c.cylindre(f"semelle{x}", (x, -0.24, 0.03), (x, 0.24, 0.03), 0.018, NOIR, cotes=6)
+    for y in (-0.24, 0.24):
+        c.cylindre(f"longeron{y}", (-0.33, y, 0.56), (0.33, y, 0.56), 0.018, NOIR, cotes=6)
+        c.cylindre(f"patin{y}", (-0.33, y, 0.03), (0.33, y, 0.03), 0.018, NOIR, cotes=6)
+    c.pave("reservoir", (-0.02, 0, 0.47), (0.5, 0.4, 0.15), ROUGE, 0.03)
+    c.pave("moteur", (0.1, 0, 0.23), (0.32, 0.32, 0.3), (0.2, 0.2, 0.2), 0.02)
+    c.cylindre("alternateur", (-0.32, 0, 0.23), (-0.05, 0, 0.23), 0.13, JAUNE, cotes=14)
+    c.cylindre("pot", (0.2, 0.17, 0.3), (0.2, 0.17, 0.42), 0.04, NOIR, cotes=8)
+    c.cylindre("cable", (-0.33, 0.1, 0.25), (-1.2, 0.6, 0.02), 0.012, NOIR, cotes=5)
+
+
+def fut(couleur):
+    """Un fût de 200 l, avec ses deux cerclages."""
+    c.cylindre("fut", (0, 0, 0), (0, 0, 0.88), 0.29, couleur, cotes=16)["trame"] = 0.12
+    for z in (0.3, 0.6):
+        c.cylindre(f"cercle{z}", (0, 0, z - 0.015), (0, 0, z + 0.015), 0.297, c.teinte(couleur, 0.8), cotes=16)
+
+
+def abri():
+    """Un abri de bâche bleue tendue entre deux perches, en appentis : le
+    haut à l'arrière (−x), le bas devant."""
+    bleu = (0.12, 0.32, 0.62)
+    for y in (-1.15, 1.15):
+        c.cylindre(f"perche{y}", (-1.3, y, 0), (-1.3, y, 1.9), 0.03, BOIS, cotes=6)
+        c.cylindre(f"piquet{y}", (1.4, y, 0), (1.4, y, 0.5), 0.025, BOIS, cotes=6)
+    # La bâche : une plaque mince, inclinée de la perche aux piquets.
+    import bmesh
+    bm = bmesh.new()
+    pts = [(-1.35, -1.2, 1.92), (-1.35, 1.2, 1.92), (1.45, 1.2, 0.5), (1.45, -1.2, 0.5)]
+    haut = [bm.verts.new(p) for p in pts]
+    bas = [bm.verts.new((x, y, z - 0.02)) for x, y, z in pts]
+    bm.faces.new(haut)
+    bm.faces.new(list(reversed(bas)))
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((haut[i], bas[i], bas[j], haut[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    c.objet("bache", bm)["couleur"] = bleu
+    c.pave("couverture", (0.2, 0.3, 0.05), (1.6, 0.9, 0.1), (0.35, 0.18, 0.12), 0.02)
+
+
+def tente():
+    """Une tente canadienne de toile kaki : deux pans sur un faîte."""
+    import bmesh
+    kaki = (0.40, 0.38, 0.24)
+    bm = bmesh.new()
+    l, d, h = 1.6, 1.2, 1.75
+    a = [bm.verts.new(p) for p in ((-l, -d, 0), (l, -d, 0), (l, 0, h), (-l, 0, h), (-l, d, 0), (l, d, 0))]
+    bm.faces.new((a[0], a[1], a[2], a[3]))
+    bm.faces.new((a[3], a[2], a[5], a[4]))
+    bm.faces.new((a[1], a[5], a[2]))  # les pignons
+    bm.faces.new((a[0], a[3], a[4]))
+    bm.faces.new((a[0], a[4], a[5], a[1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    t = c.objet("tente", bm)
+    t["couleur"] = kaki
+    t["trame"] = 0.08
+    c.pave("porte", (l + 0.005, 0, 0.55), (0.01, 0.7, 1.1), (0.12, 0.11, 0.08))
+    for k, y in enumerate((-0.4, 0.5)):
+        c.cylindre(f"jerrican{k}", (l + 0.5, y, 0), (l + 0.5, y, 0.46), 0.14, (0.3, 0.34, 0.2), cotes=6)
+
+
+def camion():
+    """Un camion du convoi : cabine blanche, caisse bâchée avec une bande
+    bleue, trois essieux."""
+    c.pave("chassis", (0, 0, 0.85), (7.0, 2.2, 0.35), (0.15, 0.15, 0.15), 0.03)
+    c.pave("cabine", (2.75, 0, 1.75), (1.5, 2.3, 1.6), BACHE, 0.08)
+    c.pave("pare-brise", (3.51, 0, 2.05), (0.02, 2.0, 0.7), VITRE)
+    c.pave("caisse", (-0.85, 0, 2.15), (5.1, 2.45, 2.25), BACHE, 0.06)["trame"] = 0.05
+    c.pave("bande", (-0.85, 0, 1.75), (5.12, 2.47, 0.3), BLEU_ONG)
+    c.pave("pare-chocs", (3.55, 0, 0.8), (0.12, 2.35, 0.22), JANTE, 0.02)
+    for s in (-1, 1):
+        for x in (2.6, -1.6, -2.9):
+            roue(f"roue{s}{x}", x, s * 1.0, 0.5, 0.32)
+        c.pave(f"phare{s}", (3.52, s * 0.85, 1.15), (0.03, 0.25, 0.15), (0.8, 0.78, 0.7))
+
+
+def homme(chemise, gilet, pantalon, bonnet):
+    """Un homme du barrage, debout : shalwar kameez, gilet, pakol, et une
+    kalachnikov à l'épaule. Il regarde +x."""
+    for s in (-1, 1):
+        c.cylindre(f"jambe{s}", (0, s * 0.1, 0.06), (0, s * 0.1, 0.62), 0.075, pantalon, cotes=8)
+        c.pave(f"chaussure{s}", (0.05, s * 0.1, 0.04), (0.26, 0.1, 0.08), NOIR, 0.02)
+        c.cylindre(f"bras{s}", (0, s * 0.23, 1.42), (0.06, s * 0.27, 0.92), 0.055, chemise, cotes=8)
+        c.boule(f"main{s}", (0.07, s * 0.27, 0.88), 0.045, PEAU)
+    c.cylindre("kameez", (0, 0, 0.5), (0, 0, 1.45), 0.21, chemise, cotes=12, rayon_b=0.18)
+    c.pave("gilet", (0, 0, 1.2), (0.3, 0.42, 0.46), gilet, 0.04)
+    c.cylindre("cou", (0, 0, 1.45), (0, 0, 1.53), 0.05, PEAU, cotes=8)
+    c.boule("tete", (0.01, 0, 1.62), 0.1, PEAU)
+    c.boule("barbe", (0.06, 0, 1.55), 0.07, (0.07, 0.06, 0.05))
+    c.cylindre("pakol", (0, 0, 1.66), (0, 0, 1.73), 0.115, bonnet, cotes=14)
+    c.boule("pakol-haut", (0, 0, 1.72), 0.1, bonnet)
+    # La kalachnikov, en bandoulière dans le dos.
+    c.cylindre("arme", (-0.2, 0.18, 0.95), (-0.17, -0.18, 1.55), 0.025, (0.16, 0.11, 0.07), cotes=6)
+    c.pave("chargeur", (-0.24, 0.05, 1.2), (0.05, 0.04, 0.16), NOIR)
+
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if not args:
+    sys.exit("usage : blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]")
+
+MODELES = [
+    ("pickup-1", pickup, 0.4, 3.5),
+    ("radio-1", radio, 0.15, 1.2),
+    ("generateur-1", generateur, 0.15, 1.0),
+    ("fut-1", lambda: fut((0.14, 0.27, 0.48)), 0.2, 1.0),
+    ("fut-2", lambda: fut((0.46, 0.22, 0.1)), 0.2, 1.0),
+    ("camion-1", camion, 0.5, 5.5),
+    ("abri-1", abri, 0.3, 3.0),
+    ("tente-1", tente, 0.3, 3.0),
+    ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
+    ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
+]
+for k, (nom, faire, ombre, d) in enumerate(MODELES):
+    c.scene_vide(k + 1)
+    faire()
+    vue = None
+    if len(args) > 1:
+        vue = (os.path.join(args[1], f"{nom}.png"), Vector((d * 1.4, -d * 1.1, d * 0.8)), Vector((0, 0, d * 0.25)))
+    c.exporter(os.path.join(args[0], f"{nom}.glb"), ombre_sol=ombre, vue=vue)
+    _ = math  # (les formes n'ont pas besoin de plus)

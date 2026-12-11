@@ -24,6 +24,7 @@ modeles:
 	@blender -b --factory-startup -P blender/rochers.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/immeubles.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/vegetation.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
+	@blender -b --factory-startup -P blender/col.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/montagnes.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'dénivelé|Error'
 	@blender -b --factory-startup -P blender/ciel.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E '×|Error'
 
@@ -65,6 +66,8 @@ captures: build
 	cd assets && ../bin/volkov -stand montee -calibre 308win -lunette tactique-525 -cible 4 -neige -temp -8 -capture stand-versant-neige.png
 	cd assets && ../bin/volkov -mode grigori -capture stand-vue.png
 	cd assets && ../bin/volkov -mode grigori -vue-lunette -capture stand-lunette.png
+	cd assets && ../bin/volkov -chapitre 2 -vue-lunette -cible 2 -capture chapitre2-lunette.png
+	cd assets && ../bin/volkov -chapitre 2 -capture chapitre2-vue.png
 
 ## build : compile les programmes dans bin/
 build:
