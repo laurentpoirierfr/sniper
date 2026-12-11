@@ -2,6 +2,8 @@ module github.com/laurentpoirierfr/sniper
 
 go 1.27
 
+toolchain go1.27.5
+
 tool golang.org/x/vuln/cmd/govulncheck
 
 require github.com/gen2brain/raylib-go/raylib v0.63.0
