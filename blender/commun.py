@@ -16,10 +16,16 @@ du tireur est vers -Y (l'est du jeu). L'unité est le mètre.
 Le jeu n'éclaire pas les modèles : comme le terrain, chaque objet porte son
 éclairage cuit dans les couleurs de ses sommets (soleil au sud-est, 40° au-
 dessus de l'horizon), et le brouillard du jeu s'applique par-dessus.
+
+Avec la variable d'environnement VOLKOV_SOURCES (un dossier), chaque modèle
+exporté est aussi enregistré en .blend dans ce dossier (voir « make
+sources ») : on peut l'ouvrir et le retoucher dans Blender, puis refaire le
+.glb avec blender/exporter.py (« make exporter »).
 """
 
 import json
 import math
+import os
 import random
 import struct
 import sys
@@ -202,6 +208,8 @@ def cuire(ob, ombre_sol=0.0, neige=False):
     près du sol (occlusion grossière), sur cette hauteur en m ; neige : la
     neige couvre ce qui regarde vers le ciel (objets marqués « enneigeable »)."""
     me = ob.data
+    if "couleur" not in ob and me.color_attributes.active_color is not None:
+        return  # un objet ajouté dans Blender, peint à la main : on le garde
     if "Color" in me.color_attributes:
         me.color_attributes.remove(me.color_attributes["Color"])
     neige = neige and ob.get("enneigeable", False)
@@ -257,33 +265,77 @@ def exporter(chemin, ombre_sol=0.0, vue=None, neige=False):
     (image, caméra, point regardé) pour rendre aussi un aperçu."""
     # Les objets sont écrits dans leur ordre de création : l'ordre où
     # Blender les réunirait varie d'une fois à l'autre, et le fichier avec.
-    obs = sorted((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: o["ordre"])
+    # Ceux qu'on a ajoutés dans Blender viennent après, par nom.
+    obs = sorted((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: (o.get("ordre", 1 << 30), o.name))
     for o in obs:
         cuire(o, ombre_sol, neige)
-        o.data.calc_loop_triangles()
-    sommets = sum(3 * len(o.data.loop_triangles) for o in obs)
+    # Les modificateurs et les déplacements faits dans Blender s'appliquent.
+    dg = bpy.context.evaluated_depsgraph_get()
+    evalues = [o.evaluated_get(dg) for o in obs]
+    maillages = [(e.to_mesh(), o.matrix_world.copy()) for o, e in zip(obs, evalues)]
+    for me, _ in maillages:
+        me.calc_loop_triangles()
+    sommets = sum(3 * len(me.loop_triangles) for me, _ in maillages)
     if sommets > 65535:
         sys.exit(f"{chemin} : {sommets} sommets, plus que raylib n'en indexe")
-    ecrire_glb(chemin, [o.data for o in obs])
+    ecrire_glb(chemin, maillages)
+    faces = sum(len(me.polygons) for me, _ in maillages)
+    for e in evalues:
+        e.to_mesh_clear()
+    if os.environ.get("VOLKOV_SOURCES"):
+        enregistrer_source(chemin, ombre_sol, neige)
     if vue:
         apercu(*vue)
-    print(f"{chemin} : {sum(len(o.data.polygons) for o in obs)} faces, {sommets} sommets")
+    print(f"{chemin} : {faces} faces, {sommets} sommets")
+
+
+def enregistrer_source(chemin, ombre_sol, neige):
+    """Enregistre la scène en .blend dans le dossier VOLKOV_SOURCES, avec ce
+    qu'il faut pour refaire le .glb (blender/exporter.py) : le nom du
+    modèle, l'ombre au sol, et s'il a une version enneigée. Une seule
+    source par modèle : la version enneigée marque celle du modèle sec, qui
+    garde les couleurs sèches."""
+    nom = os.path.splitext(os.path.basename(chemin))[0]
+    sc = bpy.context.scene
+    if neige and nom.endswith("-neige"):
+        nom = nom[: -len("-neige")]
+        sc["volkov_neige"] = True
+        for o in sc.objects:
+            if o.type == "MESH":
+                cuire(o, ombre_sol, False)
+    sc["volkov_modele"] = nom
+    sc["volkov_ombre_sol"] = float(ombre_sol)
+    # À l'ouverture, la vue 3D montre les couleurs cuites, comme le jeu.
+    sc.display.shading.light = "FLAT"
+    sc.display.shading.color_type = "VERTEX"
+    for ecran in bpy.data.screens:
+        for zone in ecran.areas:
+            for es in zone.spaces:
+                if es.type == "VIEW_3D":
+                    es.shading.type = "SOLID"
+                    es.shading.light = "FLAT"
+                    es.shading.color_type = "VERTEX"
+    dossier = os.environ["VOLKOV_SOURCES"]
+    os.makedirs(dossier, exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0  # pas de .blend1
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(dossier, nom + ".blend"), copy=True, compress=True)
 
 
 def ecrire_glb(chemin, maillages):
-    """Écrit les maillages, réunis, en glTF binaire : positions, couleurs des
-    sommets et triangles, rien d'autre. Les objets sont tous construits en
-    place (sans transformation d'objet). L'exportateur glTF de Blender demande numpy,
+    """Écrit les maillages (maillage, matrice de l'objet), réunis, en glTF
+    binaire : positions, couleurs des sommets et triangles, rien d'autre.
+    Les scripts construisent tout en place ; un objet déplacé dans Blender
+    est écrit où il est. L'exportateur glTF de Blender demande numpy,
     absent de certaines distributions ; le format est assez simple pour
     l'écrire directement. Repère glTF : Blender (x, y, z) -> (x, z, -y)."""
     pos, col, idx = bytearray(), bytearray(), bytearray()
     mini, maxi = [1e9] * 3, [-1e9] * 3
     n = 0
-    for me in maillages:
+    for me, matrice in maillages:
         couleurs = me.color_attributes.active_color.data
         for tri in me.loop_triangles:
             for li in tri.loops:
-                v = me.vertices[me.loops[li].vertex_index].co
+                v = matrice @ me.vertices[me.loops[li].vertex_index].co
                 p = (v.x, v.z, -v.y)
                 mini = [min(a, b) for a, b in zip(mini, p)]
                 maxi = [max(a, b) for a, b in zip(maxi, p)]

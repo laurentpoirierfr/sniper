@@ -79,6 +79,16 @@ Le poste de tir (la table en planches, les sacs de sable qui portent l'arme, la 
 blender -b --factory-startup -P blender/poste.py -- /tmp/poste.glb /tmp/apercu.png -1.8,-2.4,2 0.6,0,0.8
 ```
 
+Les modèles existent aussi en fichiers Blender, un par modèle, dans `blender/sources/` (`pickup-1.blend`, `rocher-1.blend`, `fusil-vss.blend`…) : on les ouvre dans Blender, la vue 3D montre les couleurs cuites, comme le jeu. On peut les retoucher (déplacer, déformer, ajouter des modificateurs ou des objets), puis refaire les `.glb` :
+
+```sh
+make exporter                # toutes les sources de blender/sources/ → internal/rendu/modeles/
+make exporter M=pickup-1     # une seule
+make sources                 # refait les sources et les modèles avec les scripts (écrase les retouches)
+```
+
+L'export (`blender/exporter.py`) applique les déplacements et les modificateurs, recuit l'éclairage des objets venus des scripts d'après leurs propriétés (couleur, trame, veine : panneau Objet, Propriétés personnalisées), garde les couleurs peintes d'un objet ajouté, et refait la version enneigée quand le modèle en a une. Il ne demande pas numpy. Sans retouche, il redonne exactement les mêmes `.glb` que les scripts.
+
 ### La lunette
 
 Chaque cran s'entend : le clic sec des tourelles, le cran plus sourd du tambour et de la molette de parallaxe. Le réticule éclairé (PSO-1, lunette tactique) se règle de éteint à 5 : par temps sombre, sous la pluie ou en forêt, il ressort mieux.
