@@ -24,3 +24,4 @@ coverage.*
 __pycache__/
 
 agent.sh
+dist/

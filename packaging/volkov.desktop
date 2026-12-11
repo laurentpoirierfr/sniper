@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Le Carnet de Volkov
+Comment=Tir de précision à longue distance
+Exec=volkov
+Icon=volkov
+StartupWMClass=volkov
+Categories=Game;
+Terminal=false

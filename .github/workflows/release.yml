@@ -1,0 +1,38 @@
+# Publication : à chaque tag v* (posé par git flow release finish),
+# GoReleaser compile le jeu pour Linux et Windows et publie les archives,
+# le paquet .deb et les sommes de contrôle dans une release GitHub.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  goreleaser:
+    name: Archives Linux et Windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # le journal des modifications part du tag précédent
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: En-têtes graphiques pour raylib, et mingw-w64 pour Windows
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libegl-dev libx11-dev \
+            libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libdrm-dev libgbm-dev \
+            libwayland-dev libxkbcommon-dev gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

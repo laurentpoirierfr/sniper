@@ -8,6 +8,7 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
 
 	"github.com/laurentpoirierfr/sniper/internal/carnet"
@@ -16,6 +17,9 @@ import (
 	"github.com/laurentpoirierfr/sniper/internal/optiques"
 	"github.com/laurentpoirierfr/sniper/internal/rendu"
 )
+
+// version : posée à la compilation par GoReleaser (-X main.version=…).
+var version = "dev"
 
 func main() {
 	mode := flag.String("mode", "", "vide : les chapitres ; exercice : le stand d'exercice ; grigori : le chapitre 1")
@@ -44,7 +48,12 @@ func main() {
 	rafales := flag.Int("rafales", int(d.Rafales), "force des rafales : 0 aucune, 1 légères, 2 moyennes, 3 fortes")
 	pluie := flag.Int("pluie", int(d.Pluie), "pluie : 0 aucune, 1 bruine, 2 pluie, 3 averse")
 	wayland := flag.Bool("wayland", false, "fenêtre Wayland native (sans icône dans la barre des tâches) plutôt que XWayland")
+	voirVersion := flag.Bool("version", false, "affiche la version et quitte")
 	flag.Parse()
+	if *voirVersion {
+		fmt.Println("Le Carnet de Volkov", version)
+		return
+	}
 
 	cat, err := munitions.Charger()
 	if err != nil {

@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer
+.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer
 
 ## help : liste les cibles
 help:
@@ -72,6 +72,12 @@ captures: build
 ## build : compile les programmes dans bin/
 build:
 	go build -o bin/ ./cmd/...
+
+## instantane : essai local de GoReleaser, sans rien publier : vérifie la configuration et compile le binaire Linux dans dist/
+GORELEASER := go run github.com/goreleaser/goreleaser/v2@v2.20.6
+instantane:
+	$(GORELEASER) check
+	$(GORELEASER) build --snapshot --clean --single-target --id volkov-linux
 
 ## test : lance tous les tests
 test:

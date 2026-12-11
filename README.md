@@ -158,6 +158,16 @@ La même fenêtre fonctionne sous Wayland et sous X11. Sans ces en-têtes, `go b
 
 L'icône du jeu, la couverture du carnet et la vue d'une lunette, est embarquée dans le programme (`internal/rendu/icone.png`, dessinée par `go run ./cmd/icone`) : la fenêtre la porte sous X11 et sous Windows, et sous Wayland quand le bureau accepte les icônes de fenêtre. `make installer` compile le jeu et l'ajoute au menu des applications (`~/.local/share/applications/volkov.desktop`), ce qui donne aussi l'icône dans la barre des tâches de GNOME sous Wayland. Avec le backend GLFW (`-tags glfw`), qui ne sait pas poser d'icône sous Wayland, la fenêtre passe par XWayland ; `-wayland` la garde en Wayland natif, sans icône.
 
+### Les versions publiées
+
+Chaque version est publiée sur GitHub, dans les *Releases* : une archive pour Linux (`volkov_X.Y.Z_linux_amd64.tar.gz`, avec l'icône et le fichier `.desktop`), un paquet Debian et Ubuntu (`volkov_X.Y.Z_amd64.deb`), une archive pour Windows (`volkov_X.Y.Z_windows_amd64.zip`) et leurs sommes de contrôle. Le jeu tient en un seul fichier : tout y est embarqué. `volkov -version` affiche sa version.
+
+```
+sudo apt install ./volkov_X.Y.Z_amd64.deb           # Debian, Ubuntu : le jeu apparaît dans le menu
+```
+
+Pour publier : `git flow release start X.Y.Z`, puis `git flow release finish X.Y.Z`, qui pose le tag `vX.Y.Z`, et `git push origin main develop --tags`. Le workflow `.github/workflows/release.yml` lance alors GoReleaser (`.goreleaser.yaml`) : Linux est compilé sur place, Windows avec mingw-w64, raylib demandant cgo. La CI compile aussi le jeu pour Windows à chaque push. `make instantane` essaie GoReleaser sur la machine, sans rien publier.
+
 ## Ce qui existe déjà
 
 - **`internal/balistique`** : moteur balistique testé.
