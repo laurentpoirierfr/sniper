@@ -61,7 +61,7 @@ func TestMissionRegles(t *testing.T) {
 			t.Fatal("tir refusé trop tôt")
 		}
 		m.tir()
-		m.impact(cible, -1, 0)
+		m.impact(cible, -1, 0, vec{})
 	}
 	if m.Etat != Echouee || m.Raison == "" || m.PeutTirer() {
 		t.Fatalf("après trois coups : %+v", m)
@@ -76,11 +76,11 @@ func TestMissionRegles(t *testing.T) {
 
 	n := &Mission{Objectifs: []Objectif{{Cible: 0}}, Interdites: []int{2}, Raisons: map[int]string{2: "une maison touchée"}}
 	n.tir()
-	n.impact(2, -1, 0)
+	n.impact(2, -1, 0, vec{})
 	if n.Etat != Echouee || n.Raison != "une maison touchée" {
 		t.Fatalf("cible interdite : %+v", n)
 	}
-	n.impact(0, -1, 0) // trop tard : la mission est finie
+	n.impact(0, -1, 0, vec{}) // trop tard : la mission est finie
 	if n.Objectifs[0].Fait {
 		t.Fatal("objectif coché après l'échec")
 	}
@@ -147,7 +147,7 @@ func TestRouteEnLacetsInterdits(t *testing.T) {
 		for i, o := range p.Objets {
 			if o.Modele == modele {
 				p.Mission.tir()
-				p.Mission.impact(-1, i, 0)
+				p.Mission.impact(-1, i, 0, vec{})
 				break
 			}
 		}

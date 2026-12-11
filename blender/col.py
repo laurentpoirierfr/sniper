@@ -2,7 +2,7 @@
 pick-up, leur radio sur une caisse, leur générateur, les fûts qui barrent
 la route, deux d'entre eux ; et un camion du convoi qui attend plus bas.
 Au chapitre 3, leur relais : un panneau solaire, une parabole et le mât
-qui porte le boîtier radio.
+qui porte le boîtier radio. Au chapitre 4, les projecteurs de leur camp.
 
     blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]
 
@@ -217,6 +217,21 @@ def relais():
         c.cylindre(f"brin{k}", (x, -0.3 + 0.03 * k, 5.8), (x, 0.3 - 0.03 * k, 5.8), 0.008, JANTE, cotes=4)
 
 
+def projecteur():
+    """Un projecteur de chantier sur son mât à trois pieds, tourné vers
+    l'avant (+x), à 3,3 m ; son câble descend vers le générateur."""
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + math.pi / 3
+        c.cylindre(f"pied{k}", (0.32 * math.cos(a), 0.32 * math.sin(a), 0), (0, 0, 1.2), 0.018, NOIR, cotes=6)
+    c.cylindre("mat", (0, 0, 0), (0, 0, 3.15), 0.025, JANTE, cotes=8)
+    c.pave("etrier", (0, 0, 3.2), (0.06, 0.46, 0.06), NOIR)
+    c.pave("tete", (0.02, 0, 3.3), (0.22, 0.4, 0.3), (0.72, 0.6, 0.12), 0.02)
+    c.pave("vitre", (0.135, 0, 3.3), (0.01, 0.34, 0.24), (0.95, 0.92, 0.78))
+    c.pave("ailettes", (-0.1, 0, 3.3), (0.04, 0.36, 0.26), NOIR)
+    c.cylindre("cable", (-0.1, 0, 3.2), (-0.03, 0, 0.6), 0.01, NOIR, cotes=5)
+    c.cylindre("cable-sol", (-0.03, 0, 0.6), (-1.4, 0.3, 0.01), 0.01, NOIR, cotes=5)
+
+
 def camion():
     """Un camion du convoi : cabine blanche, caisse bâchée avec une bande
     bleue, trois essieux."""
@@ -268,6 +283,7 @@ MODELES = [
     ("panneau-1", panneau, 0.25, 1.8),
     ("parabole-1", parabole, 0.2, 1.8),
     ("relais-1", relais, 0.2, 5.0),
+    ("projecteur-1", projecteur, 0.2, 3.5),
     ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
     ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
 ]

@@ -78,6 +78,7 @@ var Stands = []Stand{
 	{"grigori", "Le stand du vieil homme", "Le stand de Grigori : trois plaques à 50, 100 et 150 m au fond d'une vallée étroite.", planGrigori},
 	{"lacets", "La route en lacets", "Du rebord d'une crête, au-dessus d'une route en lacets barrée par des fûts : un pick-up, une radio et un générateur, de 300 à 500 m, de 20° à 17° sous l'horizon.", planLacets},
 	{"cirque", "Le cirque du col", "À 3 000 m, au fond d'un cirque enneigé : le relais des Hommes du Col sur la pente d'en face, de 500 à 700 m, de 23° à 28° au-dessus de l'horizon.", planCirque},
+	{"camp", "Le camp, de nuit", "Une nuit sans lune, depuis une butte : un camp éclairé par deux projecteurs et un feu, de 170 à 250 m. À la VSS, la balle tombe de près de 2 m.", planCamp},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.

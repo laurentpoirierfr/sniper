@@ -23,7 +23,18 @@ const (
 	// (de plus de SeuilHaut) ; s'il n'a rien à dire, c'est un Manque.
 	ManqueHaut
 	PremierObjectif // le premier objectif est atteint
+	// ManqueBas : comme ManqueHaut, en passant au-dessous.
+	ManqueBas
 )
+
+// ZoneCalme : là où un impact se fait entendre (des gardes autour d'un
+// feu) : une balle qui tombe à moins de Rayon m de Centre fait échouer la
+// mission.
+type ZoneCalme struct {
+	Centre vec
+	Rayon  float64
+	Raison string
+}
 
 // SeuilHaut : au-delà de cet écart au-dessus du centre, en m, un coup
 // manqué est « haut ».
@@ -67,6 +78,7 @@ type Mission struct {
 	// ObjetsInterdits : les objets qu'il ne faut jamais toucher (un homme,
 	// un camion du convoi), et ce qu'on en dit.
 	ObjetsInterdits map[int]string
+	Calme           []ZoneCalme
 	Repliques       []Declencheur
 
 	Etat   EtatMission
@@ -124,7 +136,7 @@ func (m *Mission) tir() {
 // impact tient compte d'un coup arrivé (la cible ou l'objet touché, −1
 // sinon, et de combien il est passé au-dessus de la cible visée, en m) :
 // objectif atteint, cible ou objet interdit touché, ou cartouches épuisées.
-func (m *Mission) impact(cible, objet int, haut float64) {
+func (m *Mission) impact(cible, objet int, haut float64, pos vec) {
 	if m.Etat != EnCours {
 		return
 	}
@@ -143,6 +155,14 @@ func (m *Mission) impact(cible, objet int, haut float64) {
 		echec(r)
 		return
 	}
+	if cible < 0 {
+		for _, z := range m.Calme {
+			if pos.Sub(z.Centre).Norme() < z.Rayon {
+				echec(z.Raison)
+				return
+			}
+		}
+	}
 	avant := m.faits()
 	switch {
 	case cible >= 0:
@@ -153,6 +173,7 @@ func (m *Mission) impact(cible, objet int, haut float64) {
 			}
 		}
 	case haut > SeuilHaut && m.dire(ManqueHaut, -1):
+	case haut < -SeuilHaut && m.dire(ManqueBas, -1):
 	default:
 		m.dire(Manque, -1)
 	}

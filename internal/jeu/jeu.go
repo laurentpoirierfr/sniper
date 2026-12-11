@@ -89,6 +89,8 @@ type Partie struct {
 	Relief     *monde.Grille
 	Cibles     []Cible
 	Drapeaux   []Drapeau
+	// Lumieres : les lampes et les feux, la nuit.
+	Lumieres []Lumiere
 	// Le décor qui arrête la balle : arbres, immeubles, et la tour du
 	// tireur (indice dans Blocs, −1 sans tour). Paysage : Aride, Foret, Ville.
 	Arbres  []monde.Arbre
@@ -411,7 +413,7 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 		if p.entree.Ecart && !p.entree.Touche {
 			haut = p.entree.EcartHaut
 		}
-		p.Mission.impact(res.Cible, res.Objet, haut)
+		p.Mission.impact(res.Cible, res.Objet, haut, res.Pos)
 	}
 	return res, true
 }

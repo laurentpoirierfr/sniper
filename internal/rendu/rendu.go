@@ -156,7 +156,7 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			air: brouillard, voute: vout, averse: nouvelleAverse(p.Conditions.Pluie),
 			modeles: mods, mirage: mir, herbes: semerHerbes(p), alea: rand.New(rand.NewPCG(5, 6)),
 			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), objets: placerObjets(p), carnet: o.Carnet, mission: nouveauSuivi(), carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
-		brouillard.regler(p.Conditions.Pluie)
+		brouillard.regler(p.Conditions)
 		son.preparerCoup(p.TirSonore(), p.Echos())
 		if o.Capture != "" && p.Mission != nil {
 			e.mission.briefing = len(p.Mission.Briefing) // le jeu tire seul
@@ -304,13 +304,14 @@ func (e *etat) image(dt float64) {
 // scene dessine le ciel et le monde vus par la caméra.
 func (e *etat) scene(cam rl.Camera3D) {
 	p := e.p
-	cielHaut, horizon := ciel(p.Conditions.Pluie)
+	cielHaut, horizon := ciel(p.Conditions)
 	rl.ClearBackground(horizon)
-	if !e.voute.ok {
+	if !e.voute.ok || p.Conditions.Nuit {
 		rl.DrawRectangleGradientV(0, 0, int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight()), cielHaut, horizon)
 	}
 	rl.BeginMode3D(cam)
-	e.voute.dessiner(cam, p.Conditions.Pluie)
+	e.voute.dessiner(cam, p.Conditions)
+	e.air.eclairer(p)
 	rl.BeginShaderMode(e.air.shader)
 	e.decor.fond.dessiner()
 	e.decor.vallee.dessiner()
@@ -341,6 +342,7 @@ func (e *etat) scene(cam rl.Camera3D) {
 	dessinerHerbes(p, e.herbes)
 	dessinerPoussieres(p, &e.effets)
 	dessinerFumees(p)
+	dessinerLumieres(p)
 	dessinerBouffees(p, e.bouffees)
 	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
 	rl.EndShaderMode()

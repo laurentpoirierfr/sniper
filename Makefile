@@ -69,6 +69,7 @@ captures: build
 	cd assets && ../bin/volkov -chapitre 2 -vue-lunette -cible 2 -capture chapitre2-lunette.png
 	cd assets && ../bin/volkov -chapitre 2 -capture chapitre2-vue.png
 	cd assets && ../bin/volkov -chapitre 3 -vue-lunette -grossissement 25 -cible 3 -capture chapitre3-lunette.png
+	cd assets && ../bin/volkov -chapitre 4 -vue-lunette -cible 2 -capture chapitre4-lunette.png
 
 ## build : compile les programmes dans bin/
 build:

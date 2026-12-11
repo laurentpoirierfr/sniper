@@ -7,6 +7,7 @@ import (
 	_ "image/jpeg" // les panoramas du ciel
 	_ "image/png"  // l'image de garde
 	"math"
+	"math/rand/v2"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
@@ -145,11 +146,16 @@ func teinteVers(m, c rl.Color) rl.Color {
 // dessiner pose la voûte autour de l'œil : le panorama clair par beau
 // temps, couvert sous la pluie, teinté pour que l'horizon ait la couleur
 // de l'air lointain, où le relief se fond. Renvoie faux sans panorama.
-func (v voute) dessiner(cam rl.Camera3D, pl jeu.Pluie) bool {
+func (v voute) dessiner(cam rl.Camera3D, cond jeu.Conditions) bool {
+	if cond.Nuit {
+		dessinerEtoiles(cam)
+		return true
+	}
 	if !v.ok {
 		return false
 	}
-	_, horizon := ciel(pl)
+	pl := cond.Pluie
+	_, horizon := ciel(cond)
 	tex, mesure := v.clair, v.hClair
 	if pl > jeu.SansPluie {
 		tex, mesure = v.couvert, v.hCouvert
@@ -162,4 +168,64 @@ func (v voute) dessiner(cam rl.Camera3D, pl jeu.Pluie) bool {
 	rl.EnableBackfaceCulling()
 	rl.EnableDepthMask()
 	return true
+}
+
+// etoile : une direction du ciel et son éclat, de 0 à 1.
+type etoile struct {
+	d     vec
+	eclat float64
+}
+
+// etoiles : le ciel d'une nuit sans lune, toujours le même : des étoiles
+// semées sur la voûte, et deux fois plus le long de la Voie lactée.
+var etoiles = func() []etoile {
+	alea := rand.New(rand.NewPCG(1986, 4))
+	// La Voie lactée : un grand cercle incliné autour de ce pôle.
+	pole := vec{X: 0.35, Y: 0.55, Z: 0.76}
+	pole = pole.Mul(1 / pole.Norme())
+	var res []etoile
+	for len(res) < 2400 {
+		d := vec{X: alea.NormFloat64(), Y: alea.NormFloat64(), Z: alea.NormFloat64()}
+		d = d.Mul(1 / d.Norme())
+		if d.Y < -0.03 {
+			continue
+		}
+		// Loin du cercle, on garde une étoile sur trois.
+		if b := math.Abs(d.Dot(pole)); b > 0.18 && alea.Float64() > 0.33 {
+			continue
+		}
+		res = append(res, etoile{d: d, eclat: math.Pow(alea.Float64(), 3)})
+	}
+	return res
+}()
+
+// dessinerEtoiles pose les étoiles sur la voûte, autour de l'œil : de
+// petits carrés d'un à trois pixels, quel que soit le grossissement, qui
+// scintillent un peu.
+func dessinerEtoiles(cam rl.Camera3D) {
+	px := rayonVoute * float64(cam.Fovy) * math.Pi / 180 / float64(rl.GetScreenHeight())
+	o := vec{X: float64(cam.Position.X), Y: float64(cam.Position.Y), Z: float64(cam.Position.Z)}
+	t := rl.GetTime()
+	rl.DisableDepthMask()
+	rl.DisableBackfaceCulling()
+	for i, e := range etoiles {
+		u := e.d.Vectoriel(vec{Y: 1})
+		if u.Norme() < 1e-3 {
+			u = vec{X: 1}
+		}
+		u = u.Mul(1 / u.Norme())
+		v := u.Vectoriel(e.d)
+		s := px * (0.5 + 1.0*e.eclat)
+		c := o.Add(e.d.Mul(rayonVoute))
+		a := 0.25 + 0.75*e.eclat*(0.85+0.15*math.Sin(t*3+float64(i)))
+		// Bas sur l'horizon, l'air épais les éteint.
+		a *= lisse(-0.03, 0.15, e.d.Y)
+		col := rl.Fade(rl.NewColor(225, 230, 255, 255), float32(a))
+		p1, p2, p3, p4 := c.Sub(u.Mul(s)).Sub(v.Mul(s)), c.Add(u.Mul(s)).Sub(v.Mul(s)), c.Add(u.Mul(s)).Add(v.Mul(s)), c.Sub(u.Mul(s)).Add(v.Mul(s))
+		rl.DrawTriangle3D(v3(p1), v3(p2), v3(p3), col)
+		rl.DrawTriangle3D(v3(p1), v3(p3), v3(p4), col)
+	}
+	rl.DrawRenderBatchActive()
+	rl.EnableBackfaceCulling()
+	rl.EnableDepthMask()
 }

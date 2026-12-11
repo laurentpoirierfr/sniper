@@ -6,7 +6,7 @@ import "fmt"
 // pour la partie de son stand, dont elle connaît les cibles.
 var Missions = map[string]func(p *Partie) *Mission{
 	"chapitre1": lecon,
-	"chapitre2": routeEnLacets, "chapitre3": airMince,
+	"chapitre2": routeEnLacets, "chapitre3": airMince, "chapitre4": nuitSansLune,
 }
 
 // routeEnLacets : le chapitre 2. Depuis la crête, Lina met hors d'usage
@@ -167,6 +167,67 @@ func airMince(p *Partie) *Mission {
 		if o.Modele == "homme" {
 			m.ObjetsInterdits[i] = "un homme a été touché"
 		}
+	}
+	return m
+}
+
+// nuitSansLune : le chapitre 4. Éteindre les deux projecteurs du camp et
+// faire taire la radio, à la VSS, sans qu'une balle tombe près du feu des
+// gardes : dans le noir, les démineurs sortiront de la tente.
+func nuitSansLune(p *Partie) *Mission {
+	g := func(t string) Replique { return Replique{"Grigori", t} }
+	l := func(t string) Replique { return Replique{"Lina", t} }
+	m := &Mission{
+		ID: "chapitre4", Titre: "Nuit sans lune",
+		Cartouches: 10,
+		Briefing: []Replique{
+			g("Ils les gardent dans la tente, au fond du camp. Tes quatre démineurs."),
+			l("Et les gardes ?"),
+			g("Deux, au feu. Ils ne dorment pas, mais hors de la lumière, ils ne voient rien."),
+			g("Les deux projecteurs, et la radio près du feu. Dans le noir, tes démineurs sortiront par derrière."),
+			l("Avec la VSS, ils n'entendront pas le coup."),
+			g("Ils entendront la balle, si elle tombe près d'eux. Pas un impact autour du feu."),
+			g("Et elle est lente, cette balle : à deux cents mètres, elle tombe de deux mètres. Le tambour, règle-le juste."),
+			l("Ton bras ?"),
+			g("Il tient les jumelles. C'est tout ce qu'on lui demande."),
+		},
+		Repliques: []Declencheur{
+			{Quand: ManqueBas, Repliques: []Replique{g("Bas. Elle a eu tout le temps de tomber. Remonte le tambour.")}},
+			{Quand: ManqueHaut, Repliques: []Replique{g("Haut. Tu as trop donné au tambour.")}},
+			{Quand: Manque, Repliques: []Replique{g("Respire. Ils n'ont rien entendu.")}},
+			{Quand: DerniereBalle, Repliques: []Replique{g("Dernière. Si tu la manques, on reviendra une autre nuit.")}},
+			{Quand: Reussite, Repliques: []Replique{
+				g("Regarde derrière la tente."),
+				l("Ils sortent. Un, deux… quatre. Ils sont quatre."),
+				g("Personne n'a tiré sur personne. Rentrons, avant qu'ils ne rallument."),
+			}},
+			{Quand: Echec, Repliques: []Replique{g("Ils sont debout. On recule, doucement. Une autre nuit.")}},
+		},
+		ObjetsInterdits: map[int]string{},
+	}
+	textes := map[string][2]string{
+		"Le projecteur du mât":      {"Éteindre le projecteur du mât", "Un. Ils regardent la lampe, pas vers nous."},
+		"La radio":                  {"Faire taire la radio", "La radio. Personne ne viendra les aider."},
+		"Le projecteur de la tente": {"Éteindre le projecteur de la tente", "La tente est dans le noir."},
+	}
+	for i, c := range p.Cibles {
+		if !c.Materiel() {
+			continue
+		}
+		t := textes[c.Nom]
+		m.Objectifs = append(m.Objectifs, Objectif{Texte: t[0], Cible: i})
+		m.Repliques = append(m.Repliques, Declencheur{Quand: Touche, Cible: i, Repliques: []Replique{g(t[1])}})
+	}
+	for i, o := range p.Objets {
+		switch o.Modele {
+		case "homme":
+			m.ObjetsInterdits[i] = "un garde a été touché"
+		case "tente":
+			m.ObjetsInterdits[i] = "la tente des démineurs a été touchée"
+		}
+	}
+	if f, ok := p.feuDuCamp(); ok {
+		m.Calme = []ZoneCalme{{Centre: f, Rayon: 4.5, Raison: "une balle est tombée près des gardes"}}
 	}
 	return m
 }

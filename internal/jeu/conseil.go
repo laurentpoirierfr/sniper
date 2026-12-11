@@ -109,7 +109,9 @@ func (p *Partie) reglagePour(elev, der float64) Reglage {
 			}
 		}
 		r.HausseMrad = p.Tambour.Elevation(r.Hausse)
-		r.HorsPlage = best > 0.3
+		// Hors plage : au-delà du dernier repère ou en deçà du premier. Entre
+		// deux quarts, l'écart peut dépasser 0,3 mrad avec une balle lente.
+		r.HorsPlage = elev > p.Tambour.Elevation(max)+0.3 || elev < p.Tambour.Elevation(0)-0.3
 	} else {
 		lim, _ := p.Lunette.Hausse.PlageMrad()
 		n := p.Hausse.Clics(elev)

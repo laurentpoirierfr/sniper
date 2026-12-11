@@ -35,6 +35,7 @@ var Gabarits = map[string]Gabarit{
 	"panneau":    {0.95, 1.75, 1.35},
 	"parabole":   {0.9, 1.1, 2.1},
 	"relais":     {1.1, 0.7, 6.4},
+	"projecteur": {0.7, 0.7, 4.2},
 }
 
 // poser pose un objet au sol en (x, z), l'avant vers cap ; renvoie son indice.
@@ -77,4 +78,35 @@ func (p *Partie) viserObjet(i int, nom string, x, y, z, r float64) {
 		Distance: centre.Sub(p.Oeil).Norme(),
 		Objet:    i,
 	})
+}
+
+// Lumiere : une lampe ou un feu, qui éclaire la nuit autour de lui.
+type Lumiere struct {
+	Pos vec
+	// Couleur : la lumière qu'elle apporte tout près, par composante (1 :
+	// autant que le plein jour).
+	Couleur [3]float64
+	// Portee : la distance, en m, où l'éclairement tombe de moitié.
+	Portee float64
+	// Objet : l'objet qui la porte, un projecteur ; touché à la lampe (sa
+	// cible), il s'éteint ; touché au mât, non. −1 : elle ne s'éteint pas.
+	Objet int
+	Feu   bool // elle vacille
+	// Dir et Ouverture : un projecteur éclaire dans un cône d'axe Dir
+	// (unitaire) et de demi-angle Ouverture, en radians ; 0 : partout.
+	Dir       vec
+	Ouverture float64
+}
+
+// Allumee dit si la lumière éclaire encore.
+func (p *Partie) Allumee(l Lumiere) bool {
+	if l.Objet < 0 {
+		return true
+	}
+	for _, c := range p.Cibles {
+		if c.Objet == l.Objet && c.Touches > 0 {
+			return false
+		}
+	}
+	return true
 }
