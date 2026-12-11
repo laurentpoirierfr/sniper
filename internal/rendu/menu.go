@@ -69,14 +69,14 @@ type ecranMenu struct {
 	page, chapitre int
 	carnet         *carnet.Carnet
 	// L'image de garde de la page des chapitres.
-	garde   rl.Texture2D
-	gardeOK bool
+	garde, flou rl.Texture2D
+	gardeOK     bool
 }
 
 func nouvelEcranMenu(m *Menu, c *carnet.Carnet) *ecranMenu {
 	e := &ecranMenu{m: m, chevrons: map[string][]float64{}, page: m.Page, carnet: c}
 	e.chapitre = e.premierAJouer()
-	e.garde, _, e.gardeOK = chargerPanorama("lina.jpg")
+	e.garde, e.flou, e.gardeOK = chargerGarde("lina.jpg")
 	e.calibres.titre, e.mun.titre, e.lun.titre, e.stand.titre = "Calibre", "Munition", "Lunette", "Stand"
 	for _, s := range jeu.Stands {
 		e.stand.elements = append(e.stand.elements, s.Nom)

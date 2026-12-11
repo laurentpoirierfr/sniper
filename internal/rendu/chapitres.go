@@ -1,11 +1,16 @@
 package rendu
 
 import (
+	"bytes"
 	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
 	"github.com/laurentpoirierfr/sniper/internal/jeu"
+	"github.com/laurentpoirierfr/sniper/internal/rendu/modeles"
 )
 
 // La page des chapitres de l'écran de choix : l'histoire, chapitre par
@@ -66,36 +71,78 @@ func (e *ecranMenu) etatChapitre(i int) (string, bool) {
 func (e *ecranMenu) fermer() {
 	if e.gardeOK {
 		rl.UnloadTexture(e.garde)
+		rl.UnloadTexture(e.flou)
 	}
+}
+
+// chargerGarde charge l'image de garde, et une copie très réduite qui,
+// agrandie, la donne floue : le fond derrière le portrait.
+func chargerGarde(nom string) (net, flou rl.Texture2D, ok bool) {
+	b, err := modeles.Fichiers.ReadFile(nom)
+	if err != nil {
+		return net, flou, false
+	}
+	src, _, err := image.Decode(bytes.NewReader(b))
+	if err != nil {
+		return net, flou, false
+	}
+	img := image.NewRGBA(src.Bounds())
+	draw.Draw(img, img.Bounds(), src, src.Bounds().Min, draw.Src)
+	w, h := img.Bounds().Dx(), img.Bounds().Dy()
+	net = rl.LoadTextureFromImage(rl.NewImage(img.Pix, int32(w), int32(h), 1, rl.UncompressedR8g8b8a8))
+	rl.GenTextureMipmaps(&net)
+	rl.SetTextureFilter(net, rl.FilterTrilinear)
+	// La moyenne de chaque carré de 24 pixels.
+	const k = 24
+	pw, ph := w/k, h/k
+	petit := image.NewRGBA(image.Rect(0, 0, pw, ph))
+	for y := range ph {
+		for x := range pw {
+			var s [3]int
+			for j := range k {
+				for i := range k {
+					c := img.RGBAAt(x*k+i, y*k+j)
+					s[0], s[1], s[2] = s[0]+int(c.R), s[1]+int(c.G), s[2]+int(c.B)
+				}
+			}
+			petit.SetRGBA(x, y, color.RGBA{uint8(s[0] / (k * k)), uint8(s[1] / (k * k)), uint8(s[2] / (k * k)), 255})
+		}
+	}
+	flou = rl.LoadTextureFromImage(rl.NewImage(petit.Pix, int32(pw), int32(ph), 1, rl.UncompressedR8g8b8a8))
+	rl.SetTextureFilter(flou, rl.FilterBilinear)
+	rl.SetTextureWrap(flou, rl.WrapClamp)
+	return net, flou, true
 }
 
 // largeurChapitres : la colonne des chapitres, à gauche.
 func largeurChapitres(w float32) float32 { return min(560, w*0.44) }
 
-// fondGarde dessine le portrait de Lina à droite des chapitres, à pleine
-// hauteur ; son bord gauche se fond dans le fond.
+// fondGarde dessine le portrait de Lina à droite des chapitres, entier,
+// à pleine hauteur, devant la même image floue et assombrie qui remplit la
+// place libre ; le flou se fond à gauche dans le fond.
 func (e *ecranMenu) fondGarde(t texte, w, h float32) {
 	if !e.gardeOK {
 		return
 	}
 	iw, ih := float32(e.garde.Width), float32(e.garde.Height)
-	ech := h / ih
-	// Si la place manque, le portrait rétrécit pour rester entier.
-	libre := w - (32 + largeurChapitres(w) + 24)
-	ech = min(ech, libre/iw)
-	x := w - iw*ech
+	gauche := 32 + largeurChapitres(w) + 24
+	libre := w - gauche
+	// Le fond flou couvre la place libre, et un peu sous les chapitres.
+	fw, fh := float32(e.flou.Width), float32(e.flou.Height)
+	fe := max((libre+200)/fw, h/fh)
+	rl.DrawTexturePro(e.flou, rl.NewRectangle(0, 0, fw, fh),
+		rl.NewRectangle(w-fw*fe, (h-fh*fe)/2, fw*fe, fh*fe), rl.Vector2{}, 0, rl.Fade(rl.White, 0.85))
+	rl.DrawRectangle(int32(w-libre-200), 0, int32(libre+200), int32(h), rl.Fade(fondMenu, 0.35))
+	rl.DrawRectangleGradientH(int32(w-libre-200), 0, 260, int32(h), fondMenu, rl.Fade(fondMenu, 0))
+	// Le portrait net ; s'il manque de place, il rétrécit pour rester entier.
+	ech := min(h/ih, libre/iw)
+	x := w - 24 - iw*ech
 	y := h - ih*ech
+	rl.DrawRectangle(int32(x-6), int32(y), 6, int32(ih*ech), rl.Fade(rl.Black, 0.25)) // une ombre
 	rl.DrawTexturePro(e.garde, rl.NewRectangle(0, 0, iw, ih),
 		rl.NewRectangle(x, y, iw*ech, ih*ech), rl.Vector2{}, 0, rl.White)
-	// Le bord gauche de l'image se fond dans le fond, et le haut aussi
-	// quand l'image ne couvre pas toute la hauteur.
-	fondu := min(160, iw*ech/5)
-	rl.DrawRectangleGradientH(int32(x), 0, int32(fondu), int32(h), fondMenu, rl.Fade(fondMenu, 0))
-	if y > 0 {
-		rl.DrawRectangleGradientV(0, int32(y), int32(w), 80, fondMenu, rl.Fade(fondMenu, 0))
-	}
 	titre := "Le Carnet de Volkov"
-	t.ecrire(titre, 32, h-104, 40, papier)
+	t.ecrire(titre, 32, h-108, 36, papier)
 }
 
 // onglets dessine les deux onglets en haut et change de page au clic ou
@@ -190,7 +237,7 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 	}
 
 	// Le bouton.
-	e.bouton = rl.NewRectangle(w-marge-260, h-72, 260, 46)
+	e.bouton = rl.NewRectangle(marge+larg-210, h-110, 210, 46)
 	if clic && rl.CheckCollisionPointRec(souris, e.bouton) {
 		lancer = true
 	}
