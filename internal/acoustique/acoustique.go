@@ -70,7 +70,7 @@ func Detonation(t Tir, l Lieu, frequence int) []float64 {
 
 	// Le son dure au plus 4 s ; un écho qui n'aurait pas le temps de
 	// s'éteindre est laissé de côté plutôt que coupé net.
-	const maxi = 4.0
+	const maxi = 3.5
 	queue := float64(len(direct)) / float64(frequence)
 	duree := queue
 	var reflets []Reflet
@@ -86,16 +86,29 @@ func Detonation(t Tir, l Lieu, frequence int) []float64 {
 	sortie := make([]float64, int(math.Min(maxi, duree)*float64(frequence)))
 	copy(sortie, direct)
 
-	// Les échos : le coup, retardé, affaibli, et d'autant plus sourd qu'il
-	// a voyagé loin (l'air absorbe les aigus).
-	etouffe := passeBas(direct, 0.08)
+	// Les échos. Une pente d'éboulis ou une façade ne renvoie pas une copie
+	// exacte du coup, comme un miroir : elle le diffuse. Chaque écho est
+	// donc un bruit qui lui est propre, qui suit l'enveloppe du coup, étalée
+	// et adoucie d'autant plus qu'il a voyagé loin (l'air absorbe les
+	// aigus). Des copies exactes, superposées, sonneraient métallique.
+	enveloppe := enveloppe(direct)
 	for _, r := range reflets {
 		d := int(r.Retard * float64(frequence))
-		for i, v := range direct {
-			if d+i >= len(sortie) {
+		etale := math.Exp(-1 / ((0.03 + 0.15*r.Sourd) * float64(frequence)))
+		a := 0.25*(1-r.Sourd) + 0.03 // le filtre : plus sourd de loin
+		norme := math.Sqrt((2 - a) / a)
+		env, bruit := 0.0, 0.0
+		for i := 0; d+i < len(sortie); i++ {
+			cible := 0.0
+			if i < len(enveloppe) {
+				cible = enveloppe[i]
+			}
+			env = math.Max(cible, env*etale)
+			if env < 1e-5 && i >= len(enveloppe) {
 				break
 			}
-			sortie[d+i] += r.Gain * ((1-r.Sourd)*v + r.Sourd*etouffe[i])
+			bruit += a * ((alea.Float64()*2 - 1) - bruit)
+			sortie[d+i] += r.Gain * 0.2 * env * bruit * norme
 		}
 	}
 	// La forêt : une traîne de bruit sourd qui s'éteint en une seconde.
@@ -104,7 +117,7 @@ func Detonation(t Tir, l Lieu, frequence int) []float64 {
 		for i := range sortie {
 			ts := float64(i) / float64(frequence)
 			e += 0.05 * ((alea.Float64()*2 - 1) - e)
-			sortie[i] += l.Diffus * 0.5 * e * lisse(0, 0.03, ts) * math.Exp(-ts/0.35)
+			sortie[i] += l.Diffus * 0.15 * e * lisse(0, 0.03, ts) * math.Exp(-ts/0.3)
 		}
 	}
 	// Un fondu sur les 50 dernières millisecondes : rien ne s'arrête net.
@@ -174,12 +187,13 @@ func coup(t Tir, frequence int, alea *rand.Rand) []float64 {
 	return s
 }
 
-// passeBas : un filtre passe-bas d'ordre 1 (a petit : très sourd).
-func passeBas(s []float64, a float64) []float64 {
+// enveloppe suit l'amplitude du son : elle monte avec lui et retombe en
+// quelques millisecondes.
+func enveloppe(s []float64) []float64 {
 	r := make([]float64, len(s))
 	v := 0.0
 	for i, x := range s {
-		v += a * (x - v)
+		v = math.Max(math.Abs(x), v*0.9985)
 		r[i] = v
 	}
 	return r
@@ -213,7 +227,7 @@ func Garder(reflets []Reflet, n int) []Reflet {
 			f := &fondus[k]
 			g := f.Gain + r.Gain
 			f.Sourd = (f.Sourd*f.Gain + r.Sourd*r.Gain) / g
-			f.Gain = math.Min(0.25, g)
+			f.Gain = math.Min(0.15, g)
 			continue
 		}
 		fondus = append(fondus, r)

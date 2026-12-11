@@ -66,7 +66,7 @@ func TestDetonations(t *testing.T) {
 
 // Un écho arrive à son retard : avant, le silence ; à l'heure, un coup.
 func TestEcho(t *testing.T) {
-	l := Lieu{Reflets: []Reflet{{Retard: 1.2, Gain: 0.5, Sourd: 0.3}}}
+	l := Lieu{Reflets: []Reflet{{Retard: 1.2, Gain: 0.15, Sourd: 0.3}}}
 	s := Detonation(win308, l, f)
 	if len(s) < int(1.3*f) {
 		t.Fatalf("trop court : %d", len(s))
@@ -84,8 +84,8 @@ func TestEcho(t *testing.T) {
 }
 
 func TestGarder(t *testing.T) {
-	r := Garder([]Reflet{{0.5, 0.1, 0}, {0.51, 0.1, 1}, {0.2, 0.3, 0}, {2, 0.05, 1}, {1, 0.02, 0}}, 3)
-	if len(r) != 3 || r[0].Retard != 0.2 || math.Abs(r[1].Gain-0.2) > 1e-9 || math.Abs(r[1].Sourd-0.5) > 1e-9 || r[2].Retard != 2 {
+	r := Garder([]Reflet{{0.5, 0.06, 0}, {0.51, 0.06, 1}, {0.2, 0.3, 0}, {2, 0.05, 1}, {1, 0.02, 0}}, 3)
+	if len(r) != 3 || r[0].Retard != 0.2 || math.Abs(r[1].Gain-0.12) > 1e-9 || math.Abs(r[1].Sourd-0.5) > 1e-9 || r[2].Retard != 2 {
 		t.Errorf("%+v", r)
 	}
 }

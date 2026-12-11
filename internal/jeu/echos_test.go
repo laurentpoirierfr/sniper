@@ -5,22 +5,18 @@ import (
 	"testing"
 )
 
-// Chaque stand renvoie des échos : celui du sol presque aussitôt, et ceux
-// des parois ou des immeubles ensuite. Du haut de la tour, le toit est
-// sous les pieds ; la forêt réverbère.
+// Chaque stand renvoie des échos, des parois ou des immeubles, assez
+// faibles pour ne pas couvrir le coup ; la forêt réverbère.
 func TestEchos(t *testing.T) {
 	for _, s := range Stands {
 		p := ouvrir(t, s.ID, OptionsStand{})
 		l := p.Echos()
-		if len(l.Reflets) < 2 {
+		if len(l.Reflets) < 2 || len(l.Reflets) > 8 {
 			t.Errorf("%s : %d reflets", s.ID, len(l.Reflets))
 			continue
 		}
-		if l.Reflets[0].Retard > 0.05 {
-			t.Errorf("%s : premier écho à %.3f s", s.ID, l.Reflets[0].Retard)
-		}
 		for _, r := range l.Reflets {
-			if r.Retard <= 0 || r.Retard > 2*1500/300 || r.Gain <= 0 || r.Gain > 0.8 || r.Sourd < 0 || r.Sourd > 1 {
+			if r.Retard <= 0 || r.Retard > 2*1500/300 || r.Gain <= 0 || r.Gain > 0.15 || r.Sourd < 0 || r.Sourd > 1 {
 				t.Errorf("%s : %+v", s.ID, r)
 			}
 		}
