@@ -282,5 +282,14 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
-2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Des modèles plus réalistes**, en vérifiant chaque étape dans Blender, dans l'ordre du gain visible :
+   1. **L'occlusion ambiante cuite** pour tous les modèles : Cycles calcule les creux et les dessous (châssis, plis, intérieurs) et les assombrit dans les couleurs des sommets, à la place du simple dégradé près du sol. Le jeu n'y voit que des couleurs : rien à changer dans le moteur.
+   2. **Le fusil à l'épaule et le poste de tir**, vus en gros plan à chaque partie : formes moins anguleuses, biseaux, détails (culasse, molettes, sangle, coutures des sacs).
+   3. **Les hommes**, aujourd'hui les plus schématiques : proportions, plis des vêtements, mains, visage moins sommaire.
+   4. **Les véhicules et le matériel** des chapitres : carrosseries arrondies, roues avec flancs et jantes creuses, salissures, rouille et poussière sur le bas de caisse.
+   5. **Des couleurs moins uniformes** partout : usure du bois, salissures, variations de teinte, cuites dans les sommets.
+   6. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
+
+   Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
+2. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
+3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
