@@ -87,6 +87,7 @@ class Chantier:
             ob["couleur"] = couleur
             ob["trame"] = 0.05
             ob["enneigeable"] = True
+            ob["coulures"] = 2.0  # sous les appuis, les balcons, les corniches
 
 
 def facade(ch, centre, n, longueur, etages, style, mur, porte, balcons):
@@ -131,6 +132,10 @@ def facade(ch, centre, n, longueur, etages, style, mur, porte, balcons):
             ch.quad(mur, [P(s0, h0), P(s1, h0), P(s1, h0, prof), P(s0, h0, prof)], HAUT)
             ch.quad(mur, [P(s0, h1), P(s1, h1), P(s1, h1, prof), P(s0, h1, prof)], -HAUT)
             ch.quad(fond, [P(s0, h0, prof), P(s1, h0, prof), P(s1, h1, prof), P(s0, h1, prof)], n)
+            # L'appui en tôle, qui déborde du mur : la pluie y coule.
+            if fond != PORTE:
+                a, b = P(s0 - 0.05, h0 - 0.04, -0.07), P(s1 + 0.05, h0 + 0.01, 0.02)
+                ch.boite(METAL, [min(a[k], b[k]) for k in range(3)], [max(a[k], b[k]) for k in range(3)])
             # Balcon de béton, un module sur deux, à partir du premier étage.
             if balcons and f > 0 and i % 2 == 0:
                 a, b = P(sc - 1.0, z0 - 0.15, -1.1), P(sc + 1.0, z0, 0)

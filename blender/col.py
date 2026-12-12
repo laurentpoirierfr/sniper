@@ -99,6 +99,7 @@ def pickup():
         (2.62, 0.5), (2.64, 0.98), (1.42, 1.02), (-0.25, 1.02), (-0.25, 0.9), (-2.62, 0.9)]
     caisse = c.extrusion("caisse", contour, -0.9, 0.9, CARROSSERIE)
     c.poussiereux(caisse, 0.8)
+    caisse["rouille"] = 0.35
     # Le dessous : châssis, essieux et l'ombre des passages de roue.
     c.pave("chassis", (0.05, 0, 0.42), (4.6, 0.8, 0.16), NOIR)
     for xw in (XAV, XAR):
@@ -217,6 +218,7 @@ def generateur():
         c.cylindre(f"longeron{y}", (-0.33, y, 0.56), (0.33, y, 0.56), 0.018, NOIR, cotes=8)
         p = c.cylindre(f"patin{y}", (-0.33, y, 0.03), (0.33, y, 0.03), 0.018, NOIR, cotes=8)
         c.poussiereux(p, 0.2, 0.05, 0.1)
+        p["rouille"] = 0.6
     r = c.pave("reservoir", (-0.02, 0, 0.47), (0.5, 0.4, 0.15), ROUGE, 0.03)
     r["brillant"] = 0.15
     c.tour("bouchon", (-0.15, 0.08, 0.545), (-0.15, 0.08, 1), [(0, 0.035), (0.025, 0.035, True), (0.03, 0.03)], NOIR, 14, 0.12)
@@ -246,6 +248,7 @@ def fut(couleur):
     f["trame"] = 0.12
     f["brillant"] = 0.1
     c.poussiereux(f, 0.35, 0.1, 0.15)
+    f["rouille"] = 0.7
     for k, (x, y, rb) in enumerate(((0.17, 0.05, 0.03), (-0.15, -0.1, 0.02))):
         c.tour(f"bouchon{k}", (x, y, 0.866), (x, y, 2), [(0, rb), (0.012, rb * 0.95)], c.teinte(couleur, 0.7), 8)
 
