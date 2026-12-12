@@ -45,7 +45,7 @@ func peuplerColHiver(p *Partie, tx float64) {
 	if p.finEcho() == FinBaisse {
 		at("Youssef", "homme", 2, 0.4, 0.6)
 	} else {
-		at("Le fusil de l'Écho", "arme", 1, 1.15, 0)
+		at("Le fusil de l'Écho", "arme", 2, 1.15, 0) // brisé
 	}
 }
 

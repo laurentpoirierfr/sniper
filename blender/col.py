@@ -13,6 +13,7 @@ jeu (internal/jeu/objets.go)."""
 
 import math
 import os
+import random
 import sys
 
 from mathutils import Matrix, Vector
@@ -684,11 +685,15 @@ def couche():
     c.pave("pelle", (0.15, y0, 0.33), (0.3, 0.12, 0.025), OLIVE, 0.008)
 
 
-def arme():
+def arme(brise=False):
     """Un fusil de précision lourd, posé sur des sacs : la bouche vers +x,
     la lunette à 46 cm du sol, sa cloche à x = 0,25 : c'est elle qui brille
     et c'est elle qu'on vise. La crosse, en arrière, va à l'épaule de
-    l'homme couché derrière."""
+    l'homme couché derrière.
+
+    brise : le fusil tel que la balle de Lina l'a laissé (l'épilogue). La
+    cloche a éclaté ; le collier avant a cédé, et la lunette, restée sur le
+    collier arrière, a tourné de côté ; des éclats de verre sur le sac."""
     CANON = (0.12, 0.12, 0.11)
     z = 0.365  # l'axe du canon
     # La crosse squelette, la poignée, la boîte de culasse, le garde-main.
@@ -706,18 +711,59 @@ def arme():
     c.cylindre("levier", (-0.1, -0.02, z + 0.01), (-0.1, -0.07, z - 0.01), 0.006, NOIR, 6)
     # La lunette, la cloche vers l'avant, sur ses deux colliers.
     zl = 0.46
-    c.tour("lunette", (-0.15, 0, zl), (0.25, 0, zl), [
-        (0, 0.022), (0.05, 0.022), (0.08, 0.017), (0.27, 0.017), (0.33, 0.028), (0.4, 0.028)], NOIR, 16)
-    c.cylindre("tourelle", (0.03, 0, zl + 0.015), (0.03, 0, zl + 0.032), 0.012, NOIR, 10)
-    for x in (-0.06, 0.1):
-        c.pave(f"collier{x}", (x, 0, (zl + z + 0.03) / 2), (0.025, 0.04, zl - z - 0.03), NOIR, 0.004)
-    vitre("objectif", [Vector((0.252, 0.024 * math.cos(a), zl + 0.024 * math.sin(a))) for a in [k * math.pi / 6 for k in range(12)]],
-          (0.1, 0.13, 0.16))
+    if not brise:
+        c.tour("lunette", (-0.15, 0, zl), (0.25, 0, zl), [
+            (0, 0.022), (0.05, 0.022), (0.08, 0.017), (0.27, 0.017), (0.33, 0.028), (0.4, 0.028)], NOIR, 16)
+        c.cylindre("tourelle", (0.03, 0, zl + 0.015), (0.03, 0, zl + 0.032), 0.012, NOIR, 10)
+        for x in (-0.06, 0.1):
+            c.pave(f"collier{x}", (x, 0, (zl + z + 0.03) / 2), (0.025, 0.04, zl - z - 0.03), NOIR, 0.004)
+        vitre("objectif", [Vector((0.252, 0.024 * math.cos(a), zl + 0.024 * math.sin(a))) for a in [k * math.pi / 6 for k in range(12)]],
+              (0.1, 0.13, 0.16))
+    else:
+        lunette_brisee(z, zl)
     # Le bipied replié sous le garde-main, et des bandes de toile blanche.
     for s in (-1, 1):
         c.cylindre(f"bipied{s}", (0.3, s * 0.02, z - 0.04), (0.08, s * 0.03, z - 0.045), 0.006, NOIR, 6)
     for x in (0.3, 0.42):
         c.tour(f"bande{x}", (x, 0, z), (x + 0.04, 0, z), [(0, 0.017), (0.04, 0.017)], NEIGE_CLAIR, 10)
+
+
+def lunette_brisee(z, zl):
+    """La lunette après l'impact : le tube s'arrête en une cloche ouverte,
+    bordée d'éclats ; elle a tourné de 28° vers la droite autour du collier
+    arrière, et penche un peu ; du collier avant ne reste que le pied."""
+    pieces = [
+        c.tour("lunette", (-0.15, 0, zl), (0.17, 0, zl), [
+            (0, 0.022), (0.05, 0.022), (0.08, 0.017), (0.27, 0.017), (0.3, 0.024), (0.32, 0.026)], NOIR, 16),
+        c.cylindre("tourelle", (0.03, 0, zl + 0.015), (0.03, 0, zl + 0.032), 0.012, NOIR, 10),
+    ]
+    # Les éclats du bord de la cloche, de travers, et le verre fendu au fond.
+    random.seed(6)
+    eclats = []
+    for k in range(9):
+        a = k * 2 * math.pi / 9 + random.uniform(-0.2, 0.2)
+        long = random.uniform(0.008, 0.024)
+        centre = Vector((0.17 + long / 2, 0.026 * math.cos(a), zl + 0.026 * math.sin(a)))
+        rep = Matrix.Rotation(a, 3, "X") @ Matrix.Rotation(random.uniform(-0.5, 0.5), 3, "Z")
+        eclats.append((centre, (long, 0.012, 0.003), rep))
+    pieces.append(c.paves("eclats", eclats, NOIR))
+    pieces.append(vitre("verre-fendu", [Vector((0.16, 0.02 * math.cos(a), zl + 0.02 * math.sin(a))) for a in [k * math.pi / 5 for k in range(10)]],
+                        (0.32, 0.36, 0.4)))
+    pivot = Vector((-0.06, 0, zl))
+    tourne = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(-28), 4, "Z") @ Matrix.Rotation(math.radians(8), 4, "X") @ Matrix.Translation(-pivot)
+    for ob in pieces:
+        ob.data.transform(tourne)
+    c.pave("collier-arriere", (-0.06, 0, (zl + z + 0.03) / 2), (0.025, 0.04, zl - z - 0.03), NOIR, 0.004)
+    c.pave("collier-avant", (0.1, 0, z + 0.045), (0.025, 0.04, 0.03), NOIR, 0.004)
+    # Les éclats de verre, sur le sac et dans la neige devant.
+    random.seed(11)
+    for k in range(14):
+        x, y = random.uniform(0.15, 0.55), random.uniform(-0.18, 0.12)
+        h = 0.305 if x < 0.3 else 0.004
+        r = random.uniform(0.006, 0.014)
+        a0 = random.uniform(0, 2 * math.pi)
+        vitre(f"eclat{k}", [Vector((x + r * math.cos(a0 + b), y + r * math.sin(a0 + b), h)) for b in (0, 2.1, 4.0)],
+              (0.55, 0.6, 0.65))
 
 
 def sacs():
@@ -746,6 +792,7 @@ MODELES = [
     ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
     ("couche-1", couche, 0.3, 1.4),
     ("arme-1", arme, 0.2, 0.9),
+    ("arme-2", lambda: arme(brise=True), 0.2, 0.9),
     ("sacs-1", sacs, 0.25, 0.8),
 ]
 
