@@ -283,9 +283,8 @@ docs/                 histoire et fiches
 ## Prochaines étapes
 
 1. **Des modèles plus réalistes**, en vérifiant chaque étape dans Blender, dans l'ordre du gain visible :
-   1. **Les véhicules et le matériel** des chapitres : carrosseries arrondies, roues avec flancs et jantes creuses, salissures, rouille et poussière sur le bas de caisse.
-   2. **Des couleurs moins uniformes** partout : usure du bois, salissures, variations de teinte, cuites dans les sommets.
-   3. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
+   1. **Des couleurs moins uniformes** partout : usure du bois, salissures, variations de teinte, cuites dans les sommets.
+   2. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
 2. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
