@@ -211,9 +211,10 @@ def profile(nom, sections, couleur, chanfrein=0.35):
     return ob
 
 
-def sac(nom, centre, longueur, largeur, hauteur, lacet, couleur, graine):
+def sac(nom, centre, longueur, largeur, hauteur, lacet, couleur, graine, noeud=True):
     """Un sac de sable : un coussin bombé, affaissé et un peu cabossé, avec la
-    couture et le pli du bout noué. lacet : rotation autour de la verticale, en °."""
+    couture et le pli du bout noué. lacet : rotation autour de la verticale, en °.
+    noeud : le bout fermé par une ficelle, qui dépasse du sac."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=5, use_grid_fill=True)
@@ -240,6 +241,19 @@ def sac(nom, centre, longueur, largeur, hauteur, lacet, couleur, graine):
     ob["couleur"] = couleur
     ob["trame"] = 0.07  # le grain de la toile de jute
     ob["graine"] = graine
+    if noeud:
+        # La toile froncée, serrée par la ficelle, puis le toupet qui
+        # s'évase, un peu tombant.
+        rot = _rot_z(lacet)
+        p0 = Vector(centre) + rot @ Vector((longueur * 0.47, 0, hauteur * 0.45))
+        axe = rot @ Vector((1, 0, -0.35)).normalized()
+        h = hauteur
+        n = tour(nom + "-noeud", p0, p0 + axe, [(0, 0.30 * h), (0.25 * h, 0.13 * h), (0.32 * h, 0.12 * h),
+                                                 (0.5 * h, 0.2 * h), (0.55 * h, 0.06 * h)], couleur, 10)
+        n["trame"] = 0.07
+        n["graine"] = graine
+        tour(nom + "-ficelle", p0 + axe * 0.22 * h, p0 + axe, [(0, 0.15 * h), (0.09 * h, 0.15 * h)],
+             teinte(couleur, 0.55), 10)
     return ob
 
 
