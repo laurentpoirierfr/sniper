@@ -32,9 +32,13 @@ out vec2 fragTexCoord;
 out vec4 fragColor;
 out float profondeur;
 out vec3 monde;
+out vec3 local;
+out float matiere;
 void main() {
 	fragTexCoord = vertexTexCoord;
 	fragColor = vertexColor;
+	local = vertexPosition;
+	matiere = vertexTexCoord.x;
 	gl_Position = mvp * vec4(vertexPosition, 1.0);
 	profondeur = gl_Position.w;
 	monde = (inverseVP * gl_Position).xyz;
@@ -45,6 +49,9 @@ in vec2 fragTexCoord;
 in vec4 fragColor;
 in float profondeur;
 in vec3 monde;
+in vec3 local;
+in float matiere;
+uniform float sansGrain;
 uniform sampler2D texture0;
 uniform vec4 colDiffuse;
 uniform vec3 couleurAir;
@@ -54,8 +61,12 @@ uniform vec4 lampes[4];
 uniform vec3 couleursLampes[4];
 uniform vec4 faisceaux[4];
 out vec4 finalColor;
+` + fsGrain + `
 void main() {
 	vec4 c = texture(texture0, fragTexCoord) * colDiffuse * fragColor;
+	if (sansGrain < 0.5) {
+		c.rgb *= grain(matiere, local);
+	}
 	float f = clamp(1.0 - exp(-densite * profondeur), 0.0, 1.0);
 	vec3 eclairage = vec3(lumiere);
 	for (int i = 0; i < 4; i++) {
@@ -103,9 +114,13 @@ out vec2 fragTexCoord;
 out vec4 fragColor;
 out float profondeur;
 out vec3 monde;
+out vec3 local;
+out float matiere;
 void main() {
 	fragTexCoord = vertexTexCoord;
 	fragColor = vertexColor;
+	local = vertexPosition;
+	matiere = vertexTexCoord.x;
 	gl_Position = mvp * instanceTransform * vec4(vertexPosition, 1.0);
 	profondeur = gl_Position.w;
 	monde = (inverseVP * gl_Position).xyz;

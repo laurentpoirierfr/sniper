@@ -469,6 +469,59 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
     me.color_attributes.active_color = attr
 
 
+# Les matières : le jeu ajoute à la couleur des sommets le grain de chacune,
+# calculé dans son shader (internal/rendu/grain.go), visible de près, à la
+# lunette. Le .glb porte la matière de chaque sommet dans sa coordonnée de
+# texture : u = DECALAGE_MATIERE + numéro (0 : lisse, sans grain).
+MATIERES = {"lisse": 0, "toile": 1, "bois": 2, "metal": 3, "pierre": 4, "crepi": 5,
+            "vegetal": 6, "caoutchouc": 7, "plastique": 8, "cuir": 9, "ecorce": 10}
+DECALAGE_MATIERE = 10.0
+
+# Les pièces, par le début de leur nom ; la première règle qui convient
+# l'emporte.
+_LISSES = ("vitre", "verre", "lentille", "pare-brise", "phare", "feu", "clignotant", "oeil", "cellules",
+           "ecran", "cadran", "voyant", "barbe", "moustache", "graduations", "pages", "plaque", "embleme",
+           "bande", "rubans", "pochoir")
+_TOILES = ("sac", "appui", "muret", "arriere", "tente", "bache", "pans", "couverture", "kameez", "plastron",
+           "bras", "avant-bras", "jambe", "pakol", "gilet", "hauban", "cordelette", "ficelle", "bretelle",
+           "rouleau", "porte", "couche", "tenue", "capuche", "toile")
+_CAOUTCHOUC = ("pneu", "bavette", "essuie", "joint", "elastique", "semelle", "poignee-0", "poignee0")
+_PEAU = ("tete", "cou", "main", "oreille", "nez", "visage")
+
+
+def matiere(modele, ob):
+    """Le numéro de la matière d'une pièce du modèle : celle que dit sa
+    propriété « matiere », sinon celle que disent son nom et le modèle."""
+    if "matiere" in ob:
+        return MATIERES[ob["matiere"]]
+    nom = ob.name.split(".")[0]
+    debut = lambda *noms: any(nom.startswith(n) for n in noms)  # noqa: E731
+    if debut(*_LISSES) or debut(*_PEAU):
+        return 0
+    if ob.get("veine"):
+        return MATIERES["bois"]
+    if ob.get("strates") or modele.startswith(("rocher", "cailloux")):
+        return MATIERES["pierre"]
+    if modele.startswith(("cedre", "genevrier", "buisson", "touffe")):
+        return MATIERES["ecorce"] if debut("fut", "tige", "tronc") else MATIERES["vegetal"]
+    if modele.startswith(("immeuble", "tour")):
+        return MATIERES["crepi"] if debut("part", "cage", "dalle", "toit", "corniche") else MATIERES["metal"]
+    if debut("roue") and tuple(round(x, 2) for x in ob.get("couleur", ())) == (0.07, 0.07, 0.07):
+        return MATIERES["caoutchouc"]
+    if debut(*_CAOUTCHOUC):
+        return MATIERES["caoutchouc"]
+    if debut(*_TOILES):
+        return MATIERES["toile"]
+    if debut("planche", "perche", "piquet", "tasseau", "pied", "longeron", "traverse", "ceinture", "ak-crosse",
+             "ak-garde-main", "ak-poignee", "arme-crosse") and modele in ("poste", "abri-1", "radio-1", "homme-1", "homme-2"):
+        return MATIERES["bois"]
+    if debut("carnet", "dos", "cuir"):
+        return MATIERES["cuir"]
+    if modele.startswith("fusil") and debut("crosse", "fut", "garde-main", "poignee", "pontet", "busc", "bas"):
+        return MATIERES["plastique"]
+    return MATIERES["metal"]
+
+
 def vue_demandee():
     """Le point de vue d'un aperçu demandé après « -- sortie.glb » :
     (image, position de la caméra, point regardé), ou None."""
@@ -493,14 +546,15 @@ def exporter(chemin, ombre_sol=0.0, vue=None, neige=False):
     # Les modificateurs et les déplacements faits dans Blender s'appliquent.
     dg = bpy.context.evaluated_depsgraph_get()
     evalues = [o.evaluated_get(dg) for o in obs]
-    maillages = [(e.to_mesh(), o.matrix_world.copy()) for o, e in zip(obs, evalues)]
-    for me, _ in maillages:
+    modele = os.path.splitext(os.path.basename(chemin))[0].removesuffix("-neige")
+    maillages = [(e.to_mesh(), o.matrix_world.copy(), matiere(modele, o)) for o, e in zip(obs, evalues)]
+    for me, _, _ in maillages:
         me.calc_loop_triangles()
-    sommets = sum(3 * len(me.loop_triangles) for me, _ in maillages)
+    sommets = sum(3 * len(me.loop_triangles) for me, _, _ in maillages)
     if sommets > 65535:
         sys.exit(f"{chemin} : {sommets} sommets, plus que raylib n'en indexe")
     ecrire_glb(chemin, maillages)
-    faces = sum(len(me.polygons) for me, _ in maillages)
+    faces = sum(len(me.polygons) for me, _, _ in maillages)
     for e in evalues:
         e.to_mesh_clear()
     if os.environ.get("VOLKOV_SOURCES"):
@@ -543,17 +597,19 @@ def enregistrer_source(chemin, ombre_sol, neige, ombres=None):
 
 
 def ecrire_glb(chemin, maillages):
-    """Écrit les maillages (maillage, matrice de l'objet), réunis, en glTF
-    binaire : positions, couleurs des sommets et triangles, rien d'autre.
+    """Écrit les maillages (maillage, matrice de l'objet, matière), réunis,
+    en glTF binaire : positions, couleurs des sommets, matières (dans la
+    coordonnée de texture) et triangles, rien d'autre.
     Les scripts construisent tout en place ; un objet déplacé dans Blender
     est écrit où il est. L'exportateur glTF de Blender demande numpy,
     absent de certaines distributions ; le format est assez simple pour
     l'écrire directement. Repère glTF : Blender (x, y, z) -> (x, z, -y)."""
-    pos, col, idx = bytearray(), bytearray(), bytearray()
+    pos, col, uv, idx = bytearray(), bytearray(), bytearray(), bytearray()
     mini, maxi = [1e9] * 3, [-1e9] * 3
     n = 0
-    for me, matrice in maillages:
+    for me, matrice, mat in maillages:
         couleurs = me.color_attributes.active_color.data
+        u = struct.pack("<2f", DECALAGE_MATIERE + mat, 0.0)
         for tri in me.loop_triangles:
             for li in tri.loops:
                 v = matrice @ me.vertices[me.loops[li].vertex_index].co
@@ -562,24 +618,27 @@ def ecrire_glb(chemin, maillages):
                 maxi = [max(a, b) for a, b in zip(maxi, p)]
                 pos += struct.pack("<3f", *p)
                 col += bytes(round(255 * x) for x in couleurs[li].color)
+                uv += u
                 idx += struct.pack("<H", n)
                 n += 1
     if len(idx) % 4:
         idx += bytes(2)
-    binaire = bytes(pos + col + idx)
-    vues = [(0, len(pos), 34962), (len(pos), len(col), 34962), (len(pos) + len(col), n * 2, 34963)]
+    binaire = bytes(pos + col + uv + idx)
+    vues = [(0, len(pos), 34962), (len(pos), len(col), 34962), (len(pos) + len(col), len(uv), 34962),
+            (len(pos) + len(col) + len(uv), n * 2, 34963)]
     doc = {
         "asset": {"version": "2.0", "generator": "Le Carnet de Volkov, blender/commun.py"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": "modele"}],
-        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "COLOR_0": 1}, "indices": 2, "mode": 4}]}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "COLOR_0": 1, "TEXCOORD_0": 2}, "indices": 3, "mode": 4}]}],
         "buffers": [{"byteLength": len(binaire)}],
         "bufferViews": [{"buffer": 0, "byteOffset": o, "byteLength": l, "target": t} for o, l, t in vues],
         "accessors": [
             {"bufferView": 0, "componentType": 5126, "count": n, "type": "VEC3", "min": mini, "max": maxi},
             {"bufferView": 1, "componentType": 5121, "normalized": True, "count": n, "type": "VEC4"},
-            {"bufferView": 2, "componentType": 5123, "count": n, "type": "SCALAR"},
+            {"bufferView": 2, "componentType": 5126, "count": n, "type": "VEC2"},
+            {"bufferView": 3, "componentType": 5123, "count": n, "type": "SCALAR"},
         ],
     }
     j = json.dumps(doc, separators=(",", ":")).encode()

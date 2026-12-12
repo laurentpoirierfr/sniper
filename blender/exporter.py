@@ -11,7 +11,7 @@ aussi (rocher-1-neige.glb).
 
 Dans Blender, on peut déplacer, déformer, ajouter des modificateurs ou des
 objets : l'export applique tout. Les objets venus des scripts gardent leurs
-propriétés (couleur, trame, veine…) et sont recuits au soleil du jeu ; un
+propriétés (couleur, trame, veine, matiere…) et sont recuits au soleil du jeu ; un
 objet ajouté sans propriété « couleur » garde les couleurs de sommets qu'on
 lui a peintes, ou prend un gris neutre s'il n'en a pas. Pour changer la
 couleur d'un objet des scripts, changer sa propriété « couleur » (panneau
