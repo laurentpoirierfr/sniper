@@ -287,4 +287,5 @@ docs/                 histoire et fiches
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
 2. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
-3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+3. **Le stand de la tour : des cibles sur les toits.** Des plaques posées sur les toits des immeubles, à différentes hauteurs et distances : on tire de toit à toit, vers le bas, vers le haut ou à niveau, entre les immeubles qui arrêtent la balle. Un entraînement au tir urbain.
+4. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
