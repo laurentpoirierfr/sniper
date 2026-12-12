@@ -33,6 +33,7 @@ import sys
 import bmesh
 import bpy
 from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
 
 # Direction du soleil, celle du terrain du jeu (internal/rendu/terrain.go),
 # dans le repère de Blender : jeu (x, y, z) -> Blender (x, -z, y).
@@ -202,11 +203,81 @@ def _rot_z(deg):
 NEIGE = Vector((0.90, 0.92, 0.95))
 
 
-def cuire(ob, ombre_sol=0.0, neige=False):
+def _hemisphere(n):
+    """n directions autour de +z, réparties en spirale et plus serrées vers
+    le haut (le ciel compte d'autant plus qu'il est en face) : toujours les
+    mêmes, pour que les modèles ne changent pas d'un export à l'autre."""
+    or_ = math.pi * (3 - math.sqrt(5))
+    res = []
+    for i in range(n):
+        u = (i + 0.5) / n
+        r = math.sqrt(u)
+        res.append(Vector((r * math.cos(i * or_), r * math.sin(i * or_), math.sqrt(1 - u))))
+    return res
+
+
+CIEL = _hemisphere(48)
+# Le disque du soleil, un peu élargi pour adoucir le bord des ombres.
+_t = SOLEIL.orthogonal().normalized()
+_b = SOLEIL.cross(_t)
+RAYONS_SOLEIL = [SOLEIL] + [(SOLEIL + 0.03 * (math.cos(a) * _t + math.sin(a) * _b)).normalized()
+                            for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)]
+
+
+class Ombres:
+    """Ce qui cache le ciel et le soleil en un point du modèle : toutes ses
+    pièces réunies, et le sol (le plan z = 0) s'il est posé dessus.
+
+    L'occlusion ambiante est la part du ciel qu'on voit d'un point, dans
+    l'hémisphère de sa normale, à moins de « portée » mètres : les creux,
+    les dessous, les coins rentrants et le pied des objets s'assombrissent.
+    L'ombre portée est la part du disque du soleil qu'on voit : la cabine
+    du pick-up fait de l'ombre sur la benne."""
+
+    def __init__(self, obs, sol):
+        sommets, faces = [], []
+        for o in obs:
+            mw, base = o.matrix_world, len(sommets)
+            sommets += [mw @ v.co for v in o.data.vertices]
+            faces += [[base + i for i in p.vertices] for p in o.data.polygons]
+        self.arbre = BVHTree.FromPolygons(sommets, faces, epsilon=0.0) if faces else None
+        lo = Vector((min(v.x for v in sommets), min(v.y for v in sommets), min(v.z for v in sommets))) if sommets else Vector()
+        hi = Vector((max(v.x for v in sommets), max(v.y for v in sommets), max(v.z for v in sommets))) if sommets else Vector()
+        # Assez loin pour les creux du modèle, pas au point que tout soit gris.
+        self.portee = min(3.0, max(0.25, 0.3 * (hi - lo).length))
+        self.sol = sol
+        self._memo = {}
+
+    def _cache(self, p, d, loin):
+        """Le rayon de p vers d est-il arrêté avant loin ?"""
+        if self.sol and d.z < 0 and p.z > -1e-4 and -p.z / d.z < loin:
+            return True
+        return self.arbre is not None and self.arbre.ray_cast(p, d, loin)[0] is not None
+
+    def lumieres(self, p, n):
+        """(ciel, soleil) vus de p, de normale n : de 0 à 1 chacun."""
+        cle = (round(p.x, 4), round(p.y, 4), round(p.z, 4), round(n.x, 3), round(n.y, 3), round(n.z, 3))
+        if cle in self._memo:
+            return self._memo[cle]
+        o = p + n * 0.003
+        t = n.orthogonal().normalized()
+        b = n.cross(t)
+        libres = sum(not self._cache(o, d.x * t + d.y * b + d.z * n, self.portee) for d in CIEL)
+        soleil = 0.0
+        if n.dot(SOLEIL) > 0:
+            soleil = sum(not self._cache(o, r, 80.0) for r in RAYONS_SOLEIL) / len(RAYONS_SOLEIL)
+        res = (libres / len(CIEL), soleil)
+        self._memo[cle] = res
+        return res
+
+
+def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
     """Cuit dans les couleurs des sommets la couleur de l'objet, son grain
-    éventuel et l'éclairage du soleil ; ombre_sol : assombrit ce qui est
-    près du sol (occlusion grossière), sur cette hauteur en m ; neige : la
-    neige couvre ce qui regarde vers le ciel (objets marqués « enneigeable »)."""
+    éventuel et l'éclairage du soleil ; neige : la neige couvre ce qui
+    regarde vers le ciel (objets marqués « enneigeable »). ombres (Ombres) :
+    l'occlusion ambiante et les ombres portées de tout le modèle ; sans
+    elles, ombre_sol assombrit grossièrement ce qui est près du sol, sur
+    cette hauteur en m."""
     me = ob.data
     if "couleur" not in ob and me.color_attributes.active_color is not None:
         return  # un objet ajouté dans Blender, peint à la main : on le garde
@@ -221,13 +292,30 @@ def cuire(ob, ombre_sol=0.0, neige=False):
     strates = ob.get("strates", 0.0)
     attr = me.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
     normales = me.corner_normals  # lissées, sauf sur les arêtes vives
+    mw = ob.matrix_world
+    rot = mw.to_3x3()
     for poly in me.polygons:
+        centre = poly.center
         for li in poly.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co
             n = normales[li].vector
-            lum = 0.45 + 0.65 * max(0.0, n.dot(SOLEIL))
+            if ombres is not None:
+                nm = (rot @ n).normalized()
+                # La lumière se mesure un peu à l'intérieur de la face : une
+                # grande face n'a de sommets qu'à ses coins, souvent dans un
+                # angle rentrant (le toit contre son parapet), et leur ombre
+                # se répandrait sur toute la face.
+                vers = centre - co
+                pas = min(0.3, 2.5 / vers.length) if vers.length > 1e-6 else 0.0
+                ciel, soleil = ombres.lumieres(mw @ (co + vers * pas), nm)
+                # Le ciel éclaire ce qu'il voit, le soleil ce qu'il touche ;
+                # en plein air, comme avant.
+                lum = 0.45 * (0.25 + 0.75 * ciel) + 0.65 * max(0.0, nm.dot(SOLEIL)) * soleil
+            else:
+                ciel = 1.0
+                lum = 0.45 + 0.65 * max(0.0, n.dot(SOLEIL))
             if brillant:  # reflet du ciel sur l'acier et le verre
-                lum += brillant * max(0.0, n.z) ** 4
+                lum += brillant * ciel * max(0.0, n.z) ** 4
             c = base.copy()
             if trame:
                 c *= 1 + trame * noise.noise(co * 60 + Vector((graine, 0, 0)))
@@ -243,7 +331,7 @@ def cuire(ob, ombre_sol=0.0, neige=False):
                 f = min(1.0, max(0.0, (n.z - 0.4) / 0.4)) * 0.85 * plaque
                 c = c.lerp(NEIGE, f)
             l = lum
-            if ombre_sol > 0:
+            if ombre_sol > 0 and ombres is None:
                 l *= 0.6 + 0.4 * min(1.0, max(0.0, co.z / ombre_sol))
             c = c * l
             attr.data[li].color = (min(1, c.x), min(1, c.y), min(1, c.z), 1.0)
@@ -267,8 +355,10 @@ def exporter(chemin, ombre_sol=0.0, vue=None, neige=False):
     # Blender les réunirait varie d'une fois à l'autre, et le fichier avec.
     # Ceux qu'on a ajoutés dans Blender viennent après, par nom.
     obs = sorted((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: (o.get("ordre", 1 << 30), o.name))
+    # Les modèles posés au sol (ombre_sol > 0) prennent aussi l'ombre du sol.
+    ombres = Ombres(obs, sol=ombre_sol > 0)
     for o in obs:
-        cuire(o, ombre_sol, neige)
+        cuire(o, ombre_sol, neige, ombres)
     # Les modificateurs et les déplacements faits dans Blender s'appliquent.
     dg = bpy.context.evaluated_depsgraph_get()
     evalues = [o.evaluated_get(dg) for o in obs]
@@ -283,13 +373,13 @@ def exporter(chemin, ombre_sol=0.0, vue=None, neige=False):
     for e in evalues:
         e.to_mesh_clear()
     if os.environ.get("VOLKOV_SOURCES"):
-        enregistrer_source(chemin, ombre_sol, neige)
+        enregistrer_source(chemin, ombre_sol, neige, ombres)
     if vue:
         apercu(*vue)
     print(f"{chemin} : {faces} faces, {sommets} sommets")
 
 
-def enregistrer_source(chemin, ombre_sol, neige):
+def enregistrer_source(chemin, ombre_sol, neige, ombres=None):
     """Enregistre la scène en .blend dans le dossier VOLKOV_SOURCES, avec ce
     qu'il faut pour refaire le .glb (blender/exporter.py) : le nom du
     modèle, l'ombre au sol, et s'il a une version enneigée. Une seule
@@ -302,7 +392,7 @@ def enregistrer_source(chemin, ombre_sol, neige):
         sc["volkov_neige"] = True
         for o in sc.objects:
             if o.type == "MESH":
-                cuire(o, ombre_sol, False)
+                cuire(o, ombre_sol, False, ombres)
     sc["volkov_modele"] = nom
     sc["volkov_ombre_sol"] = float(ombre_sol)
     # À l'ouverture, la vue 3D montre les couleurs cuites, comme le jeu.
