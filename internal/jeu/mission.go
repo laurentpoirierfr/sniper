@@ -36,6 +36,10 @@ const (
 	Baisse
 	// Riposte : une balle de l'adversaire arrive près du poste.
 	Riposte
+	// EstimeJuste, EstimeFaux : la distance choisie pour l'objectif
+	// d'estimation d'indice Cible est la bonne, ou non.
+	EstimeJuste
+	EstimeFaux
 )
 
 // Les fins d'une mission à choix (Mission.Fin).
@@ -43,6 +47,19 @@ const (
 	FinTir    = "tir"    // le dernier objectif est atteint
 	FinBaisse = "baisse" // le tireur a baissé le fusil
 )
+
+// Estimation : un objectif atteint en estimant la distance d'un objet de
+// taille connue, avec l'échelle du réticule : la distance, en m, vaut la
+// taille, en m, fois mille, divisée par l'angle, en millièmes. Le tireur
+// regarde l'objet (Point, à Rayon m près) et choisit l'une des trois
+// distances de Choix ; Bonne est l'indice de la juste.
+type Estimation struct {
+	Point  vec
+	Rayon  float64
+	Choix  [3]float64
+	Bonne  int
+	Essais int // les mauvaises réponses
+}
 
 // Observation : un objectif atteint en gardant le réticule, dans la
 // lunette, sur un point (un homme, un reflet) pendant Duree s ; on ne tire
@@ -83,6 +100,7 @@ type Objectif struct {
 	Texte   string
 	Cible   int
 	Observe *Observation
+	Estime  *Estimation
 	Fait    bool
 }
 
@@ -199,6 +217,45 @@ func (m *Mission) Baisser() bool {
 	m.Etat, m.Fin = Reussie, FinBaisse
 	m.dire(Baisse, -1)
 	m.dire(Reussite, -1)
+	return true
+}
+
+// EstimationVisee renvoie l'indice de l'objectif d'estimation, pas encore
+// atteint, dont le réticule (la direction dir depuis oeil) est sur l'objet ;
+// −1 s'il n'y en a pas.
+func (m *Mission) EstimationVisee(oeil, dir vec) int {
+	if m.Etat != EnCours {
+		return -1
+	}
+	for k, o := range m.Objectifs {
+		if o.Fait || o.Estime == nil {
+			continue
+		}
+		v := o.Estime.Point.Sub(oeil)
+		d := v.Norme()
+		if math.Acos(math.Min(1, v.Dot(dir)/d)) <= o.Estime.Rayon/d {
+			return k
+		}
+	}
+	return -1
+}
+
+// Estimer répond à l'objectif d'estimation k par la distance d'indice i de
+// ses choix. Une mauvaise réponse ne fait pas échouer : on recommence.
+func (m *Mission) Estimer(k, i int) bool {
+	if m.Etat != EnCours || k < 0 || k >= len(m.Objectifs) || m.Objectifs[k].Estime == nil || m.Objectifs[k].Fait {
+		return false
+	}
+	o := &m.Objectifs[k]
+	if i != o.Estime.Bonne {
+		o.Estime.Essais++
+		m.dire(EstimeFaux, k)
+		return false
+	}
+	avant := m.faits()
+	o.Fait = true
+	m.dire(EstimeJuste, k)
+	m.suite(avant)
 	return true
 }
 

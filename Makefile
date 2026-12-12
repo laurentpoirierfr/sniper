@@ -81,6 +81,7 @@ captures: build
 	cd assets && ../bin/volkov -chapitre 4 -vue-lunette -cible 2 -capture chapitre4-lunette.png
 	cd assets && ../bin/volkov -chapitre 5 -vue-lunette -grossissement 25 -cible 1 -capture chapitre5-lunette.png
 	cd assets && ../bin/volkov -chapitre 6 -vue-lunette -grossissement 25 -cible 2 -capture chapitre6-lunette.png
+	cd assets && ../bin/volkov -mode prologue -vue-lunette -objectif 2 -capture prologue-jumelles.png
 	cd assets && ../bin/volkov -chapitre 7 -fin baisse -vue-lunette -grossissement 25 -objectif 2 -capture epilogue-baisse.png
 	cd assets && ../bin/volkov -chapitre 7 -fin tir -vue-lunette -grossissement 25 -objectif 2 -capture epilogue-tir.png
 

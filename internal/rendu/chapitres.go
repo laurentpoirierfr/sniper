@@ -51,7 +51,7 @@ func (e *ecranMenu) etatChapitre(i int) (string, bool) {
 	case c.Mission == "":
 		return "À venir", false
 	case !jeu.Ouvert(i, e.reussie):
-		return fmt.Sprintf("Fermé : réussis d'abord le chapitre %d", i), false
+		return "Fermé : réussis d'abord le chapitre " + jeu.Chapitres[i-1].Marque(), false
 	}
 	if e.carnet == nil {
 		return "Pas encore joué", true
@@ -60,6 +60,8 @@ func (e *ecranMenu) etatChapitre(i int) (string, bool) {
 	switch {
 	case !ok:
 		return "Pas encore joué", true
+	case r.Reussie && r.Coups == 0:
+		return fmt.Sprintf("Réussi · %d essai%s", r.Essais, pluriel(r.Essais)), true
 	case r.Reussie:
 		return fmt.Sprintf("Réussi en %d cartouche%s · %d essai%s", r.Coups, pluriel(r.Coups), r.Essais, pluriel(r.Essais)), true
 	default:

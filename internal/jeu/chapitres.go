@@ -17,6 +17,9 @@ type Chapitre struct {
 // Chapitres : l'histoire dans l'ordre. Chacun s'ouvre quand le précédent
 // est réussi.
 var Chapitres = []Chapitre{
+	{Numero: 0, Etiquette: "Prologue", Titre: "L'arrivée", Arme: "Jumelles",
+		Resume:  "Avec Bilal, au-dessus de la vallée : repérer, et estimer les distances à l'échelle des jumelles.",
+		Mission: "prologue", Stand: "arrivee"},
 	{Numero: 1, Titre: "Le stand du vieil homme", Arme: "TOZ-8, .22 LR",
 		Resume:  "Grigori t'apprend à lire le vent et à régler la lunette, sur trois plaques d'acier.",
 		Mission: "chapitre1", Stand: "grigori"},
@@ -54,13 +57,25 @@ func (c Chapitre) Marque() string {
 }
 
 // Ouvert dit si le chapitre i (indice dans Chapitres) se joue : il
-// existe, et le précédent est réussi.
+// existe, et le précédent est réussi. Le prologue, et le chapitre 1 qui le
+// suit, sont toujours ouverts : le prologue se joue si l'on veut.
 func Ouvert(i int, reussie func(mission string) bool) bool {
 	c := Chapitres[i]
 	if c.Mission == "" {
 		return false
 	}
-	return i == 0 || reussie(Chapitres[i-1].Mission)
+	return i == 0 || Chapitres[i-1].Numero == 0 || reussie(Chapitres[i-1].Mission)
+}
+
+// ChapitreNumero renvoie l'indice dans Chapitres du chapitre de ce numéro
+// (0 : le prologue), ou −1.
+func ChapitreNumero(n int) int {
+	for i, c := range Chapitres {
+		if c.Numero == n {
+			return i
+		}
+	}
+	return -1
 }
 
 // Options renvoie de quoi ouvrir la partie du chapitre : son stand, son

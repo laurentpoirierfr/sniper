@@ -8,6 +8,7 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 make jouer                                          # les chapitres de l'histoire
 make exercice                                       # le stand d'exercice : choix du stand, de l'arme et des conditions
 make grigori                                        # le chapitre 1, sans passer par le choix
+go run ./cmd/volkov -mode prologue                  # le prologue, aux jumelles
 go run ./cmd/volkov -chapitre 1                     # un chapitre, même pas encore ouvert
 go run ./cmd/volkov -chapitre 7 -fin baisse         # l'épilogue, comme si Lina avait baissé son fusil au chapitre 6
 go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
@@ -114,9 +115,15 @@ Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les uni
 
 ### Les chapitres
 
-Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, en pied sur un rocher au-dessus de la vallée, dans sa tenue de camouflage (`internal/rendu/modeles/lina.jpg`, embarqué dans le binaire). Le portrait reste entier à droite, devant la même image floue qui remplit la place libre. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; ceux qui restent à écrire sont « à venir ». Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
+Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, en pied sur un rocher au-dessus de la vallée, dans sa tenue de camouflage (`internal/rendu/modeles/lina.jpg`, embarqué dans le binaire). Le portrait reste entier à droite, devant la même image floue qui remplit la place libre. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; le prologue se joue si l'on veut, le chapitre 1 est ouvert d'emblée. Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
 
 ![Les chapitres](assets/chapitres.png)
+
+### Prologue : l'arrivée
+
+Lina vient de monter avec le convoi de *Pierres Claires*. Bilal, le fils du meunier, l'emmène sur une butte au-dessus de Darra-ye Sang, à 2 200 m. Pas d'arme : des jumelles 8×30, au champ de 7°, dont l'échelle compte en millièmes (un millième : un mètre vu à mille mètres). On ne tire pas. Il faut repérer le village et l'homme qui guette près du pick-up des Hommes du Col, en les gardant deux secondes dans les jumelles, et estimer trois distances : celle du camion de l'ONG (3,3 m de haut, à 420 m), du pick-up (1,85 m, à 650 m) et de la maison du meunier (6 m jusqu'au toit, à 900 m). La règle : la taille en mètres, fois mille, divisée par les millièmes lus dans l'échelle. L'échelle verticale, au milieu, se pose sur la base de l'objet ; les jumelles sur l'objet, on choisit parmi trois distances avec 1, 2 ou 3. Une mauvaise réponse ne fait pas échouer : Lina redit la taille, et l'on mesure à nouveau. Au-dessus des toits volent les cerfs-volants des enfants.
+
+![Le camion de Pierres Claires dans les jumelles, l'échelle en millièmes posée dessus](assets/prologue-jumelles.png)
 
 ### La route en lacets
 
@@ -305,8 +312,7 @@ docs/                 histoire et fiches
    1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. **Le prologue** : l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
-3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
 
 ## Licence
 

@@ -345,7 +345,7 @@ func (e *etat) scene(cam rl.Camera3D) {
 	}
 	dessinerDecor(p, !cedres, !immeubles)
 	dessinerTable(p, e.modeles.poste)
-	if !e.lunette || !(!e.suivie && e.finSuivi == 0) {
+	if !p.Jumelles && (!e.lunette || !(!e.suivie && e.finSuivi == 0)) {
 		// À l'œil nu, le fusil est à l'épaule ; dans la lunette, on ne voit
 		// que ce qu'elle montre.
 		dessinerFusil(e.modeles.fusil(p.Lunette.ID), p.Pointage(), math.Max(0, 1-(p.Temps-e.coupT)/0.25))
@@ -412,7 +412,7 @@ func (e *etat) commandes() {
 	if rl.IsMouseButtonPressed(rl.MouseButtonRight) && regarde {
 		e.lunette = !e.lunette
 	}
-	if w := rl.GetMouseWheelMove(); w != 0 && e.lunette && regarde {
+	if w := rl.GetMouseWheelMove(); w != 0 && e.lunette && regarde && !p.Jumelles {
 		l := p.Lunette
 		e.grossissement = math.Max(l.GrossMin, math.Min(l.GrossMax, e.grossissement*math.Pow(1.15, float64(w))))
 	}
@@ -503,6 +503,9 @@ func (e *etat) impact(imp jeu.Impact) {
 
 // champ renvoie le champ de vision vertical courant, en degrés.
 func (e *etat) champ() float64 {
+	if e.lunette && e.p.Jumelles {
+		return champJumelles
+	}
 	if e.lunette {
 		l := e.p.Lunette
 		return l.ChampDeg * l.GrossMin / e.grossissement
@@ -546,7 +549,10 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	blanc := rl.NewColor(235, 232, 220, 255)
 	vueTireur := !e.suivie && e.finSuivi == 0
 
-	if vueTireur && e.lunette {
+	if vueTireur && e.lunette && p.Jumelles {
+		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
+		dessinerJumelles(t, w, h, px)
+	} else if vueTireur && e.lunette {
 		// Pixels par mrad : la moitié de la hauteur de l'écran couvre la moitié du champ.
 		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
 		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px, p.Eclairage)
@@ -584,6 +590,9 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		return
 	}
 	infos := reglages(p)
+	if p.Jumelles {
+		infos = []string{"Jumelles 8×30 · échelle en millièmes", "Un millième : un mètre vu à mille mètres"}
+	}
 	if e.aideVent {
 		infos = append(infos, lignesVent(p))
 		if i := p.CibleVisee(); i >= 0 {
@@ -602,7 +611,7 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		t.panneau(w/2-l/2, h*0.16, []string{e.dernier}, 24)
 	}
 	if e.aide {
-		lignes := commandes()
+		lignes := commandes(p.Jumelles)
 		l := float32(0)
 		for _, s := range lignes {
 			l = max(l, t.largeur(s, 16))

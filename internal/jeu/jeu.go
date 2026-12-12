@@ -185,20 +185,40 @@ type Partie struct {
 
 	Impacts []Impact
 	Carnet  []Entree
+	// Jumelles : on observe aux jumelles, sans arme : on ne tire pas.
+	Jumelles bool
 	// Fins : les fins choisies aux chapitres déjà joués (OptionsStand.Fins).
 	Fins map[string]string
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
 	riposteT float64
 }
 
-// Regarder pointe le point à observer de l'objectif k de la mission.
+// Regarder pointe ce qu'il faut observer, ou mesurer, pour l'objectif k de
+// la mission.
 func (p *Partie) Regarder(k int) error {
-	if p.Mission == nil || k < 0 || k >= len(p.Mission.Objectifs) || p.Mission.Objectifs[k].Observe == nil {
-		return fmt.Errorf("pas d'objectif %d à regarder", k+1)
+	if p.Mission == nil || k < 0 || k >= len(p.Mission.Objectifs) {
+		return fmt.Errorf("pas d'objectif %d", k+1)
 	}
-	pt := balistique.PointageVers(p.Oeil, p.Mission.Objectifs[k].Observe.Point)
+	var q vec
+	switch o := p.Mission.Objectifs[k]; {
+	case o.Observe != nil:
+		q = o.Observe.Point
+	case o.Estime != nil:
+		q = o.Estime.Point
+	default:
+		return fmt.Errorf("l'objectif %d ne se regarde pas", k+1)
+	}
+	pt := balistique.PointageVers(p.Oeil, q)
 	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
 	return nil
+}
+
+// EstimationVisee renvoie l'objectif d'estimation que l'on regarde, ou −1.
+func (p *Partie) EstimationVisee() int {
+	if p.Mission == nil {
+		return -1
+	}
+	return p.Mission.EstimationVisee(p.Oeil, p.Pointage().Visee())
 }
 
 // Observer fait avancer les objectifs d'observation de la mission : le
@@ -419,7 +439,7 @@ func (p *Partie) HeureVent(provenance float64) float64 {
 
 // Tirer lâche le coup, si aucune balle n'est déjà en vol.
 func (p *Partie) Tirer() bool {
-	if p.Balle != nil || (p.Mission != nil && !p.Mission.PeutTirer()) {
+	if p.Balle != nil || p.Jumelles || (p.Mission != nil && !p.Mission.PeutTirer()) {
 		return false
 	}
 	if p.Mission != nil {

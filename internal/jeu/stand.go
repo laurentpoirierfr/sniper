@@ -57,6 +57,8 @@ type plan struct {
 	toits []float64
 	// peupler pose les objets et leurs cibles, une fois le relief fait.
 	peupler func(p *Partie, tx float64)
+	// jumelles : on y observe aux jumelles, sans tirer (Partie.Jumelles).
+	jumelles bool
 	// cerfsVolants : les drapeaux sont des cerfs-volants.
 	cerfsVolants bool
 	// tableMer : le conseil (R) donne la hausse de la table de Lina,
@@ -98,6 +100,7 @@ var Stands = []Stand{
 	{"versants", "Vallée contre vallée", "D'un versant à l'autre, par un après-midi chaud : trois cibles de 1 240 à 1 450 m, trois vents (notre versant, le fond, en face) et le mirage. Le conseil ne connaît que le vent du poste.", planVersants},
 	{"col", "Le col", "À 3 400 m, sous la neige : d'une épaule du col à l'autre, près de 800 m au-dessus de l'ensellement. Trois vents, dont celui du couloir, fort et en rafales. Le conseil ne connaît que le vent du poste.", planCol},
 	{"col-hiver", "Le col sous la neige", "Le col, le lendemain : la neige tombe, le vent est tombé. Dans l'ensellement, à 360 m, le convoi met les chaînes ; en face, à 780 m, l'autre épaule.", planColHiver},
+	{"arrivee", "L'arrivée", "Une butte au-dessus de Darra-ye Sang, sans arme, aux jumelles : un camion à 420 m, un pick-up à 650 m, le village au-delà de 900 m, et les cerfs-volants des enfants.", planArrivee},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.
@@ -312,6 +315,7 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 		SansTable:   pl.sansTable,
 		TableMer:    pl.tableMer,
 		Fins:        o.Fins,
+		Jumelles:    pl.jumelles,
 	}
 	if p.Paysage == "" {
 		p.Paysage = Aride

@@ -86,13 +86,13 @@ func TestMissionRegles(t *testing.T) {
 	}
 }
 
-// Chaque chapitre jouable a sa mission et son stand ; le premier est
-// ouvert, les suivants attendent la réussite du précédent.
+// Chaque chapitre jouable a sa mission et son stand ; le prologue et le
+// chapitre 1 sont ouverts, les suivants attendent la réussite du précédent.
 func TestChapitres(t *testing.T) {
 	jamais := func(string) bool { return false }
 	toujours := func(string) bool { return true }
 	for i, c := range Chapitres {
-		if c.Numero != i+1 || c.Titre == "" || c.Resume == "" {
+		if c.Numero != i || c.Titre == "" || c.Resume == "" || ChapitreNumero(c.Numero) != i {
 			t.Fatalf("chapitre %d : %+v", i, c)
 		}
 		if c.Mission == "" {
@@ -102,7 +102,7 @@ func TestChapitres(t *testing.T) {
 		if p.Mission == nil || p.Mission.ID != c.Mission {
 			t.Fatalf("chapitre %d : mission %+v", c.Numero, p.Mission)
 		}
-		if Ouvert(i, jamais) != (i == 0) || !Ouvert(i, toujours) {
+		if Ouvert(i, jamais) != (i <= 1) || !Ouvert(i, toujours) {
 			t.Fatalf("chapitre %d : ouverture", c.Numero)
 		}
 	}

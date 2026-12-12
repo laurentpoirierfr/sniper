@@ -30,7 +30,7 @@ Le jeu raconte la protection de cette vallée jusqu'à la réouverture du col, e
 
 | Chapitre | Titre | Arme et calibre | Ce que le joueur apprend |
 |---|---|---|---|
-| Prologue | L'arrivée | Jumelles | Estimer une distance avec l'échelle du réticule, repérer les cibles |
+| Prologue | L'arrivée | Jumelles | Avec Bilal, au-dessus du village : repérer, et estimer une distance avec l'échelle en millièmes des jumelles (la taille fois mille, divisée par les millièmes) |
 | 1 | Le stand du vieil homme | TOZ-8, .22 LR | Lire le vent de près (cerfs-volants, poussière, herbes), régler les tourelles |
 | 2 | La route en lacets | SVD + PSO-1, 7,62×54R | Utiliser le tambour de hausse et tirer vers le bas depuis une crête pour protéger un convoi |
 | 3 | L'air mince | SVD et .308 de Lina | Tirer à 3 000 m d'altitude, où les réglages du niveau de la mer ne tombent plus juste, et tirer vers le haut. Grigori est blessé |
