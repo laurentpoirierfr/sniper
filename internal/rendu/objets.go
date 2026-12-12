@@ -14,7 +14,7 @@ import (
 // cerfs-volants de Bilal.
 
 // modelesObjets : les modèles des objets, dans l'ordre où on les dessine.
-var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente"}
+var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente", "panneau", "parabole", "relais", "projecteur", "mitrailleuse", "couche", "arme", "sacs"}
 
 // placerObjets renvoie, pour chaque modèle, les matrices de placement de
 // ses variantes : tourné vers son cap, posé sur son pied.
@@ -36,12 +36,12 @@ func placerObjets(p *jeu.Partie) map[string][][]rl.Matrix {
 // dessinerFumees : le matériel touché fume, une colonne qui monte et que
 // le vent couche.
 func dessinerFumees(p *jeu.Partie) {
-	v, prov := p.Vent.Au(p.Temps)
-	vers := balistique.Direction(prov + 180)
 	for _, c := range p.Cibles {
 		if !c.Materiel() || c.Touches == 0 {
 			continue
 		}
+		v, prov := p.VentA(c.Plaque.Centre).Au(p.Temps)
+		vers := balistique.Direction(prov + 180)
 		base := c.Plaque.Centre
 		for k := range 14 {
 			t := math.Mod(p.Temps*0.18+float64(k)/14, 1)
@@ -110,5 +110,59 @@ func avecRoute(p *jeu.Partie, sol func(x, z, h, pente float64) rl.Color) func(x,
 			terre = melange(terre, rl.NewColor(225, 228, 232, 255), 0.5)
 		}
 		return melange(c, terre, 1-lisse(2.8, 4.2, d))
+	}
+}
+
+// dessinerReflets : le soleil dans une lunette, un éclat bref qui garde la
+// même taille apparente à toute distance.
+func dessinerReflets(p *jeu.Partie, cam rl.Camera3D) {
+	rl.BeginBlendMode(rl.BlendAdditive)
+	for _, r := range p.Reflets {
+		a := r.Eclat(p.Temps)
+		if a <= 0 {
+			continue
+		}
+		d := float32(r.Pos.Sub(vec{X: float64(cam.Position.X), Y: float64(cam.Position.Y), Z: float64(cam.Position.Z)}).Norme())
+		rl.DrawSphere(v3(r.Pos), 0.0006*d*float32(a), rl.NewColor(255, 255, 245, 255))
+		rl.DrawSphere(v3(r.Pos), 0.0016*d*float32(a), rl.Fade(rl.NewColor(255, 240, 200, 255), 0.35))
+	}
+	rl.EndBlendMode()
+}
+
+// dessinerLumieres : le halo des projecteurs allumés, et le feu, ses
+// bûches et ses flammes, que le vent couche.
+func dessinerLumieres(p *jeu.Partie) {
+	v, prov := p.Vent.Au(p.Temps)
+	vers := balistique.Direction(prov + 180)
+	for k, l := range p.Lumieres {
+		if !p.Allumee(l) {
+			continue
+		}
+		if !l.Feu {
+			// Le halo, à la taille de la lampe : un projecteur, une lanterne.
+			r := float32(l.Portee)
+			rl.DrawSphere(v3(l.Pos), 0.018*r, rl.NewColor(255, 246, 220, 255))
+			rl.BeginBlendMode(rl.BlendAdditive)
+			rl.DrawSphere(v3(l.Pos), 0.04*r, rl.Fade(rl.NewColor(255, 214, 150, 255), 0.5))
+			rl.DrawSphere(v3(l.Pos), 0.07*r, rl.Fade(rl.NewColor(255, 200, 130, 255), 0.15))
+			rl.EndBlendMode()
+			continue
+		}
+		sol := l.Pos.Add(haut.Mul(-0.6))
+		for b := range 4 {
+			a := float64(b) * math.Pi / 4
+			d := vec{X: math.Cos(a), Z: math.Sin(a)}.Mul(0.45)
+			rl.DrawCylinderEx(v3(sol.Sub(d).Add(haut.Mul(0.08))), v3(sol.Add(d).Add(haut.Mul(0.08))), 0.06, 0.06, 6, rl.NewColor(60, 40, 26, 255))
+		}
+		rl.BeginBlendMode(rl.BlendAdditive)
+		for f := range 7 {
+			ph := p.Temps*(5+float64(f)) + float64(f*7+k)
+			h := 0.45 + 0.35*math.Sin(ph)*math.Sin(ph*0.37)
+			pied := sol.Add(vec{X: 0.18 * math.Cos(float64(f)*2.4), Y: 0.1, Z: 0.18 * math.Sin(float64(f)*2.4)})
+			pointe := pied.Add(haut.Mul(h)).Add(vers.Mul(h * 0.15 * v))
+			c := rl.NewColor(255, uint8(120+15*f), 40, 255)
+			rl.DrawCylinderEx(v3(pied), v3(pointe), 0.13, 0.0, 6, rl.Fade(c, 0.55))
+		}
+		rl.EndBlendMode()
 	}
 }

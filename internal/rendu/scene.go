@@ -164,11 +164,12 @@ func peinture(p *jeu.Partie) (face, eclair rl.Color) {
 
 // dessinerDrapeaux : le drapeau se lève avec la force du vent et flotte.
 func dessinerDrapeaux(p *jeu.Partie) {
-	v, prov := p.Vent.Au(p.Temps)
-	vers := balistique.Direction(prov + 180) // le vent souffle vers là
-	cote := vec{X: -vers.Z, Z: vers.X}
-	angle := math.Min(85, 12+v*16) * math.Pi / 180
 	for k, d := range p.Drapeaux {
+		// Le vent de sa zone, quand il change le long de la ligne de tir.
+		v, prov := p.VentA(d.Pied).Au(p.Temps)
+		vers := balistique.Direction(prov + 180) // le vent souffle vers là
+		cote := vec{X: -vers.Z, Z: vers.X}
+		angle := math.Min(85, 12+v*16) * math.Pi / 180
 		if d.CerfVolant {
 			dessinerCerfVolant(p, d, k, v, vers)
 			continue

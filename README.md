@@ -47,7 +47,7 @@ On choisit d'abord le stand, puis le calibre, la munition et la lunette dans des
 | La forêt de cèdres | couloirs de tir dans la forêt ; les troncs arrêtent la balle | 10, de 50 à 500 m |
 | Le versant | tir vers le haut, de +12° à +30° | 8, de 100 à 800 m |
 | La crête | tir vers le bas, de −25° à −14°, depuis le rebord | 8, de 100 à 800 m |
-| La tour | sur le toit d'une tour de 60 m en lisière de ville ; les immeubles arrêtent la balle | 8, de 100 à 800 m |
+| La tour | sur le toit d'une tour de 60 m en lisière de ville ; les immeubles arrêtent la balle | 8 au sol, de 100 à 800 m, et 6 sur les toits, de 150 à 700 m |
 | Le stand du vieil homme | le stand de Grigori, vallée étroite | 3, à 50, 100 et 150 m |
 
 En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composante horizontale du trajet : il faut moins de hausse qu'à plat pour la même distance, à peu près dans le rapport du cosinus de l'angle (la règle du tireur). Chaque stand a sa météo, que l'on règle ensuite ; avec « Sol : enneigé », n'importe quel stand passe sous la neige, et sous 1 °C la pluie tombe en neige.
@@ -55,6 +55,10 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 ![La forêt de cèdres](assets/stand-foret.png)
 
 ![La tour : la ville vue du toit](assets/stand-tour.png)
+
+À la tour, six plaques de plus sont posées au milieu des toits, de 150 à 700 m, un immeuble haut puis un bas, à l'écart de la cage d'escalier et des réservoirs : de 5 à 30 m au-dessus des rues, le tir descend de 5 à 27 %. Chaque plaque est choisie visible du poste, et les immeubles d'entre-deux arrêtent la balle : un entraînement au tir urbain, de toit à toit.
+
+![Une plaque sur le toit d'une tour, à 351 m, dans la lunette à 12×](assets/stand-tour-toit.png)
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
 
@@ -73,11 +77,21 @@ Chaque cartouche a son propre son, calculé et non enregistré (`internal/acoust
 
 ### Les modèles 3D
 
-Le poste de tir (la table en planches, les sacs de sable qui portent l'arme, la caisse de munitions, le carnet, les murets de sacs) et les fusils sont des modèles fabriqués par des scripts Python pour Blender, dans `blender/`. Le sol se couvre de touffes d'herbe (sèches, ou vertes en forêt), de buissons de la steppe, de genévriers et de plaques de cailloux (`blender/vegetation.py`), semés à chaque stand toujours de la même façon, hors des lignes de visée : rien de ce qui dépasse du sol ne masque une plaque, et la balle les traverse. Les herbes qui ploient au vent restent les mêmes, pour lire le vent. Ce qui sort du champ de la caméra, ou de la lunette, n'est pas dessiné. Les montagnes du fond viennent d'une carte du relief faite par `blender/montagnes.py` : le bruit fractal « en crêtes » de Blender, puis une érosion par gouttes d'eau qui creuse les ravines, affine les crêtes et dépose les éboulis à leur pied. Le jeu l'étire à la hauteur voulue autour de la vallée de chaque stand et la colore : roche en strates sur les pentes, éboulis, terre sur les replats, neige sur les plus hauts sommets ; la balle n'y va pas, la vallée où elle tombe ne change pas. Le ciel est un panorama calculé par Cycles (`blender/ciel.py`) : un ciel physique à 2 000 m, le soleil là où l'éclairage des modèles le place, et des cumulus qui s'effacent au loin ; sous la pluie, un ciel couvert. Le jeu le pose sur une voûte autour de l'œil, si bien qu'il suit le regard, et le teinte pour que son horizon ait la couleur de la brume où le relief se fond. La ville est faite de six types de bâtiments, des maisons basses en pisé aux barres à balcons et aux tours de béton de l'époque soviétique, en deux teintes chacun, tournés par quarts de tour, et de la tour du tireur ; leurs fenêtres sont de vraies ouvertures, et un test vérifie que chaque modèle a exactement les dimensions de la boîte sur laquelle bute la balle. Les rochers, des blocs de pierre éclatée en quatre variantes, sèches ou enneigées, parsèment les stands de montagne et la forêt hors des couloirs de tir ; ils arrêtent la balle. Les cèdres de la forêt sont des cèdres de l'Himalaya (*Cedrus deodara*), le cèdre des montagnes afghanes : trois variantes, sèches ou enneigées, que le jeu met à l'échelle de chaque arbre et dessine d'un seul appel par variante ; la balle, elle, bute toujours sur le tronc et la couronne de chaque arbre comme avant. Il y a un fusil par lunette, l'arme qui la porte dans le jeu : la .308 tactique, le Remington M24, le Dragounov, la VSS, le Mosin-Nagant et la TOZ-8M. Les formes sont simplifiées : les silhouettes et les couleurs de ces armes, pas des plans. À l'œil nu, le fusil est à l'épaule, tête relevée : il suit le pointage, avec le tremblement, et recule au départ du coup. `make modeles` refait les fichiers `internal/rendu/modeles/*.glb`, embarqués dans le binaire : Blender n'est utile que pour les changer. Comme le terrain, chaque modèle porte son éclairage cuit dans les couleurs de ses sommets, et le brouillard du jeu s'applique par-dessus. Pour regarder un modèle sans lancer le jeu :
+Le poste de tir (la table en planches, les sacs de sable qui portent l'arme, la caisse de munitions, le carnet, les murets de sacs) et les fusils sont des modèles fabriqués par des scripts Python pour Blender, dans `blender/`. Le sol se couvre de touffes d'herbe (sèches, ou vertes en forêt), de buissons de la steppe, de genévriers et de plaques de cailloux (`blender/vegetation.py`), semés à chaque stand toujours de la même façon, hors des lignes de visée : rien de ce qui dépasse du sol ne masque une plaque, et la balle les traverse. Les herbes qui ploient au vent restent les mêmes, pour lire le vent. Ce qui sort du champ de la caméra, ou de la lunette, n'est pas dessiné. Les montagnes du fond viennent d'une carte du relief faite par `blender/montagnes.py` : le bruit fractal « en crêtes » de Blender, puis une érosion par gouttes d'eau qui creuse les ravines, affine les crêtes et dépose les éboulis à leur pied. Le jeu l'étire à la hauteur voulue autour de la vallée de chaque stand et la colore : roche en strates sur les pentes, éboulis, terre sur les replats, neige sur les plus hauts sommets ; la balle n'y va pas, la vallée où elle tombe ne change pas. Le ciel est un panorama calculé par Cycles (`blender/ciel.py`) : un ciel physique à 2 000 m, le soleil là où l'éclairage des modèles le place, et des cumulus qui s'effacent au loin ; sous la pluie, un ciel couvert. Le jeu le pose sur une voûte autour de l'œil, si bien qu'il suit le regard, et le teinte pour que son horizon ait la couleur de la brume où le relief se fond. La ville est faite de six types de bâtiments, des maisons basses en pisé aux barres à balcons et aux tours de béton de l'époque soviétique, en deux teintes chacun, tournés par quarts de tour, et de la tour du tireur ; leurs fenêtres sont de vraies ouvertures, et un test vérifie que chaque modèle a exactement les dimensions de la boîte sur laquelle bute la balle. Les rochers, des blocs de pierre éclatée en quatre variantes, sèches ou enneigées, parsèment les stands de montagne et la forêt hors des couloirs de tir ; ils arrêtent la balle. Les cèdres de la forêt sont des cèdres de l'Himalaya (*Cedrus deodara*), le cèdre des montagnes afghanes : trois variantes, sèches ou enneigées, que le jeu met à l'échelle de chaque arbre et dessine d'un seul appel par variante ; la balle, elle, bute toujours sur le tronc et la couronne de chaque arbre comme avant. Il y a un fusil par lunette, l'arme qui la porte dans le jeu : la .308 tactique, le Remington M24, le Dragounov, la VSS, le Mosin-Nagant et la TOZ-8M. Les formes sont simplifiées : les silhouettes et les couleurs de ces armes, pas des plans. À l'œil nu, le fusil est à l'épaule, tête relevée : il suit le pointage, avec le tremblement, et recule au départ du coup. `make modeles` refait les fichiers `internal/rendu/modeles/*.glb`, embarqués dans le binaire : Blender n'est utile que pour les changer. Comme le terrain, chaque modèle porte son éclairage cuit dans les couleurs de ses sommets, et le brouillard du jeu s'applique par-dessus : le soleil, l'occlusion ambiante (la part du ciel que voit chaque sommet, qui assombrit les creux, les dessous et le pied des objets posés au sol) et les ombres portées d'une pièce sur l'autre, calculées par des rayons lancés dans le modèle, toujours dans les mêmes directions. Pour regarder un modèle sans lancer le jeu :
 
 ```sh
 blender -b --factory-startup -P blender/poste.py -- /tmp/poste.glb /tmp/apercu.png -1.8,-2.4,2 0.6,0,0.8
 ```
+
+Les modèles existent aussi en fichiers Blender, un par modèle, dans `blender/sources/` (`pickup-1.blend`, `rocher-1.blend`, `fusil-vss.blend`…) : on les ouvre dans Blender, la vue 3D montre les couleurs cuites, comme le jeu. On peut les retoucher (déplacer, déformer, ajouter des modificateurs ou des objets), puis refaire les `.glb` :
+
+```sh
+make exporter                # toutes les sources de blender/sources/ → internal/rendu/modeles/
+make exporter M=pickup-1     # une seule
+make sources                 # refait les sources et les modèles avec les scripts (écrase les retouches)
+```
+
+L'export (`blender/exporter.py`) applique les déplacements et les modificateurs, recuit l'éclairage des objets venus des scripts d'après leurs propriétés (couleur, trame, veine : panneau Objet, Propriétés personnalisées), garde les couleurs peintes d'un objet ajouté, et refait la version enneigée quand le modèle en a une. Il ne demande pas numpy. Sans retouche, il redonne exactement les mêmes `.glb` que les scripts.
 
 ### La lunette
 
@@ -107,9 +121,41 @@ Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, e
 
 Le chapitre 2 : à 2 600 m, au rebord d'une crête, au-dessus de la route en lacets qui descend vers la vallée. Les Hommes du Col ont barré le deuxième lacet avec des fûts, et le convoi de *Pierres Claires* attend plus bas. Au Dragounov et à la PSO-1, dix cartouches de 7N1, il faut mettre hors d'usage leur matériel sans toucher personne : le moteur du pick-up (323 m), la radio (450 m), sous son abri de bâche bleue, et le générateur (515 m), devant la tente, de 21° à 18° sous l'horizon. Toucher un des deux hommes du barrage, ou un camion du convoi, fait échouer la mission. Le matériel touché fume. Le vent remonte la vallée ; les cerfs-volants de Bilal, au bout de leur ficelle, le montent : plus il souffle, plus ils se couchent.
 
-Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
+Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente, comme le panneau solaire, la parabole et le relais du chapitre 3 et les projecteurs du chapitre 4 et la mitrailleuse du chapitre 5, et l'Écho couché derrière son fusil et ses sacs au chapitre 6, sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
 
 ![La radio, sous son abri de bâche bleue, dans la PSO-1](assets/chapitre2-lunette.png)
+
+### L'air mince
+
+Le chapitre 3 : à 3 000 m, −3 °C, au fond d'un cirque enneigé sous le col. Sur la pente d'en face, les Hommes du Col ont monté le relais par lequel le Collecteur parle à ses hommes : un panneau solaire (501 m), une parabole (599 m) et le boîtier radio sur son mât en treillis (688 m), de 23° à 28° au-dessus de l'horizon. Un homme le garde : le toucher fait échouer la mission. Grigori garde sa SVD ; Lina tire avec sa .308, dix cartouches.
+
+Ici, la touche R ne donne plus le réglage exact, mais la **table de Lina**, calculée au niveau de la mer (15 °C, air sec) et pour un tir à plat. À 3 000 m, l'air (0,90 kg/m³ au lieu de 1,23) freine moins la balle, et vers le haut la pesanteur ne courbe que la part horizontale du trajet : la table fait tirer haut, de 44 cm sur le panneau à 1,30 m sur le relais. Grigori le dit au premier coup passé au-dessus ; la correction d'après l'impact (T) ramène la balle. Au premier objectif atteint, Grigori est touché au bras par un tireur que personne n'a entendu.
+
+![Le boîtier du relais, sur son mât, dans la lunette à 25×](assets/chapitre3-lunette.png)
+
+### Nuit sans lune
+
+Le chapitre 4 : une nuit sans lune à 2 200 m, 2 °C. Les Hommes du Col retiennent quatre démineurs de *Pierres Claires* dans une tente, au fond d'un camp, au creux de la vallée. Depuis une butte, à la VSS (9×39 subsonique, PSO-1-1), il faut éteindre les deux projecteurs (173 et 248 m) et faire taire la radio posée près du feu (214 m) ; dans le noir, les démineurs sortent par derrière. Toucher un garde ou la tente fait échouer la mission, comme une balle qui tombe à moins de 4,5 m du feu : les gardes l'entendraient. La balle, lente (290 m/s), tombe de près de 2 m à 200 m : il faut régler le tambour juste, et Grigori dit si le coup est passé dessous ou dessus.
+
+La nuit, le jeu dessine un ciel étoilé, avec la Voie lactée, et n'éclaire plus le paysage que par les étoiles. Les lampes éclairent autour d'elles, jusqu'à quatre à la fois : le projecteur dans son faisceau, le feu qui vacille, la lanterne posée près de la radio. Le shader du brouillard retrouve la position de chaque fragment dans le monde et y ajoute leur lumière. Un projecteur touché à la lampe s'éteint ; touché au mât, il reste allumé.
+
+![La radio, à côté du feu des gardes, dans la PSO-1-1](assets/chapitre4-lunette.png)
+
+### Vallée contre vallée
+
+Le chapitre 5 : un après-midi chaud, à 1 900 m, 24 °C. Lina tire d'un versant à l'autre, au-dessus du fond où coule la rivière de la centrale, 230 m plus bas. En face, les Hommes du Col ont monté une mitrailleuse lourde (1 240 m), avec leur générateur (1 330 m) et leur pick-up (1 426 m). À la .338 Lapua Magnum, balle de 300 grains, dix cartouches. Toucher un homme fait échouer la mission ; au premier objectif atteint, Grigori reconnaît celui qui les regarde depuis la crête.
+
+Le vent change le long de la ligne de tir : sur notre versant, 3 m/s de la gauche ; au fond, 6 m/s de la droite, qui remonte la rivière à contre-sens ; en face, 2,5 m/s de la gauche. Chaque zone a ses rafales, décalées, et ses drapeaux ; la balle, en vol pendant plus de deux secondes, traverse les trois. Le conseil (R) ne connaît que le vent du poste : il fait manquer de 2 à 2,7 m sur le côté. Restent les drapeaux de chaque zone, le mirage de la chaleur, qui ondule avec le vent de là où l'on regarde, et la correction d'après l'impact (T).
+
+![La mitrailleuse, à 1 240 m, dans la lunette à 25×](assets/chapitre5-lunette.png)
+
+### L'Écho
+
+Le chapitre 6 : le col, à 3 400 m, −8 °C, sous la neige. D'une épaule du col à l'autre, à 780 m, par-dessus l'ensellement où le vent s'engouffre. En face, Youssef est couché derrière son fusil, posé sur des sacs de sable, sa radio à côté. À la .338 Lapua Magnum, huit cartouches. Trois vents : 4 m/s de la droite sur notre épaule ; 8,5 m/s dans le couloir, en fortes rafales ; 3,5 m/s sur la sienne, à l'abri.
+
+D'abord le repérer : sa lunette renvoie le soleil, un éclat bref toutes les sept secondes. Il faut garder le réticule sur lui, dans la lunette, deux secondes. Puis faire taire la radio. Après le premier coup, et après le troisième, l'Écho répond : une balle dans le sac, à un mètre de Lina, et jamais de détonation. Le dernier objectif est un choix : briser son fusil en visant la cloche de sa lunette, un disque de 8 cm à 46 cm du sol, ou baisser le sien (B). Les deux fins réussissent la mission ; le carnet retient laquelle. Toucher Youssef la fait échouer. Couché, il ne dépasse pas 40 cm : une balle qui manque le fusil de côté passe au-dessus de lui.
+
+![Le fusil de l'Écho, sur ses sacs, à 779 m, dans la lunette à 25×](assets/chapitre6-lunette.png)
 
 ### L'écran de choix
 
@@ -248,5 +294,13 @@ docs/                 histoire et fiches
 
 ## Prochaines étapes
 
-1. **Chapitre 3** : l'air mince, à 3 000 m.
-2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+1. **Des modèles plus réalistes**, en vérifiant chaque étape dans Blender, dans l'ordre du gain visible :
+   1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
+
+   Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
+2. **L'épilogue et le prologue** : le col sous la neige, où passe le convoi, selon la fin choisie ; l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
+3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+
+## Licence
+
+Le Carnet de Volkov est publié sous la licence [PolyForm Noncommercial 1.0.0](LICENSE.md) : le code, les modèles et les textes peuvent être utilisés, étudiés, modifiés et partagés librement, à condition que ce ne soit pas dans un but commercial. Toute copie doit s'accompagner de la licence et de la mention de copyright placée en tête du fichier `LICENSE.md`. Pour un usage commercial, il faut l'accord de l'auteur.

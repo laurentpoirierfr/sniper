@@ -47,13 +47,40 @@ type Vent struct {
 	ProvenanceDeg float64 // azimut d'où il vient
 	Rafales       float64 // amplitude relative des rafales (0,3 = ±30 %)
 	Tournant      float64 // amplitude des changements de direction, en degrés
+	// Phase : décalage, en s, des rafales : deux zones ne soufflent pas
+	// ensemble.
+	Phase float64
+}
+
+// ZoneVent : le vent qui souffle jusqu'à l'abscisse JusquA (X du monde, le
+// long de la ligne de tir) ; la dernière zone vaut aussi au-delà.
+type ZoneVent struct {
+	JusquA float64
+	Vent   Vent
 }
 
 // Au renvoie la vitesse et la provenance du vent à l'instant t.
 func (v Vent) Au(t float64) (vitesse, provenance float64) {
+	t += v.Phase
 	r := 1 + v.Rafales*(0.6*math.Sin(t*0.43)+0.3*math.Sin(t*1.37+1)+0.1*math.Sin(t*3.1+2))
 	d := v.Tournant * (0.7*math.Sin(t*0.21+0.5) + 0.3*math.Sin(t*0.83))
 	return math.Max(0, v.VitesseMS*r), v.ProvenanceDeg + d
+}
+
+// Reflet : le soleil dans une lunette, qui brille par instants : ce qui
+// trahit un tireur. Toutes les Periode s, pendant Duree s.
+type Reflet struct {
+	Pos                   vec
+	Periode, Duree, Phase float64
+}
+
+// Eclat renvoie l'éclat du reflet à l'instant t, de 0 à 1.
+func (r Reflet) Eclat(t float64) float64 {
+	u := math.Mod(t+r.Phase, r.Periode)
+	if u < 0 || u >= r.Duree {
+		return 0
+	}
+	return math.Sin(math.Pi * u / r.Duree)
 }
 
 // Impact : ce que la balle a touché, pour les effets (poussière, son, plaque).
@@ -89,6 +116,15 @@ type Partie struct {
 	Relief     *monde.Grille
 	Cibles     []Cible
 	Drapeaux   []Drapeau
+	// Lumieres : les lampes et les feux, la nuit.
+	Lumieres []Lumiere
+	// Reflets : les lunettes qui brillent au soleil.
+	Reflets []Reflet
+	// Zones : le vent change le long de la ligne de tir ; vide, il est le
+	// même partout (Vent).
+	Zones []ZoneVent
+	// ConseilPoste : le conseil (R) ne connaît que le vent du poste.
+	ConseilPoste bool
 	// Le décor qui arrête la balle : arbres, immeubles, et la tour du
 	// tireur (indice dans Blocs, −1 sans tour). Paysage : Aride, Foret, Ville.
 	Arbres  []monde.Arbre
@@ -106,8 +142,12 @@ type Partie struct {
 	Mission *Mission
 	// SansTable : pas de table de tir devant le tireur.
 	SansTable bool
-	Vent      Vent
-	Temps     float64
+	// TableMer : la hausse conseillée (R) vient de la table de Lina,
+	// calculée au niveau de la mer et pour un tir à plat ; la dérive, elle,
+	// reste celle du vent du moment.
+	TableMer bool
+	Vent     Vent
+	Temps    float64
 
 	// Le tireur.
 	Oeil        vec
@@ -145,6 +185,36 @@ type Partie struct {
 
 	Impacts []Impact
 	Carnet  []Entree
+	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
+	riposteT float64
+}
+
+// Observer fait avancer les objectifs d'observation de la mission : le
+// tireur regarde-t-il, dans la lunette, ce qu'il doit repérer ?
+func (p *Partie) Observer(dt float64, lunette bool) {
+	if p.Mission != nil {
+		p.Mission.observer(p.Oeil, p.Pointage().Visee(), lunette, dt)
+	}
+}
+
+// Riposte renvoie la balle de l'adversaire quand elle arrive : un impact
+// près du poste, qu'on voit sans l'entendre.
+func (p *Partie) Riposte() (Impact, bool) {
+	m := p.Mission
+	if m == nil || p.riposteT == 0 || p.Temps < p.riposteT {
+		return Impact{}, false
+	}
+	p.riposteT = 0
+	if m.Etat != EnCours {
+		return Impact{}, false
+	}
+	// Jamais deux fois au même endroit.
+	a := float64(m.Coups) * 2.4
+	pos := m.RipostePos.Add(vec{X: 0.12 * math.Cos(a), Z: 0.25 * math.Sin(a)})
+	imp := Impact{Pos: pos, Cible: -1, Objet: -1, Temps: p.Temps, Distance: pos.Sub(p.Oeil).Norme()}
+	p.Impacts = append(p.Impacts, imp)
+	m.dire(Riposte, -1)
+	return imp, true
 }
 
 // Obstacles renvoie ce que la balle peut toucher : le sol puis les plaques.
@@ -287,10 +357,43 @@ func (p *Partie) Pointage() balistique.Pointage {
 	}
 }
 
-// VentEn renvoie le vecteur du vent à l'instant présent.
+// VentActuel renvoie le vecteur du vent au poste de tir, à l'instant présent.
 func (p *Partie) VentActuel() vec {
 	v, prov := p.Vent.Au(p.Temps)
 	return balistique.VentDeCap(v, prov)
+}
+
+// VentA renvoie le vent qui souffle en pos : celui de sa zone, ou celui du
+// poste s'il n'y a pas de zones.
+func (p *Partie) VentA(pos vec) Vent {
+	for _, z := range p.Zones {
+		if pos.X <= z.JusquA {
+			return z.Vent
+		}
+	}
+	if n := len(p.Zones); n > 0 {
+		return p.Zones[n-1].Vent
+	}
+	return p.Vent
+}
+
+// champFige : le vent par zones, figé à l'instant du départ du coup.
+type champFige struct {
+	p *Partie
+	t float64
+}
+
+func (c champFige) VentEn(pos vec) vec {
+	v, prov := c.p.VentA(pos).Au(c.t)
+	return balistique.VentDeCap(v, prov)
+}
+
+// champVent : le vent que traverse la balle tirée maintenant.
+func (p *Partie) champVent() balistique.ChampVent {
+	if len(p.Zones) == 0 {
+		return balistique.VentUniforme(p.VentActuel())
+	}
+	return champFige{p, p.Temps}
 }
 
 // HeureVent convertit une provenance en heure d'horloge par rapport à la visée.
@@ -316,8 +419,9 @@ func (p *Partie) Tirer() bool {
 		ElevMrad: p.ElevationMrad(), DeriveMrad: p.DeriveMrad(),
 	}
 	bouche, vel := pt.Depart(tir, p.angleZero)
-	// Le vent est figé pendant le vol, qui dure moins d'une seconde au stand.
-	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, balistique.VentUniforme(p.VentActuel()), bouche, vel)
+	// Le vent est figé pendant le vol, qui dure moins d'une seconde au
+	// stand, deux à mille cinq cents mètres.
+	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, vel)
 	p.Trace = append(p.Trace[:0], bouche)
 
 	p.cibleVisee = p.CibleVisee()
@@ -403,7 +507,16 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 	p.Impacts = append(p.Impacts, res)
 	p.Balle = nil
 	if p.Mission != nil {
-		p.Mission.impact(res.Cible, res.Objet)
+		haut := 0.0
+		if p.entree.Ecart && !p.entree.Touche {
+			haut = p.entree.EcartHaut
+		}
+		p.Mission.impact(res.Cible, res.Objet, haut, res.Pos)
+		if p.Mission.riposte {
+			// L'autre a vu d'où venait le coup : il répond, un peu après.
+			p.Mission.riposte = false
+			p.riposteT = p.Temps + 1.6
+		}
 	}
 	return res, true
 }

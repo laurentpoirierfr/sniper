@@ -271,7 +271,14 @@ func lignesConseil(p *jeu.Partie) []string {
 	if !ok {
 		return nil
 	}
-	l := []string{"Conseil (R) : " + texteReglage(p, c.Reglage)}
+	titre := "Conseil (R) : "
+	if p.TableMer {
+		titre = "Table de Lina (R) : "
+	}
+	if p.ConseilPoste {
+		titre = "Conseil du poste (R) : "
+	}
+	l := []string{titre + texteReglage(p, c.Reglage)}
 	if c.Correction != nil {
 		l = append(l, "Après le dernier tir (T) : "+texteReglage(p, *c.Correction))
 	}

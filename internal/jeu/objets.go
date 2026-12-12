@@ -24,14 +24,22 @@ type Gabarit struct{ Long, Large, Haut float64 }
 
 // Gabarits : ceux des modèles de blender/col.py.
 var Gabarits = map[string]Gabarit{
-	"pickup":     {5.3, 1.86, 1.85},
-	"radio":      {0.6, 0.42, 0.68},
-	"generateur": {0.7, 0.52, 0.6},
-	"fut":        {0.6, 0.6, 0.88},
-	"camion":     {7.2, 2.5, 3.3},
-	"homme":      {0.35, 0.55, 1.78},
-	"abri":       {2.9, 2.45, 1.95},
-	"tente":      {3.3, 2.5, 1.8},
+	"pickup":       {5.3, 1.86, 1.85},
+	"radio":        {0.6, 0.42, 0.68},
+	"generateur":   {0.7, 0.52, 0.6},
+	"fut":          {0.6, 0.6, 0.88},
+	"camion":       {7.2, 2.5, 3.3},
+	"homme":        {0.35, 0.55, 1.78},
+	"abri":         {2.9, 2.45, 1.95},
+	"tente":        {3.3, 2.5, 1.8},
+	"panneau":      {0.95, 1.75, 1.35},
+	"parabole":     {0.9, 1.1, 2.1},
+	"relais":       {1.1, 0.7, 6.4},
+	"projecteur":   {0.7, 0.7, 4.2},
+	"mitrailleuse": {2.4, 1.3, 1.1},
+	"couche":       {1.9, 0.6, 0.4}, // un homme couché derrière son fusil
+	"arme":         {1.3, 0.3, 0.5}, // un fusil posé sur des sacs
+	"sacs":         {0.5, 0.8, 0.3}, // deux sacs de sable
 }
 
 // poser pose un objet au sol en (x, z), l'avant vers cap ; renvoie son indice.
@@ -74,4 +82,35 @@ func (p *Partie) viserObjet(i int, nom string, x, y, z, r float64) {
 		Distance: centre.Sub(p.Oeil).Norme(),
 		Objet:    i,
 	})
+}
+
+// Lumiere : une lampe ou un feu, qui éclaire la nuit autour de lui.
+type Lumiere struct {
+	Pos vec
+	// Couleur : la lumière qu'elle apporte tout près, par composante (1 :
+	// autant que le plein jour).
+	Couleur [3]float64
+	// Portee : la distance, en m, où l'éclairement tombe de moitié.
+	Portee float64
+	// Objet : l'objet qui la porte, un projecteur ; touché à la lampe (sa
+	// cible), il s'éteint ; touché au mât, non. −1 : elle ne s'éteint pas.
+	Objet int
+	Feu   bool // elle vacille
+	// Dir et Ouverture : un projecteur éclaire dans un cône d'axe Dir
+	// (unitaire) et de demi-angle Ouverture, en radians ; 0 : partout.
+	Dir       vec
+	Ouverture float64
+}
+
+// Allumee dit si la lumière éclaire encore.
+func (p *Partie) Allumee(l Lumiere) bool {
+	if l.Objet < 0 {
+		return true
+	}
+	for _, c := range p.Cibles {
+		if c.Objet == l.Objet && c.Touches > 0 {
+			return false
+		}
+	}
+	return true
 }

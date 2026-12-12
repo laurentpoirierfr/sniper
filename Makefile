@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer
+.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer sources exporter
 
 ## help : liste les cibles
 help:
@@ -27,6 +27,14 @@ modeles:
 	@blender -b --factory-startup -P blender/col.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'faces|Error'
 	@blender -b --factory-startup -P blender/montagnes.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E 'dénivelé|Error'
 	@blender -b --factory-startup -P blender/ciel.py -- $(CURDIR)/internal/rendu/modeles 2>&1 | grep -E '×|Error'
+
+## sources : refait les modèles avec les scripts, et leurs sources Blender (.blend) dans blender/sources/, à ouvrir et retoucher dans Blender ; écrase les retouches
+sources:
+	VOLKOV_SOURCES=$(CURDIR)/blender/sources $(MAKE) --no-print-directory modeles
+
+## exporter : refait les modèles (.glb) à partir des sources Blender retouchées (blender/sources/) ; un seul avec M=pickup-1
+exporter:
+	@blender -b --factory-startup -P blender/exporter.py -- $(CURDIR)/blender/sources $(CURDIR)/internal/rendu/modeles $(M) 2>&1 | grep -E 'faces|exporté|Error|aucun|pas de source'
 
 ## icone : redessine l'icône du jeu (internal/rendu/icone.png)
 icone:
@@ -63,11 +71,16 @@ captures: build
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -pluie 3 -vent 6 -heure 3 -vue-lunette -grossissement 10 -cible 8 -hausse 70 -capture exercice-averse-lunette.png
 	cd assets && ../bin/volkov -stand foret -calibre 308win -lunette tactique-525 -cible 4 -capture stand-foret.png
 	cd assets && ../bin/volkov -stand tour -calibre 308win -lunette tactique-525 -cible 4 -capture stand-tour.png
+	cd assets && ../bin/volkov -stand tour -calibre 308win -lunette tactique-525 -vue-lunette -grossissement 12 -cible 11 -calme -capture stand-tour-toit.png
 	cd assets && ../bin/volkov -stand montee -calibre 308win -lunette tactique-525 -cible 4 -neige -temp -8 -capture stand-versant-neige.png
 	cd assets && ../bin/volkov -mode grigori -capture stand-vue.png
 	cd assets && ../bin/volkov -mode grigori -vue-lunette -capture stand-lunette.png
 	cd assets && ../bin/volkov -chapitre 2 -vue-lunette -cible 2 -capture chapitre2-lunette.png
 	cd assets && ../bin/volkov -chapitre 2 -capture chapitre2-vue.png
+	cd assets && ../bin/volkov -chapitre 3 -vue-lunette -grossissement 25 -cible 3 -capture chapitre3-lunette.png
+	cd assets && ../bin/volkov -chapitre 4 -vue-lunette -cible 2 -capture chapitre4-lunette.png
+	cd assets && ../bin/volkov -chapitre 5 -vue-lunette -grossissement 25 -cible 1 -capture chapitre5-lunette.png
+	cd assets && ../bin/volkov -chapitre 6 -vue-lunette -grossissement 25 -cible 2 -capture chapitre6-lunette.png
 
 ## build : compile les programmes dans bin/
 build:
