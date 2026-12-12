@@ -29,8 +29,22 @@ func stand(t *testing.T, o OptionsStand) *Partie {
 // tirerSur vise le centre d'une cible, tire et attend l'impact.
 func tirerSur(t *testing.T, p *Partie, i int) (Impact, Entree) {
 	t.Helper()
+	return tirerTenu(t, p, i, nil)
+}
+
+// tirerTenu tire sur la plaque i en tenant compte, si cs est donné, de ce
+// que le réglage arrondi de la lunette n'a pas pu prendre (un quart de
+// repère du tambour, un clic de dérive) : le tireur vise d'autant à côté,
+// avec le réticule.
+func tirerTenu(t *testing.T, p *Partie, i int, cs *Conseil) (Impact, Entree) {
+	t.Helper()
 	pt := balistique.PointageVers(p.Oeil, p.Cibles[i].Plaque.Centre)
 	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	if cs != nil {
+		const deg = 180 / math.Pi / 1000
+		p.SiteDeg += (cs.hausse - p.ElevationMrad()) * deg
+		p.AzimutDeg += (cs.deriv - p.DeriveMrad()) * deg
+	}
 	if !p.Tirer() {
 		t.Fatal("tir refusé")
 	}

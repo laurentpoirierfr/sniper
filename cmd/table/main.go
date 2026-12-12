@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
 	"os"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
@@ -28,6 +29,7 @@ func main() {
 	lat := flag.Float64("lat", 36.5, "latitude du tireur, en degrés nord (Coriolis)")
 	azimut := flag.Float64("azimut", 0, "direction du tir, en degrés depuis le nord (Coriolis)")
 	sansEffets := flag.Bool("sans-effets", false, "sans dérive gyroscopique ni Coriolis")
+	poudre := flag.Float64("poudre", math.NaN(), "température de la poudre (°C ; défaut : celle de l'air)")
 	flag.Parse()
 
 	cat, err := munitions.Charger()
@@ -60,13 +62,21 @@ func main() {
 			Terre: balistique.VersTireur(balistique.RotationTerre(*lat), *azimut),
 		}
 	}
-	pts, err := balistique.Simuler(tir, *pas, *max)
+	// Le zéro se fait à 15 °C, avec la vitesse nominale ; la poudre, à la
+	// température de l'air, change ensuite la vitesse à la bouche.
+	az, err := balistique.AngleZero(tir.Proj, arme)
 	if err != nil {
 		log.Fatal(err)
 	}
+	if math.IsNaN(*poudre) {
+		*poudre = *temp
+	}
+	tir.Proj.VitesseMS = cal.VitesseA(mun, *poudre)
+	pts := balistique.SimulerAvecZero(tir, az, *pas, *max)
 	fmt.Printf("%s — %s   (zéro %.0f m au niveau de la mer)\n", cal.Nom, mun.Nom, cal.ZeroM)
-	fmt.Printf("Altitude %.0f m, %.0f °C, humidité %.0f %%, densité de l'air %.3f kg/m³, vent %.1f m/s de %.0f h, site %+.0f°\n\n",
+	fmt.Printf("Altitude %.0f m, %.0f °C, humidité %.0f %%, densité de l'air %.3f kg/m³, vent %.1f m/s de %.0f h, site %+.0f°\n",
 		*alt, *temp, *hum, atmo.Densite(), *vent, *heure, *site)
+	fmt.Printf("Poudre à %.0f °C : %.0f m/s à la bouche (%.0f m/s à 15 °C)\n\n", *poudre, tir.Proj.VitesseMS, mun.VitesseMS)
 	if !*sansEffets {
 		fmt.Printf("Stabilité %.2f (pas de %.0f mm), dérive gyroscopique et Coriolis à %.1f° N, tir vers %.0f°\n\n", sg, cal.PasRayureM()*1000, *lat, *azimut)
 	}

@@ -227,6 +227,10 @@ func reglages(p *jeu.Partie) []string {
 		}
 		optique += " · éclairage " + e
 	}
+	// Le canon, quand il a chauffé : l'air, la poudre et lui.
+	if x := p.Excedent(); p.Chauffe && x >= 1 {
+		optique += fmt.Sprintf(" · canon +%.0f °C", x)
+	}
 	return []string{
 		fmt.Sprintf("%s %s · %s", p.Calibre.Nom, p.Munition.Nom, p.Lunette.Nom),
 		hausse, derive, optique,

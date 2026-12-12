@@ -198,8 +198,12 @@ type Partie struct {
 	Fusil          Fusil
 	DispersionMrad float64
 	EcartVitesseMS float64
-	alea           *rand.Rand
-	effets         balistique.Effets
+	// Canon : la température du canon, en °C ; Chauffe : il chauffe à
+	// chaque coup, et cela compte (pas pour un tir parfait).
+	Canon   float64
+	Chauffe bool
+	alea    *rand.Rand
+	effets  balistique.Effets
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
 	riposteT float64
 }
@@ -293,7 +297,9 @@ func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, cali
 	}
 	p.Calibre, p.Munition, p.Lunette = cal, mun, l
 	p.Fusil = Fusils[l.ID]
+	p.Canon = p.Conditions.TempC
 	if p.Oscillation > 0 {
+		p.Chauffe = true
 		q := cal.Qualite(mun)
 		p.DispersionMrad = p.Fusil.DispersionMrad() * q.Facteur
 		p.EcartVitesseMS = q.EcartVitesseMS
@@ -468,7 +474,12 @@ func (p *Partie) Tirer() bool {
 		Proj: p.Munition.Projectile(p.Calibre), Arme: p.Arme, Atmo: p.Atmo,
 		ElevMrad: p.ElevationMrad(), DeriveMrad: p.DeriveMrad(),
 	}
+	// La poudre, plus ou moins chaude, change la vitesse à la bouche.
+	tir.Proj.VitesseMS = p.Calibre.VitesseA(p.Munition, p.TemperaturePoudre())
 	bouche, vel := pt.Depart(tir, p.angleZero)
+	if p.Chauffe {
+		p.Canon += p.Fusil.ChauffeC
+	}
 	// Le vent est figé pendant le vol, qui dure moins d'une seconde au
 	// stand, deux à mille cinq cents mètres.
 	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, p.disperser(vel))
@@ -507,6 +518,7 @@ func (p *Partie) CibleVisee() int {
 // avance de dt·ralenti (1 = vitesse normale).
 func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 	p.Temps += dt
+	p.refroidir(dt)
 	if p.retient {
 		p.souffle = math.Max(0, p.souffle-dt/6) // six secondes de souffle
 	} else {

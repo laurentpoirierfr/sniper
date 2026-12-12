@@ -91,3 +91,47 @@ func TestDispersionMunition(t *testing.T) {
 		t.Fatalf("100 m : %.4f / %.4f ; 800 m : %.4f / %.4f", d1, h1, d8, h8)
 	}
 }
+
+// La poudre froide : au col, à −8 °C, la 7N1 part près de 20 m/s moins
+// vite qu'à 15 °C ; la .338 de match, peu sensible, d'à peine 10.
+func TestPoudreFroide(t *testing.T) {
+	cases := []struct {
+		cal, mun string
+		min, max float64
+	}{{"762x54r", "7n1", 17, 20}, {"338lm", "300", 8, 10}}
+	for _, c := range cases {
+		p := ouvrir(t, "col", OptionsStand{Calibre: c.cal, Munition: c.mun, Lunette: "pso1", SansTremblement: true})
+		perte := p.Munition.VitesseMS - p.Calibre.VitesseA(p.Munition, p.TemperaturePoudre())
+		t.Logf("%s à %.0f °C : %.1f m/s de moins", p.Munition.Nom, p.Conditions.TempC, perte)
+		if perte < c.min || perte > c.max {
+			t.Errorf("%s : %.1f m/s", c.mun, perte)
+		}
+	}
+}
+
+// Le canon chaud : dix coups de SVD le chauffent de 40 °C ; le point
+// d'impact monte et part à droite, le mirage se lève, puis le canon
+// refroidit en quelques minutes.
+func TestCanonChaud(t *testing.T) {
+	p := ouvrir(t, "vallee", OptionsStand{Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", SansVent: true})
+	p.Oscillation, p.DispersionMrad, p.EcartVitesseMS = 0, 0, 0 // seul le canon
+	if err := p.Viser(0); err != nil {
+		t.Fatal(err)
+	}
+	_, froid := tirerSur(t, p, 0)
+	for range 8 {
+		tirerSur(t, p, 0)
+	}
+	_, chaud := tirerSur(t, p, 0)
+	monte, droite := (chaud.EcartHaut-froid.EcartHaut)*1000, (chaud.EcartDroite-froid.EcartDroite)*1000
+	t.Logf("canon à +%.0f °C : %.1f mm plus haut, %.1f mm à droite à %.0f m ; mirage %.2f", p.Excedent(), monte, droite, chaud.Distance, p.MirageCanon())
+	if p.Excedent() < 30 || monte < 5 || droite < 2 || p.MirageCanon() <= 0 {
+		t.Fatalf("excédent %.1f, monte %.1f mm, droite %.1f mm, mirage %.2f", p.Excedent(), monte, droite, p.MirageCanon())
+	}
+	for range 600 * 60 {
+		p.Avancer(1.0/60, 1)
+	}
+	if p.Excedent() > 10 || p.MirageCanon() > 0 {
+		t.Fatalf("après dix minutes : +%.1f °C", p.Excedent())
+	}
+}

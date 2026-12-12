@@ -37,6 +37,8 @@ func (p *Partie) passage(i int, elev, derive float64) (droite, haut float64, ok 
 	c := p.Cibles[i].Plaque
 	pt := balistique.PointageVers(p.Oeil, c.Centre)
 	tir := balistique.Tir{Proj: p.Munition.Projectile(p.Calibre), Arme: p.Arme, Atmo: p.Atmo, ElevMrad: elev, DeriveMrad: derive}
+	// Le conseil connaît la température de l'air, pas celle du canon.
+	tir.Proj.VitesseMS = p.Calibre.VitesseA(p.Munition, p.Conditions.TempC)
 	bouche, vel := pt.Depart(tir, p.angleZero)
 	champ := p.champVent()
 	if p.ConseilPoste {
@@ -152,7 +154,11 @@ func (p *Partie) correction(i int) *Reglage {
 		elev = p.Hausse.Mrad(int(e.Tambour))
 	}
 	der := p.Derive.Mrad(e.ClicsDerive)
-	r := p.reglagePour(elev-e.EcartHaut/e.Distance*1000, der-e.EcartDroite/e.Distance*1000)
+	// L'écart en hauteur est mesuré sur la plaque, verticale ; l'œil le voit
+	// raccourci par l'angle de tir, comme l'écart vu dans la lunette.
+	ligne := p.Cibles[i].Plaque.Centre.Sub(p.Oeil)
+	haut := e.EcartHaut * math.Hypot(ligne.X, ligne.Z) / ligne.Norme()
+	r := p.reglagePour(elev-haut/e.Distance*1000, der-e.EcartDroite/e.Distance*1000)
 	return &r
 }
 

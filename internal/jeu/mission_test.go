@@ -123,7 +123,7 @@ func TestRouteEnLacets(t *testing.T) {
 		}
 		cs, _ := p.Conseiller()
 		p.Appliquer(cs.Reglage)
-		tirerSur(t, p, i)
+		tirerTenu(t, p, i, &cs)
 	}
 	if m.Etat != Reussie || m.Coups != 3 {
 		t.Fatalf("état %v après %d coups, %+v", m.Etat, m.Coups, m.Objectifs)
