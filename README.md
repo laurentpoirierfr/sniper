@@ -125,7 +125,7 @@ Le canon rayé fait tourner la balle sur elle-même ; elle en tient sa stabilit�
 
 La Terre tourne sous la balle : à 36,5° de latitude nord, celle de la vallée, l'accélération de Coriolis (−2 Ω × v) la pousse à droite, de 7 cm à 1 000 m quelle que soit la direction, et, tirée vers l'est, elle tombe 10 cm moins bas que vers l'ouest. La ligne de tir des stands suit le nord.
 
-Chaque arme disperse d'elle-même, même tenue parfaitement : l'angle de départ s'écarte au hasard, selon une loi normale, de quoi faire en moyenne, sur cinq coups, un groupe de 0,5 minute d'angle pour la .308 de Lina, 0,8 pour le M24, 1 pour la TOZ, 1,1 pour la SVD, 1,5 pour le Mosin et 2,5 pour la VSS (`internal/jeu/armes.go`).
+Chaque arme disperse d'elle-même, même tenue parfaitement : l'angle de départ s'écarte au hasard, selon une loi normale, de quoi faire en moyenne, sur cinq coups, un groupe de 0,5 minute d'angle pour la .308 de Lina, 0,8 pour le M24, 1 pour la TOZ, 1,1 pour la SVD, 1,5 pour le Mosin et 2,5 pour la VSS (`internal/jeu/armes.go`), avec une munition de match ou de tireur d'élite. La munition s'y ajoute (`internal/munitions/qualite.go`) : le groupe est 1,3 fois plus large avec une munition de chasse ou standard, 1,4 avec la subsonique en .308, 1,6 avec la balle ordinaire de mitrailleuse ou de fusil d'assaut (LPS, 57-N-231, 7N6, M855, B-32) ; et la vitesse à la bouche varie d'un coup à l'autre, d'un écart type de 5 m/s pour une munition chargée avec soin à 12 m/s pour une munition de guerre, ce qui disperse en hauteur au loin : avec la 7N1 (7 m/s), 1,4 mm à 100 m, 14 cm à 800 m. Le conseil ne connaît que la vitesse nominale.
 
 Le conseil (R) et `go run ./cmd/table` tiennent compte de la dérive gyroscopique et de Coriolis, comme un calculateur balistique ; les tambours de hausse et les tables des fiches, non : à 1 000 m, le repère 10 de la PSO-1 tombe à la bonne hauteur, mais un demi-mètre à droite.
 
@@ -328,7 +328,7 @@ docs/                 histoire et fiches
    1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. Plus tard : la dispersion propre à chaque lot de munitions (une 7N1 de tireur d'élite groupe mieux qu'une LPS ordinaire), et l'écart de vitesse d'un coup à l'autre, qui disperse en hauteur au loin.
+2. Plus tard : la température de la poudre, qui change la vitesse à la bouche (plus lente par grand froid, au col), et l'échauffement du canon après plusieurs coups.
 
 ## Licence
 

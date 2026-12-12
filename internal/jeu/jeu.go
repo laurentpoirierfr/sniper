@@ -193,9 +193,11 @@ type Partie struct {
 	// Latitude : en degrés nord, pour l'effet de Coriolis.
 	Latitude float64
 	// Fusil : l'arme qui porte la lunette ; DispersionMrad, l'écart type de
-	// son angle de départ (0 : un tir parfait, sans tremblement).
+	// l'angle de départ, l'arme et la munition ensemble, et EcartVitesseMS,
+	// celui de la vitesse à la bouche (0 : un tir parfait, sans tremblement).
 	Fusil          Fusil
 	DispersionMrad float64
+	EcartVitesseMS float64
 	alea           *rand.Rand
 	effets         balistique.Effets
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
@@ -292,7 +294,9 @@ func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, cali
 	p.Calibre, p.Munition, p.Lunette = cal, mun, l
 	p.Fusil = Fusils[l.ID]
 	if p.Oscillation > 0 {
-		p.DispersionMrad = p.Fusil.DispersionMrad()
+		q := cal.Qualite(mun)
+		p.DispersionMrad = p.Fusil.DispersionMrad() * q.Facteur
+		p.EcartVitesseMS = q.EcartVitesseMS
 	}
 	p.effets = p.effetsBalle()
 	p.Arme = balistique.Arme{HauteurLunetteM: 0.05, ZeroM: cal.ZeroM, AtmoZero: balistique.Standard()}

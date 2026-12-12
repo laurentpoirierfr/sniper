@@ -50,3 +50,28 @@ func TestPasRayure(t *testing.T) {
 		}
 	}
 }
+
+// Chaque munition a sa qualité, et la munition de guerre ordinaire
+// disperse plus que celle du tireur d'élite.
+func TestQualites(t *testing.T) {
+	cat, err := Charger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cat.Calibres {
+		for _, m := range c.Munitions {
+			q, ok := qualites[c.ID][m.ID]
+			if !ok || q.Facteur < 1 || q.Facteur > 2 || q.EcartVitesseMS < 3 || q.EcartVitesseMS > 15 {
+				t.Errorf("%s %s : %+v", c.ID, m.ID, q)
+			}
+		}
+	}
+	svd, lps, err := cat.Trouver("762x54r", "lps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, n1, _ := cat.Trouver("762x54r", "7n1")
+	if a, b := svd.Qualite(lps), svd.Qualite(n1); a.Facteur <= b.Facteur || a.EcartVitesseMS <= b.EcartVitesseMS {
+		t.Fatalf("LPS %+v, 7N1 %+v", a, b)
+	}
+}

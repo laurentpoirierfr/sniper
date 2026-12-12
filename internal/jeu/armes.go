@@ -45,17 +45,19 @@ func (p *Partie) effetsBalle() balistique.Effets {
 }
 
 // disperser écarte la vitesse de départ d'un angle tiré au hasard, selon
-// la dispersion de l'arme.
+// la dispersion de l'arme et de la munition, et change un peu sa norme,
+// selon l'écart de vitesse de la munition.
 func (p *Partie) disperser(vel vec) vec {
-	if p.DispersionMrad <= 0 || p.alea == nil {
+	if p.DispersionMrad <= 0 && p.EcartVitesseMS <= 0 || p.alea == nil {
 		return vel
 	}
 	v := vel.Norme()
+	nv := v + p.alea.NormFloat64()*p.EcartVitesseMS
 	u := vel.Mul(1 / v)
 	droite := u.Vectoriel(vec{Y: 1})
 	droite = droite.Mul(1 / droite.Norme())
 	haut := droite.Vectoriel(u)
 	dh, dv := p.alea.NormFloat64()*p.DispersionMrad/1000, p.alea.NormFloat64()*p.DispersionMrad/1000
 	w := u.Add(droite.Mul(dh)).Add(haut.Mul(dv))
-	return w.Mul(v / w.Norme())
+	return w.Mul(nv / w.Norme())
 }
