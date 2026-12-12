@@ -289,3 +289,7 @@ docs/                 histoire et fiches
 2. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
 3. **Le stand de la tour : des cibles sur les toits.** Des plaques posées sur les toits des immeubles, à différentes hauteurs et distances : on tire de toit à toit, vers le bas, vers le haut ou à niveau, entre les immeubles qui arrêtent la balle. Un entraînement au tir urbain.
 4. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+
+## Licence
+
+Le Carnet de Volkov est publié sous la licence [PolyForm Noncommercial 1.0.0](LICENSE.md) : le code, les modèles et les textes peuvent être utilisés, étudiés, modifiés et partagés librement, à condition que ce ne soit pas dans un but commercial. Toute copie doit s'accompagner de la licence et de la mention de copyright placée en tête du fichier `LICENSE.md`. Pour un usage commercial, il faut l'accord de l'auteur.
