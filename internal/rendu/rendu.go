@@ -196,6 +196,9 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			}
 			if lancer {
 				choix := menu.choix()
+				if o.Carnet != nil {
+					choix.Fins = o.Carnet.Fins()
+				}
 				np, err := m.Fabrique(choix)
 				if err != nil {
 					menu.erreur = err.Error()
@@ -211,8 +214,13 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		dt := math.Min(float64(rl.GetFrameTime()), 0.05)
 		if o.Capture != "" {
 			dt = 1.0 / 60 // temps régulier, indépendant de la machine
-			if images == 30 {
+			// Une mission où l'on ne tire pas se capture sans tirer.
+			silence := e.p.Mission != nil && e.p.Mission.Silence != ""
+			if images == 30 && !silence {
 				e.tirer()
+			}
+			if silence && capture < 0 {
+				capture = 90
 			}
 			if b := e.p.Balle; o.CaptureVol && capture < 0 && b != nil && b.Pos.Sub(e.p.Oeil).Norme() > e.distTir*2/3 {
 				capture = images

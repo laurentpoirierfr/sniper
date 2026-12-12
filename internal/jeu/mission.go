@@ -117,6 +117,9 @@ type Mission struct {
 	// l'adversaire arrive en RipostePos, un peu plus tard.
 	Ripostes   []int
 	RipostePos vec
+	// Silence : si non vide, on ne tire pas : le premier coup qui part fait
+	// échouer la mission, pour cette raison.
+	Silence string
 
 	Etat   EtatMission
 	Raison string // pourquoi elle a échoué, en minuscules et sans point
@@ -169,6 +172,11 @@ func (m *Mission) dire(ev Evenement, cible int) bool {
 // tir compte un coup qui part.
 func (m *Mission) tir() {
 	m.Coups++
+	if m.Silence != "" && m.Etat == EnCours {
+		m.Etat, m.Raison = Echouee, m.Silence
+		m.dire(Echec, -1)
+		return
+	}
 	if m.Coups == 1 {
 		m.dire(PremierTir, -1)
 	}

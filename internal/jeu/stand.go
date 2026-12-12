@@ -22,6 +22,9 @@ type OptionsStand struct {
 	Conditions *Conditions
 	// Mission : identifiant d'une mission de Missions ; vide pour tirer librement.
 	Mission string
+	// Fins : les fins choisies aux missions à choix déjà réussies, par
+	// mission (voir Mission.Fin) : les chapitres suivants s'en souviennent.
+	Fins map[string]string
 }
 
 // Paysages : ce qui couvre le sol, pour le rendu.
@@ -94,6 +97,7 @@ var Stands = []Stand{
 	{"camp", "Le camp, de nuit", "Une nuit sans lune, depuis une butte : un camp éclairé par deux projecteurs et un feu, de 170 à 250 m. À la VSS, la balle tombe de près de 2 m.", planCamp},
 	{"versants", "Vallée contre vallée", "D'un versant à l'autre, par un après-midi chaud : trois cibles de 1 240 à 1 450 m, trois vents (notre versant, le fond, en face) et le mirage. Le conseil ne connaît que le vent du poste.", planVersants},
 	{"col", "Le col", "À 3 400 m, sous la neige : d'une épaule du col à l'autre, près de 800 m au-dessus de l'ensellement. Trois vents, dont celui du couloir, fort et en rafales. Le conseil ne connaît que le vent du poste.", planCol},
+	{"col-hiver", "Le col sous la neige", "Le col, le lendemain : la neige tombe, le vent est tombé. Dans l'ensellement, à 360 m, le convoi met les chaînes ; en face, à 780 m, l'autre épaule.", planColHiver},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.
@@ -307,6 +311,7 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 		Tour:        -1,
 		SansTable:   pl.sansTable,
 		TableMer:    pl.tableMer,
+		Fins:        o.Fins,
 	}
 	if p.Paysage == "" {
 		p.Paysage = Aride
@@ -399,8 +404,15 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 	if err := p.Equiper(cat, lun, cal, mun, l); err != nil {
 		return nil, err
 	}
-	pt := balistique.PointageVers(p.Oeil, p.Cibles[pl.premiere].Plaque.Centre)
-	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	// Le fusil pointe la première plaque ; sans plaque, le premier objet.
+	switch {
+	case len(p.Cibles) > 0:
+		pt := balistique.PointageVers(p.Oeil, p.Cibles[pl.premiere].Plaque.Centre)
+		p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	case len(p.Objets) > 0:
+		pt := balistique.PointageVers(p.Oeil, p.Objets[0].Boite.Centre)
+		p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	}
 	if o.Mission != "" {
 		f, ok := Missions[o.Mission]
 		if !ok {

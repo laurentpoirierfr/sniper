@@ -9,6 +9,7 @@ make jouer                                          # les chapitres de l'histoir
 make exercice                                       # le stand d'exercice : choix du stand, de l'arme et des conditions
 make grigori                                        # le chapitre 1, sans passer par le choix
 go run ./cmd/volkov -chapitre 1                     # un chapitre, même pas encore ouvert
+go run ./cmd/volkov -chapitre 7 -fin baisse         # l'épilogue, comme si Lina avait baissé son fusil au chapitre 6
 go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 go run ./cmd/volkov -stand montee -neige -temp -8   # le versant enneigé
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
@@ -157,6 +158,12 @@ D'abord le repérer : sa lunette renvoie le soleil, un éclat bref toutes les se
 
 ![Le fusil de l'Écho, sur ses sacs, à 779 m, dans la lunette à 25×](assets/chapitre6-lunette.png)
 
+### Épilogue : le col
+
+Le lendemain, la neige tombe sur le col, −4 °C, presque sans vent. Le convoi de *Pierres Claires* s'est arrêté dans l'ensellement, à 360 m, pour mettre les chaînes ; après lui, le col fermera jusqu'au printemps. On ne tire plus : le premier coup fait échouer l'épilogue. Il faut regarder, dans la lunette, deux secondes chaque fois : le premier camion, l'autre épaule, le dernier camion. L'autre épaule dépend de la fin du chapitre 6, que le carnet a retenue : Youssef debout près de ses sacs, si Lina a baissé son fusil ; ses sacs et son fusil brisé, laissés là, si elle a tiré. Grigori le dit autrement dans chaque cas.
+
+![Épilogue : Youssef debout sur l'autre épaule, sous la neige, à 25×](assets/epilogue-baisse.png)
+
 ### L'écran de choix
 
 Chaque choix affiche la cartouche dessinée à l'échelle (la même pour toutes), ses caractéristiques et son histoire, et le réticule de la lunette tel qu'on le voit au grossissement maximal, avec son histoire. Toutes les associations sont permises : une lunette à tambour gradué pour une autre munition ne tombe plus juste, et c'est au tireur de compenser.
@@ -298,7 +305,7 @@ docs/                 histoire et fiches
    1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. **L'épilogue et le prologue** : le col sous la neige, où passe le convoi, selon la fin choisie ; l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
+2. **Le prologue** : l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
 3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
 
 ## Licence

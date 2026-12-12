@@ -185,8 +185,20 @@ type Partie struct {
 
 	Impacts []Impact
 	Carnet  []Entree
+	// Fins : les fins choisies aux chapitres déjà joués (OptionsStand.Fins).
+	Fins map[string]string
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
 	riposteT float64
+}
+
+// Regarder pointe le point à observer de l'objectif k de la mission.
+func (p *Partie) Regarder(k int) error {
+	if p.Mission == nil || k < 0 || k >= len(p.Mission.Objectifs) || p.Mission.Objectifs[k].Observe == nil {
+		return fmt.Errorf("pas d'objectif %d à regarder", k+1)
+	}
+	pt := balistique.PointageVers(p.Oeil, p.Mission.Objectifs[k].Observe.Point)
+	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	return nil
 }
 
 // Observer fait avancer les objectifs d'observation de la mission : le

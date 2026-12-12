@@ -24,6 +24,8 @@ var version = "dev"
 func main() {
 	mode := flag.String("mode", "", "vide : les chapitres ; exercice : le stand d'exercice ; grigori : le chapitre 1")
 	chapitre := flag.Int("chapitre", 0, "joue ce chapitre tout de suite, même s'il n'est pas encore ouvert")
+	objectif := flag.Int("objectif", 0, "pointe ce que l'objectif n de la mission demande de regarder (1 = le premier)")
+	fin := flag.String("fin", "", "avec -chapitre : la fin choisie au chapitre 6, tir ou baisse, au lieu de celle du carnet")
 	stand := flag.String("stand", "", "stand de tir : vallee, foret, montee, descente, tour ou grigori")
 	neige := flag.Bool("neige", false, "sol enneigé")
 	calibre := flag.String("calibre", "", "identifiant du calibre ; donné, la partie commence sans écran de choix")
@@ -104,8 +106,12 @@ func main() {
 		if *chapitre < 1 || *chapitre > len(jeu.Chapitres) || jeu.Chapitres[*chapitre-1].Mission == "" {
 			log.Fatalf("chapitre %d : il n'existe pas encore", *chapitre)
 		}
-		c := jeu.Chapitres[*chapitre-1]
-		*stand, o.Mission = c.Stand, c.Mission
+		ch := jeu.Chapitres[*chapitre-1]
+		*stand, o.Mission = ch.Stand, ch.Mission
+		o.Fins = c.Fins()
+		if *fin != "" {
+			o.Fins["chapitre6"] = *fin
+		}
 	}
 	if _, err := jeu.TrouverStand(*stand); err != nil {
 		log.Fatal(err)
@@ -116,6 +122,9 @@ func main() {
 		p, err := jeu.Ouvrir(cat, lun, o)
 		if err == nil && *cible > 0 {
 			err = p.Viser(*cible - 1)
+		}
+		if err == nil && *objectif > 0 {
+			err = p.Regarder(*objectif - 1)
 		}
 		if err == nil && *hausse >= 0 {
 			p.PositionTambour = 0

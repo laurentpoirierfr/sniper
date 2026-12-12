@@ -1,9 +1,13 @@
 package jeu
 
+import "fmt"
+
 // Chapitre : une étape de l'histoire (docs/HISTOIRE.md). Mission est
 // l'identifiant de sa mission dans Missions, vide tant qu'il reste à faire.
 type Chapitre struct {
-	Numero      int
+	Numero int
+	// Etiquette : ce qui remplace le numéro à l'écran (« Épilogue »).
+	Etiquette   string
 	Titre, Arme string
 	Resume      string
 	Mission     string
@@ -31,6 +35,22 @@ var Chapitres = []Chapitre{
 	{Numero: 6, Titre: "L'Écho", Arme: ".338 Lapua",
 		Resume:  "Au col, dans le couloir du vent : repérer Youssef, faire taire sa radio, puis choisir.",
 		Mission: "chapitre6", Stand: "col"},
+	{Numero: 7, Etiquette: "Épilogue", Titre: "Le col", Arme: "La lunette seule",
+		Resume:  "La neige tombe, le convoi passe : regarder, sans tirer.",
+		Mission: "epilogue", Stand: "col-hiver"},
+}
+
+// Nom renvoie « 6 · L'Écho » ou « Épilogue · Le col ».
+func (c Chapitre) Nom() string {
+	return c.Marque() + " · " + c.Titre
+}
+
+// Marque renvoie le numéro du chapitre, ou son étiquette.
+func (c Chapitre) Marque() string {
+	if c.Etiquette != "" {
+		return c.Etiquette
+	}
+	return fmt.Sprint(c.Numero)
 }
 
 // Ouvert dit si le chapitre i (indice dans Chapitres) se joue : il

@@ -222,7 +222,7 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 			texteC, douce = encre, encreDouce
 		}
 		taille := min(22, (haut-10)*0.22)
-		titre := fmt.Sprintf("%d · %s", c.Numero, c.Titre)
+		titre := c.Nom()
 		t.encre(titre, r.X+18, r.Y+10, taille, texteC)
 		t.encre(c.Arme, r.X+18+t.largeur(titre, taille)+18, r.Y+10+taille*0.2, taille*0.75, douce)
 		t.encre(coupe(t, c.Resume, r.Width-36, taille*0.72), r.X+18, r.Y+8+taille*1.45, taille*0.72, douce)
@@ -249,7 +249,10 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 		c = rl.NewColor(196, 82, 52, 255)
 	}
 	rl.DrawRectangleRounded(e.bouton, 0.2, 8, c)
-	lb := fmt.Sprintf("Chapitre %d  →", jeu.Chapitres[e.chapitre].Numero)
+	lb := "Chapitre " + jeu.Chapitres[e.chapitre].Marque() + "  →"
+	if ch := jeu.Chapitres[e.chapitre]; ch.Etiquette != "" {
+		lb = ch.Etiquette + "  →"
+	}
 	t.ecrire(lb, e.bouton.X+(e.bouton.Width-t.largeur(lb, 22))/2, e.bouton.Y+11, 22, papier)
 	t.ecrire("Entrée ou double clic : jouer · ↑ ↓ : choisir · Tab : stand d'exercice · Échap : quitter", 32, h-42, 16, rl.Fade(papier, 0.5))
 	if e.erreur != "" {
