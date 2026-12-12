@@ -202,8 +202,11 @@ type Partie struct {
 	// chaque coup, et cela compte (pas pour un tir parfait).
 	Canon   float64
 	Chauffe bool
-	alea    *rand.Rand
-	effets  balistique.Effets
+	// CoupsDepuisNettoyage : les coups tirés depuis le dernier nettoyage
+	// du canon.
+	CoupsDepuisNettoyage int
+	alea                 *rand.Rand
+	effets               balistique.Effets
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
 	riposteT float64
 }
@@ -298,6 +301,7 @@ func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, cali
 	p.Calibre, p.Munition, p.Lunette = cal, mun, l
 	p.Fusil = Fusils[l.ID]
 	p.Canon = p.Conditions.TempC
+	p.CoupsDepuisNettoyage = coupsAuDepart
 	if p.Oscillation > 0 {
 		p.Chauffe = true
 		q := cal.Qualite(mun)
@@ -477,12 +481,14 @@ func (p *Partie) Tirer() bool {
 	// La poudre, plus ou moins chaude, change la vitesse à la bouche.
 	tir.Proj.VitesseMS = p.Calibre.VitesseA(p.Munition, p.TemperaturePoudre())
 	bouche, vel := pt.Depart(tir, p.angleZero)
-	if p.Chauffe {
-		p.Canon += p.Fusil.ChauffeC
-	}
 	// Le vent est figé pendant le vol, qui dure moins d'une seconde au
 	// stand, deux à mille cinq cents mètres.
 	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, p.disperser(vel))
+	// Le coup parti, le canon a chauffé et s'encrasse.
+	if p.Chauffe {
+		p.Canon += p.Fusil.ChauffeC
+	}
+	p.CoupsDepuisNettoyage++
 	p.Balle.AvecEffets(p.effets)
 	p.Trace = append(p.Trace[:0], bouche)
 
