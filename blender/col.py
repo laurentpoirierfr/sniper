@@ -15,7 +15,7 @@ import math
 import os
 import sys
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 import commun as c  # noqa: E402
@@ -270,29 +270,100 @@ def camion():
         c.pave(f"phare{s}", (3.52, s * 0.85, 1.15), (0.03, 0.25, 0.15), (0.8, 0.78, 0.7))
 
 
+def _aplatir(ob, centre, sx, sy, sz=1.0):
+    """Écrase un objet autour de centre : une forme tournée, ronde, devient
+    plus large que profonde, comme un torse."""
+    c0 = Vector(centre)
+    ob.data.transform(Matrix.Translation(c0) @ Matrix.Diagonal((sx, sy, sz, 1)) @ Matrix.Translation(-c0))
+    return ob
+
+
+def ovoide(nom, centre, rayons, couleur):
+    """Une boule étirée selon ses trois rayons."""
+    ob = c.boule(nom, centre, 1.0, couleur)
+    c0 = Vector(centre)
+    ob.data.transform(Matrix.Translation(c0) @ Matrix.Diagonal((*rayons, 1)) @ Matrix.Translation(-c0))
+    return ob
+
+
+def kalachnikov(repere, origine):
+    """Une kalachnikov le long de x local (bouche vers +x), posée par la
+    matrice repere en origine : crosse et garde-main en bois, boîte et
+    chargeur courbe en acier, tube d'emprunt, canon et guidon."""
+    BOIS_AK = (0.32, 0.17, 0.08)
+    ACIER = (0.11, 0.11, 0.11)
+    obs = [
+        c.profile("ak-crosse", [(-0.36, -0.1, -0.035, 0.018), (-0.12, -0.03, 0.012, 0.016)], BOIS_AK, 0.4),
+        c.profile("ak-poignee", [(-0.06, -0.03, -0.01, 0.014), (-0.1, -0.13, -0.1, 0.013)], BOIS_AK, 0.4),
+        c.profile("ak-boite", [(-0.12, -0.035, 0.022, 0.016), (0.12, -0.035, 0.026, 0.016)], ACIER, 0.5),
+        c.profile("ak-chargeur", [(0.0, -0.035, -0.03, 0.012), (0.04, -0.2, -0.16, 0.012), (0.09, -0.2, -0.17, 0.012)], ACIER, 0.4),
+        c.profile("ak-garde-main", [(0.12, -0.025, 0.018, 0.017), (0.3, -0.02, 0.015, 0.015)], BOIS_AK, 0.45),
+        c.cylindre("ak-emprunt", (0.12, 0, 0.027), (0.34, 0, 0.027), 0.009, ACIER, 8),
+        c.cylindre("ak-canon", (0.12, 0, 0), (0.5, 0, 0), 0.008, ACIER, 8),
+        c.pave("ak-guidon", (0.46, 0, 0.022), (0.02, 0.012, 0.04), ACIER),
+    ]
+    m = Matrix.Translation(Vector(origine)) @ repere.to_4x4()
+    for o in obs:
+        o.data.transform(m)
+
+
 def homme(chemise, gilet, pantalon, bonnet):
     """Un homme du barrage, debout : shalwar kameez, gilet, pakol, et une
-    kalachnikov à l'épaule. Il regarde +x."""
+    kalachnikov en bandoulière dans le dos. Il regarde +x. Les vêtements
+    sont tournés puis aplatis : plus larges que profonds, comme un corps."""
+    BARBE = (0.07, 0.06, 0.05)
+    CUIR = (0.18, 0.12, 0.07)
+    larg, prof = 1.15, 0.62  # le torse, aplati
     for s in (-1, 1):
-        c.cylindre(f"jambe{s}", (0, s * 0.1, 0.06), (0, s * 0.1, 0.62), 0.075, pantalon, cotes=8)
-        c.pave(f"chaussure{s}", (0.05, s * 0.1, 0.04), (0.26, 0.1, 0.08), NOIR, 0.02)
-        c.cylindre(f"bras{s}", (0, s * 0.23, 1.42), (0.06, s * 0.27, 0.92), 0.055, chemise, cotes=8)
-        c.boule(f"main{s}", (0.07, s * 0.27, 0.88), 0.045, PEAU)
-    c.cylindre("kameez", (0, 0, 0.5), (0, 0, 1.45), 0.21, chemise, cotes=12, rayon_b=0.18)
-    c.pave("gilet", (0, 0, 1.2), (0.3, 0.42, 0.46), gilet, 0.04)
-    c.cylindre("cou", (0, 0, 1.45), (0, 0, 1.53), 0.05, PEAU, cotes=8)
-    c.boule("tete", (0.01, 0, 1.62), 0.1, PEAU)
-    c.boule("barbe", (0.06, 0, 1.55), 0.07, (0.07, 0.06, 0.05))
-    c.cylindre("pakol", (0, 0, 1.66), (0, 0, 1.73), 0.115, bonnet, cotes=14)
-    c.boule("pakol-haut", (0, 0, 1.72), 0.1, bonnet)
-    # La kalachnikov, en bandoulière dans le dos.
-    c.cylindre("arme", (-0.2, 0.18, 0.95), (-0.17, -0.18, 1.55), 0.025, (0.16, 0.11, 0.07), cotes=6)
-    c.pave("chargeur", (-0.24, 0.05, 1.2), (0.05, 0.04, 0.16), NOIR)
+        y = s * 0.1
+        c.pave(f"chaussure{s}", (0.045, y, 0.045), (0.25, 0.1, 0.09), NOIR, 0.03)
+        # Le shalwar, ample, froncé à la cheville.
+        # Il s'arrête sous la kameez sans l'effleurer : ce qu'il toucherait
+        # serait noirci par l'éclairage cuit.
+        c.tour(f"jambe{s}", (0, y, 0.08), (0, y, 1.0), [
+            (0, 0.05), (0.03, 0.058), (0.2, 0.085), (0.45, 0.095), (0.6, 0.06)], pantalon, 12)
+        # Le bras, plié au coude, la manche large et le poignet.
+        epaule, coude, poignet = Vector((0, s * 0.215, 1.40)), Vector((0.02, s * 0.255, 1.13)), Vector((0.08, s * 0.245, 0.9))
+        # Les deux manches se referment l'une dans l'autre au coude.
+        c.tour(f"bras{s}", epaule, coude, [(0, 0.06), (0.27, 0.052), (0.3, 0.03)], chemise, 10)
+        c.tour(f"avant-bras{s}", coude, poignet, [(-0.03, 0.03), (0.0, 0.052), (0.2, 0.048), (0.24, 0.04)], chemise, 10)
+        ovoide(f"main{s}", poignet + Vector((0.008, 0, -0.06)), (0.03, 0.022, 0.05), PEAU)
+        ovoide(f"oreille{s}", (0.0, s * 0.082, 1.62), (0.018, 0.01, 0.028), PEAU)
+        ovoide(f"oeil{s}", (0.083, s * 0.033, 1.64), (0.006, 0.012, 0.007), BARBE)
+    # La kameez, évasée jusqu'aux genoux, puis le gilet par-dessus.
+    _aplatir(c.tour("kameez", (0, 0, 0.55), (0, 0, 2), [
+        (0, 0.215), (0.1, 0.205), (0.3, 0.186), (0.36, 0.181), (0.4, 0.178), (0.55, 0.185), (0.75, 0.2), (0.86, 0.192), (0.92, 0.125), (0.96, 0.06)],
+        chemise, 20), (0, 0, 0), prof, larg)
+    _aplatir(c.tour("gilet", (0, 0, 0.92), (0, 0, 2), [
+        (0, 0.193), (0.03, 0.19), (0.38, 0.212), (0.48, 0.205), (0.53, 0.14)], gilet, 20), (0, 0, 0), prof, larg)
+    # Le gilet est ouvert devant : la chemise se voit entre ses pans.
+    c.cylindre("plastron", (0.108, 0, 0.94), (0.124, 0, 1.36), 0.036, chemise, 8)
+    c.cylindre("cou", (0, 0, 1.46), (0, 0, 1.56), 0.05, PEAU, cotes=10)
+    ovoide("tete", (0.01, 0, 1.62), (0.095, 0.08, 0.105), PEAU)
+    c.tour("nez", (0.09, 0, 1.625), (1, 0, 1.6), [(0, 0.016), (0.022, 0.006)], PEAU, 8)
+    ovoide("barbe", (0.04, 0, 1.545), (0.06, 0.072, 0.055), BARBE)
+    ovoide("moustache", (0.088, 0, 1.592), (0.012, 0.03, 0.008), BARBE)
+    # Le pakol : le bord roulé, puis le dessus plat qui déborde un peu.
+    _aplatir(c.tour("pakol", (0, 0, 1.66), (0, 0, 2), [
+        (0, 0.098), (0.006, 0.108), (0.035, 0.112), (0.05, 0.106), (0.052, 0.1),
+        (0.07, 0.114), (0.088, 0.108), (0.1, 0.0)], bonnet, 18), (0, 0, 0), 0.94, 1.0)
+    # La bretelle, en travers de la poitrine, de l'épaule gauche à la
+    # hanche droite, collée au gilet.
+    pts = []
+    for k in range(5):
+        t = k / 4
+        y = 0.18 - 0.36 * t
+        z = 1.43 - 0.45 * t
+        x = 0.212 * prof * math.sqrt(max(0.0, 1 - (y / (0.212 * larg)) ** 2)) + 0.012
+        pts.append(Vector((x, y, z)))
+    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+        c.cylindre(f"bretelle{k}", a, b, 0.011, CUIR, 6)
+    # La kalachnikov dans le dos, en travers, la bouche en haut à droite.
+    axe = Vector((0.03, -0.36, 0.6)).normalized()
+    haut = Vector((-1, 0, 0))
+    cote = axe.cross(haut)
+    kalachnikov(Matrix((axe, cote, haut)).transposed(), (-0.17, 0.02, 1.22))
 
-
-args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if not args:
-    sys.exit("usage : blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]")
 
 MODELES = [
     ("pickup-1", pickup, 0.4, 3.5),
@@ -311,11 +382,20 @@ MODELES = [
     ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
     ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
 ]
-for k, (nom, faire, ombre, d) in enumerate(MODELES):
-    c.scene_vide(k + 1)
-    faire()
-    vue = None
-    if len(args) > 1:
-        vue = (os.path.join(args[1], f"{nom}.png"), Vector((d * 1.4, -d * 1.1, d * 0.8)), Vector((0, 0, d * 0.25)))
-    c.exporter(os.path.join(args[0], f"{nom}.glb"), ombre_sol=ombre, vue=vue)
-    _ = math  # (les formes n'ont pas besoin de plus)
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if not args:
+        sys.exit("usage : blender -b --factory-startup -P blender/col.py -- dossier [dossier_apercus]")
+    for k, (nom, faire, ombre, d) in enumerate(MODELES):
+        c.scene_vide(k + 1)
+        faire()
+        vue = None
+        if len(args) > 1:
+            vue = (os.path.join(args[1], f"{nom}.png"), Vector((d * 1.4, -d * 1.1, d * 0.8)), Vector((0, 0, d * 0.25)))
+        c.exporter(os.path.join(args[0], f"{nom}.glb"), ombre_sol=ombre, vue=vue)
+
+
+if __name__ == "__main__":  # importé, il ne fait que définir les modèles
+    main()
