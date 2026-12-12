@@ -30,14 +30,14 @@ Le jeu raconte la protection de cette vallée jusqu'à la réouverture du col, e
 
 | Chapitre | Titre | Arme et calibre | Ce que le joueur apprend |
 |---|---|---|---|
-| Prologue | L'arrivée | Jumelles | Estimer une distance avec l'échelle du réticule, repérer les cibles |
+| Prologue | L'arrivée | Jumelles | Avec Bilal, au-dessus du village : repérer, et estimer une distance avec l'échelle en millièmes des jumelles (la taille fois mille, divisée par les millièmes) |
 | 1 | Le stand du vieil homme | TOZ-8, .22 LR | Lire le vent de près (cerfs-volants, poussière, herbes), régler les tourelles |
 | 2 | La route en lacets | SVD + PSO-1, 7,62×54R | Utiliser le tambour de hausse et tirer vers le bas depuis une crête pour protéger un convoi |
 | 3 | L'air mince | SVD et .308 de Lina | Tirer à 3 000 m d'altitude, où les réglages du niveau de la mer ne tombent plus juste, et tirer vers le haut. Grigori est blessé |
 | 4 | Nuit sans lune | VSS, 9×39 subsonique | S'infiltrer en silence et libérer les démineurs retenus en otage. Trajectoire très courbe |
 | 5 | Vallée contre vallée | .338 Lapua | Tirer au-delà de 1 200 m avec un vent différent par zones et lire le mirage de chaleur. Révélation de l'identité de l'Écho |
 | 6 | L'Écho | .338 Lapua | Repérer un tireur au reflet de sa lunette, tirer à travers le couloir de vent du col, puis un choix final |
-| Épilogue | Le col | — | La neige tombe et le convoi passe |
+| Épilogue | Le col | La lunette seule | La neige tombe et le convoi passe : regarder, sans tirer. L'autre épaule montre ce que le choix du chapitre 6 a laissé |
 
 **Fin à choix :** on ne tire jamais sur un homme, Youssef pas plus qu'un autre. Au dernier tir, Lina choisit : briser le fusil de Youssef, posé sur ses sacs, en visant la cloche de sa lunette (un tir difficile, car la cible est petite et le couloir souffle), ou baisser le sien. Les deux fins existent. Si elle tire, Youssef se relève sans arme et lève la main vers eux. Si elle baisse le fusil, Grigori se lève à découvert, et son fils range le sien. L'épilogue s'en souvient.
 

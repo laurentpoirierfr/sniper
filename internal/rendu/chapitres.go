@@ -51,7 +51,7 @@ func (e *ecranMenu) etatChapitre(i int) (string, bool) {
 	case c.Mission == "":
 		return "À venir", false
 	case !jeu.Ouvert(i, e.reussie):
-		return fmt.Sprintf("Fermé : réussis d'abord le chapitre %d", i), false
+		return "Fermé : réussis d'abord le chapitre " + jeu.Chapitres[i-1].Marque(), false
 	}
 	if e.carnet == nil {
 		return "Pas encore joué", true
@@ -60,6 +60,8 @@ func (e *ecranMenu) etatChapitre(i int) (string, bool) {
 	switch {
 	case !ok:
 		return "Pas encore joué", true
+	case r.Reussie && r.Coups == 0:
+		return fmt.Sprintf("Réussi · %d essai%s", r.Essais, pluriel(r.Essais)), true
 	case r.Reussie:
 		return fmt.Sprintf("Réussi en %d cartouche%s · %d essai%s", r.Coups, pluriel(r.Coups), r.Essais, pluriel(r.Essais)), true
 	default:
@@ -222,7 +224,7 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 			texteC, douce = encre, encreDouce
 		}
 		taille := min(22, (haut-10)*0.22)
-		titre := fmt.Sprintf("%d · %s", c.Numero, c.Titre)
+		titre := c.Nom()
 		t.encre(titre, r.X+18, r.Y+10, taille, texteC)
 		t.encre(c.Arme, r.X+18+t.largeur(titre, taille)+18, r.Y+10+taille*0.2, taille*0.75, douce)
 		t.encre(coupe(t, c.Resume, r.Width-36, taille*0.72), r.X+18, r.Y+8+taille*1.45, taille*0.72, douce)
@@ -249,7 +251,10 @@ func (e *ecranMenu) pageChapitres(t texte, souris rl.Vector2, clic bool) (lancer
 		c = rl.NewColor(196, 82, 52, 255)
 	}
 	rl.DrawRectangleRounded(e.bouton, 0.2, 8, c)
-	lb := fmt.Sprintf("Chapitre %d  →", jeu.Chapitres[e.chapitre].Numero)
+	lb := "Chapitre " + jeu.Chapitres[e.chapitre].Marque() + "  →"
+	if ch := jeu.Chapitres[e.chapitre]; ch.Etiquette != "" {
+		lb = ch.Etiquette + "  →"
+	}
 	t.ecrire(lb, e.bouton.X+(e.bouton.Width-t.largeur(lb, 22))/2, e.bouton.Y+11, 22, papier)
 	t.ecrire("Entrée ou double clic : jouer · ↑ ↓ : choisir · Tab : stand d'exercice · Échap : quitter", 32, h-42, 16, rl.Fade(papier, 0.5))
 	if e.erreur != "" {

@@ -6,6 +6,7 @@ package jeu
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
 	"github.com/laurentpoirierfr/sniper/internal/monde"
@@ -185,8 +186,48 @@ type Partie struct {
 
 	Impacts []Impact
 	Carnet  []Entree
+	// Jumelles : on observe aux jumelles, sans arme : on ne tire pas.
+	Jumelles bool
+	// Fins : les fins choisies aux chapitres déjà joués (OptionsStand.Fins).
+	Fins map[string]string
+	// Latitude : en degrés nord, pour l'effet de Coriolis.
+	Latitude float64
+	// Fusil : l'arme qui porte la lunette ; DispersionMrad, l'écart type de
+	// son angle de départ (0 : un tir parfait, sans tremblement).
+	Fusil          Fusil
+	DispersionMrad float64
+	alea           *rand.Rand
+	effets         balistique.Effets
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
 	riposteT float64
+}
+
+// Regarder pointe ce qu'il faut observer, ou mesurer, pour l'objectif k de
+// la mission.
+func (p *Partie) Regarder(k int) error {
+	if p.Mission == nil || k < 0 || k >= len(p.Mission.Objectifs) {
+		return fmt.Errorf("pas d'objectif %d", k+1)
+	}
+	var q vec
+	switch o := p.Mission.Objectifs[k]; {
+	case o.Observe != nil:
+		q = o.Observe.Point
+	case o.Estime != nil:
+		q = o.Estime.Point
+	default:
+		return fmt.Errorf("l'objectif %d ne se regarde pas", k+1)
+	}
+	pt := balistique.PointageVers(p.Oeil, q)
+	p.AzimutDeg, p.SiteDeg = pt.AzimutDeg, pt.SiteDeg
+	return nil
+}
+
+// EstimationVisee renvoie l'objectif d'estimation que l'on regarde, ou −1.
+func (p *Partie) EstimationVisee() int {
+	if p.Mission == nil {
+		return -1
+	}
+	return p.Mission.EstimationVisee(p.Oeil, p.Pointage().Visee())
 }
 
 // Observer fait avancer les objectifs d'observation de la mission : le
@@ -249,6 +290,11 @@ func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, cali
 		return err
 	}
 	p.Calibre, p.Munition, p.Lunette = cal, mun, l
+	p.Fusil = Fusils[l.ID]
+	if p.Oscillation > 0 {
+		p.DispersionMrad = p.Fusil.DispersionMrad()
+	}
+	p.effets = p.effetsBalle()
 	p.Arme = balistique.Arme{HauteurLunetteM: 0.05, ZeroM: cal.ZeroM, AtmoZero: balistique.Standard()}
 	if p.angleZero, err = balistique.AngleZero(mun.Projectile(cal), p.Arme); err != nil {
 		return err
@@ -407,7 +453,7 @@ func (p *Partie) HeureVent(provenance float64) float64 {
 
 // Tirer lâche le coup, si aucune balle n'est déjà en vol.
 func (p *Partie) Tirer() bool {
-	if p.Balle != nil || (p.Mission != nil && !p.Mission.PeutTirer()) {
+	if p.Balle != nil || p.Jumelles || (p.Mission != nil && !p.Mission.PeutTirer()) {
 		return false
 	}
 	if p.Mission != nil {
@@ -421,7 +467,8 @@ func (p *Partie) Tirer() bool {
 	bouche, vel := pt.Depart(tir, p.angleZero)
 	// Le vent est figé pendant le vol, qui dure moins d'une seconde au
 	// stand, deux à mille cinq cents mètres.
-	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, vel)
+	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, p.disperser(vel))
+	p.Balle.AvecEffets(p.effets)
 	p.Trace = append(p.Trace[:0], bouche)
 
 	p.cibleVisee = p.CibleVisee()

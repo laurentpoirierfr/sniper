@@ -43,6 +43,7 @@ func (p *Partie) passage(i int, elev, derive float64) (droite, haut float64, ok 
 		champ = balistique.VentUniforme(p.VentActuel())
 	}
 	b := balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, champ, bouche, vel)
+	b.AvecEffets(p.effets)
 	cote := func(v balistique.Vec3) float64 { return v.Sub(c.Centre).Dot(c.Normale) }
 	avant := b.Pos
 	for b.T < 5 {

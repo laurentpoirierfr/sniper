@@ -25,10 +25,12 @@ const (
 
 // etat : ce que le rendu ajoute à la partie (vue, options, effets).
 type etat struct {
-	p             *jeu.Partie
-	decor         decor
-	ralenti       float64 // vitesse du temps pendant le suivi de la balle
-	lunette       bool
+	p       *jeu.Partie
+	decor   decor
+	ralenti float64 // vitesse du temps pendant le suivi de la balle
+	lunette bool
+	// jumelles : on regarde aux jumelles (J, ou le clic droit au prologue).
+	jumelles      bool
 	grossissement float64
 	cameraBalle   bool
 	suivie        bool    // la caméra suit la balle en vol
@@ -89,6 +91,8 @@ type Options struct {
 	Wayland bool
 	// Recommencer : refait la partie, pour rejouer une mission.
 	Recommencer func() (*jeu.Partie, error)
+	// Jumelles : la partie commence aux jumelles.
+	Jumelles bool
 	// Grossissement de départ, pour une lunette à grossissement variable (0 = minimal).
 	Grossissement float64
 }
@@ -158,6 +162,13 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			coupT: -10, foret: placerCedres(p.Arbres), rochers: placerRochers(p.Rochers), immeubles: imm, tour: tour, plantes: placerPlantes(p), objets: placerObjets(p), carnet: o.Carnet, mission: nouveauSuivi(), carnetOuvert: o.PageCarnet > 0, page: max(0, o.PageCarnet-1)}
 		brouillard.regler(p.Conditions)
 		son.preparerCoup(p.TirSonore(), p.Echos())
+		if p.Jumelles {
+			// Au prologue, pas de lunette : le clic droit lève les jumelles.
+			e.jumelles, e.lunette = o.Lunette, false
+		}
+		if o.Jumelles {
+			e.jumelles, e.lunette = true, false
+		}
 		if o.Capture != "" && p.Mission != nil {
 			e.mission.briefing = len(p.Mission.Briefing) // le jeu tire seul
 		}
@@ -196,6 +207,9 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 			}
 			if lancer {
 				choix := menu.choix()
+				if o.Carnet != nil {
+					choix.Fins = o.Carnet.Fins()
+				}
 				np, err := m.Fabrique(choix)
 				if err != nil {
 					menu.erreur = err.Error()
@@ -211,8 +225,13 @@ func Lancer(p *jeu.Partie, m *Menu, o Options) {
 		dt := math.Min(float64(rl.GetFrameTime()), 0.05)
 		if o.Capture != "" {
 			dt = 1.0 / 60 // temps régulier, indépendant de la machine
-			if images == 30 {
+			// Une mission où l'on ne tire pas se capture sans tirer.
+			silence := e.p.Mission != nil && e.p.Mission.Silence != "" || e.jumelles
+			if images == 30 && !silence {
 				e.tirer()
+			}
+			if silence && capture < 0 {
+				capture = 90
 			}
 			if b := e.p.Balle; o.CaptureVol && capture < 0 && b != nil && b.Pos.Sub(e.p.Oeil).Norme() > e.distTir*2/3 {
 				capture = images
@@ -263,7 +282,7 @@ func (e *etat) image(dt float64) {
 	if imp, ok := p.Avancer(dt, ralenti); ok {
 		e.impact(imp)
 	}
-	p.Observer(dt*ralenti, e.lunette && !e.suivie && e.finSuivi == 0)
+	p.Observer(dt*ralenti, (e.lunette || e.jumelles) && !e.suivie && e.finSuivi == 0)
 	if imp, ok := p.Riposte(); ok {
 		// La balle de l'autre, dans le sac, à un mètre : le coup sourd du
 		// sable, et rien d'autre ; on n'entend jamais tirer l'Écho.
@@ -337,7 +356,7 @@ func (e *etat) scene(cam rl.Camera3D) {
 	}
 	dessinerDecor(p, !cedres, !immeubles)
 	dessinerTable(p, e.modeles.poste)
-	if !e.lunette || !(!e.suivie && e.finSuivi == 0) {
+	if !p.Jumelles && !e.jumelles && (!e.lunette || !(!e.suivie && e.finSuivi == 0)) {
 		// À l'œil nu, le fusil est à l'épaule ; dans la lunette, on ne voit
 		// que ce qu'elle montre.
 		dessinerFusil(e.modeles.fusil(p.Lunette.ID), p.Pointage(), math.Max(0, 1-(p.Temps-e.coupT)/0.25))
@@ -401,14 +420,23 @@ func (e *etat) commandes() {
 	} else {
 		e.commandesOrbite()
 	}
-	if rl.IsMouseButtonPressed(rl.MouseButtonRight) && regarde {
-		e.lunette = !e.lunette
+	switch {
+	case !regarde:
+	case rl.IsMouseButtonPressed(rl.MouseButtonRight) && p.Jumelles:
+		e.jumelles = !e.jumelles
+	case rl.IsMouseButtonPressed(rl.MouseButtonRight):
+		// Des jumelles, le clic droit passe à la lunette.
+		e.lunette, e.jumelles = !e.lunette || e.jumelles, false
+	case rl.IsKeyPressed(rl.KeyJ) && !p.Jumelles:
+		// Les jumelles, pour chercher et mesurer ; on ne tire pas avec.
+		e.jumelles = !e.jumelles
+		e.lunette = false
 	}
 	if w := rl.GetMouseWheelMove(); w != 0 && e.lunette && regarde {
 		l := p.Lunette
 		e.grossissement = math.Max(l.GrossMin, math.Min(l.GrossMax, e.grossissement*math.Pow(1.15, float64(w))))
 	}
-	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) && regarde {
+	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) && regarde && !e.jumelles {
 		e.tirer()
 	}
 	touche := func(k int32) bool { return rl.IsKeyPressed(k) || rl.IsKeyPressedRepeat(k) }
@@ -495,6 +523,9 @@ func (e *etat) impact(imp jeu.Impact) {
 
 // champ renvoie le champ de vision vertical courant, en degrés.
 func (e *etat) champ() float64 {
+	if e.jumelles {
+		return champJumelles
+	}
 	if e.lunette {
 		l := e.p.Lunette
 		return l.ChampDeg * l.GrossMin / e.grossissement
@@ -516,10 +547,11 @@ func (e *etat) camera() rl.Camera3D {
 		return e.camSuivi
 	}
 	pt := p.Pointage()
-	if !e.lunette {
+	// Aux jumelles, à main levée, le tremblement se voit, sans parallaxe.
+	if !e.lunette && !e.jumelles {
 		// Sans lunette, le tremblement ne se voit presque pas.
 		pt = balistique.Pointage{Oeil: p.Oeil, AzimutDeg: p.AzimutDeg, SiteDeg: p.SiteDeg}
-	} else {
+	} else if e.lunette {
 		// Parallaxe : l'image glisse sous le réticule, qui reste l'axe du tir.
 		d, h := p.ErreurParallaxe()
 		pt.AzimutDeg -= d / 1000 * 180 / math.Pi
@@ -538,7 +570,10 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 	blanc := rl.NewColor(235, 232, 220, 255)
 	vueTireur := !e.suivie && e.finSuivi == 0
 
-	if vueTireur && e.lunette {
+	if vueTireur && e.jumelles {
+		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
+		dessinerJumelles(t, w, h, px)
+	} else if vueTireur && e.lunette {
 		// Pixels par mrad : la moitié de la hauteur de l'écran couvre la moitié du champ.
 		px := float32(float64(h/2) / math.Tan(float64(cam.Fovy)/2*math.Pi/180) / 1000)
 		dessinerReticule(p.Lunette, p.ChevronsAuDela, w/2, h/2, px, p.Eclairage)
@@ -576,6 +611,9 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		return
 	}
 	infos := reglages(p)
+	if e.jumelles {
+		infos = []string{"Jumelles 8×30 · échelle en millièmes", "Un millième : un mètre vu à mille mètres"}
+	}
 	if e.aideVent {
 		infos = append(infos, lignesVent(p))
 		if i := p.CibleVisee(); i >= 0 {
@@ -594,7 +632,7 @@ func (e *etat) interface2D(cam rl.Camera3D) {
 		t.panneau(w/2-l/2, h*0.16, []string{e.dernier}, 24)
 	}
 	if e.aide {
-		lignes := commandes()
+		lignes := commandes(e.jumelles || p.Jumelles, p.Jumelles)
 		l := float32(0)
 		for _, s := range lignes {
 			l = max(l, t.largeur(s, 16))

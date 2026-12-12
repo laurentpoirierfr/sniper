@@ -25,6 +25,9 @@ func main() {
 	site := flag.Float64("site", 0, "angle de site en degrés (+ vers le haut)")
 	max := flag.Float64("max", 1000, "distance maximale (m)")
 	pas := flag.Float64("pas", 100, "pas de la table (m)")
+	lat := flag.Float64("lat", 36.5, "latitude du tireur, en degrés nord (Coriolis)")
+	azimut := flag.Float64("azimut", 0, "direction du tir, en degrés depuis le nord (Coriolis)")
+	sansEffets := flag.Bool("sans-effets", false, "sans dérive gyroscopique ni Coriolis")
 	flag.Parse()
 
 	cat, err := munitions.Charger()
@@ -50,6 +53,13 @@ func main() {
 		Proj: mun.Projectile(cal), Arme: arme, Atmo: atmo, AngleSiteDeg: *site,
 		Vents: []balistique.Vent{{VitesseMS: *vent, DeHeure: *heure}},
 	}
+	sg := cal.Stabilite(mun, atmo)
+	if !*sansEffets {
+		tir.Effets = balistique.Effets{
+			Gyro:  balistique.CoeffGyro(sg),
+			Terre: balistique.VersTireur(balistique.RotationTerre(*lat), *azimut),
+		}
+	}
 	pts, err := balistique.Simuler(tir, *pas, *max)
 	if err != nil {
 		log.Fatal(err)
@@ -57,6 +67,9 @@ func main() {
 	fmt.Printf("%s — %s   (zéro %.0f m au niveau de la mer)\n", cal.Nom, mun.Nom, cal.ZeroM)
 	fmt.Printf("Altitude %.0f m, %.0f °C, humidité %.0f %%, densité de l'air %.3f kg/m³, vent %.1f m/s de %.0f h, site %+.0f°\n\n",
 		*alt, *temp, *hum, atmo.Densite(), *vent, *heure, *site)
+	if !*sansEffets {
+		fmt.Printf("Stabilité %.2f (pas de %.0f mm), dérive gyroscopique et Coriolis à %.1f° N, tir vers %.0f°\n\n", sg, cal.PasRayureM()*1000, *lat, *azimut)
+	}
 	fmt.Fprintf(os.Stdout, "%7s %8s %7s %6s %9s %9s %9s %9s %8s\n",
 		"Dist.", "Temps", "Vit.", "Mach", "Énergie", "Chute", "Hausse", "Dérive", "Correct.")
 	fmt.Fprintf(os.Stdout, "%7s %8s %7s %6s %9s %9s %9s %9s %8s\n",

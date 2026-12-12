@@ -30,3 +30,23 @@ func TestCatalogueComplet(t *testing.T) {
 		t.Fatal("munition par défaut de la .308 : 175 gr attendue")
 	}
 }
+
+// Chaque calibre a son pas de rayure, et ses munitions sont stables.
+func TestPasRayure(t *testing.T) {
+	cat, err := Charger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cat.Calibres {
+		if _, ok := pasRayure[c.ID]; !ok {
+			t.Errorf("%s : pas de rayure inconnu", c.ID)
+		}
+		for _, m := range c.Munitions {
+			sg := c.Stabilite(&m, balistique.Standard())
+			t.Logf("%s %s : stabilité %.2f", c.ID, m.ID, sg)
+			if sg < 1 {
+				t.Errorf("%s %s : stabilité %.2f", c.ID, m.ID, sg)
+			}
+		}
+	}
+}

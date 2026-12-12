@@ -77,6 +77,8 @@ func resumeMission(m *jeu.Mission) string {
 	switch {
 	case m.Fin == jeu.FinBaisse:
 		return fmt.Sprintf("« %s » : réussie, le fusil baissé, après %s.", m.Titre, cartouches)
+	case m.Etat == jeu.Reussie && m.Coups == 0:
+		return fmt.Sprintf("« %s » : réussie.", m.Titre)
 	case m.Etat == jeu.Reussie:
 		return fmt.Sprintf("« %s » : réussie en %s.", m.Titre, cartouches)
 	}
@@ -106,10 +108,21 @@ func (e *etat) commandesMission() bool {
 			e.mission.relancer = true
 		}
 		return true
+	case (e.lunette || e.jumelles) && e.p.EstimationVisee() >= 0 && (rl.IsKeyPressed(rl.KeyOne) || rl.IsKeyPressed(rl.KeyTwo) || rl.IsKeyPressed(rl.KeyThree)):
+		// Choisir une distance, la jumelle sur l'objet.
+		i := 0
+		switch {
+		case rl.IsKeyPressed(rl.KeyTwo):
+			i = 1
+		case rl.IsKeyPressed(rl.KeyThree):
+			i = 2
+		}
+		e.p.Mission.Estimer(e.p.EstimationVisee(), i)
+		return false
 	case e.p.Mission != nil && e.p.Mission.ChoixOuvert() && rl.IsKeyPressed(rl.KeyB):
 		// Baisser le fusil : on quitte la lunette, et l'on ne tire plus.
 		e.p.Mission.Baisser()
-		e.lunette = false
+		e.lunette, e.jumelles = false, false
 		return true
 	}
 	return false
@@ -140,6 +153,10 @@ func (e *etat) dessinerMission(w, h float32) {
 	}
 	if m.ChoixOuvert() {
 		lignes = append(lignes, "B : baisser le fusil")
+	}
+	if k := e.p.EstimationVisee(); k >= 0 && (e.lunette || e.jumelles) {
+		c := m.Objectifs[k].Estime.Choix
+		lignes = append(lignes, fmt.Sprintf("Distance ? 1 : %.0f m · 2 : %.0f m · 3 : %.0f m", c[0], c[1], c[2]))
 	}
 	larg := float32(0)
 	for _, l := range lignes {

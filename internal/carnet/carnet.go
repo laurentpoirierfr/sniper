@@ -162,6 +162,17 @@ func (c *Carnet) NoterFin(mission, fin string) error {
 	return c.Enregistrer()
 }
 
+// Fins renvoie les fins retenues, par mission.
+func (c *Carnet) Fins() map[string]string {
+	f := map[string]string{}
+	for m, r := range c.Missions {
+		if r.Fin != "" {
+			f[m] = r.Fin
+		}
+	}
+	return f
+}
+
 // Fin renvoie la fin retenue pour une mission à choix ("" : aucune).
 func (c *Carnet) Fin(mission string) string { return c.Missions[mission].Fin }
 

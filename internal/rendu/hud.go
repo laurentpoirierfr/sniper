@@ -299,9 +299,23 @@ func lignesVent(p *jeu.Partie) string {
 	return fmt.Sprintf("Vent : %s m/s, de %d h %02d", virgule("%.1f", v), heures, minutes)
 }
 
-func commandes() []string {
+// commandes : l'aide, avec ou sans les jumelles devant les yeux ;
+// sansArme : au prologue, il n'y a que les jumelles.
+func commandes(jumelles, sansArme bool) []string {
+	if jumelles {
+		retour, choix := "J : baisser les jumelles · clic droit : la lunette", "R : réglage conseillé pour la plaque visée"
+		if sansArme {
+			retour, choix = "clic droit : jumelles", "1, 2, 3 : la distance de ce qu'on mesure"
+		}
+		return []string{
+			"Souris : regarder · " + retour,
+			choix,
+			"Maj : retenir son souffle",
+			"V : aides (vent) · Tab : carnet · H : cette aide · Échap : retour",
+		}
+	}
 	return []string{
-		"Souris : viser · clic droit : lunette · clic gauche : tirer",
+		"Souris : viser · clic droit : lunette · clic gauche : tirer · J : jumelles",
 		"↑ ↓ : hausse · ← → : dérive · molette : grossissement",
 		"Maj : retenir son souffle · C : caméra qui suit la balle",
 		"R : réglage conseillé · T : correction du dernier tir",
@@ -325,4 +339,64 @@ func abs(v int) int {
 		return -v
 	}
 	return v
+}
+
+// champJumelles : le champ vertical des jumelles 8×30, en degrés.
+const champJumelles = 7.0
+
+// dessinerJumelles : les deux champs ronds des jumelles, qui se recouvrent,
+// et leur échelle en millièmes (pxMrad pixels chacun) : une ligne graduée
+// de −40 à +40, un trait par millième, plus long tous les cinq, chiffré
+// tous les dix ; au milieu, une échelle verticale de 0 à 20 pour mesurer
+// une hauteur, la base posée sur la ligne.
+func dessinerJumelles(t texte, w, h, px float32) {
+	encre := rl.NewColor(20, 20, 20, 230)
+	cx, cy := w/2, h/2
+	for k := -40; k <= 40; k++ {
+		x := cx + float32(k)*px
+		long := float32(3)
+		switch {
+		case k%10 == 0:
+			long = 9
+		case k%5 == 0:
+			long = 6
+		}
+		rl.DrawLineEx(rl.NewVector2(x, cy), rl.NewVector2(x, cy-long), 1.2, encre)
+		if k%10 == 0 && k != 0 {
+			n := fmt.Sprint(abs(k))
+			t.ecrireSansOmbre(n, x-t.largeur(n, 13)/2, cy+4, 13, encre)
+		}
+	}
+	rl.DrawLineEx(rl.NewVector2(cx-40*px, cy), rl.NewVector2(cx+40*px, cy), 1.2, encre)
+	rl.DrawLineEx(rl.NewVector2(cx, cy), rl.NewVector2(cx, cy-20*px), 1.2, encre)
+	for k := 1; k <= 20; k++ {
+		y := cy - float32(k)*px
+		long := float32(3)
+		if k%5 == 0 {
+			long = 7
+			n := fmt.Sprint(k)
+			t.ecrireSansOmbre(n, cx-long-4-t.largeur(n, 13), y-7, 13, encre)
+		}
+		rl.DrawLineEx(rl.NewVector2(cx-long, y), rl.NewVector2(cx, y), 1.2, encre)
+	}
+	// Le masque : deux cercles de rayon r, écartés, qui se recouvrent ; on
+	// noircit, ligne par ligne, ce qui est hors de leur réunion.
+	r := h * 0.47
+	ecart := r * 0.62
+	for y := float32(0); y < h; y += 2 {
+		dy := y + 1 - cy
+		if dy*dy >= r*r {
+			rl.DrawRectangle(0, int32(y), int32(w), 2, rl.Black)
+			continue
+		}
+		d := float32(math.Sqrt(float64(r*r - dy*dy)))
+		g, dr := cx-ecart-d, cx+ecart+d
+		rl.DrawRectangle(0, int32(y), int32(g), 2, rl.Black)
+		rl.DrawRectangle(int32(dr), int32(y), int32(w-dr)+1, 2, rl.Black)
+	}
+}
+
+// ecrireSansOmbre : un texte gravé dans le réticule, sans ombre portée.
+func (t texte) ecrireSansOmbre(s string, x, y, taille float32, c rl.Color) {
+	rl.DrawTextEx(t.police, s, rl.NewVector2(x, y), taille, 1, c)
 }

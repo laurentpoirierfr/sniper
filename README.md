@@ -8,7 +8,9 @@ Jeu de tir de précision en 3D, en Go. Afghanistan, lunette russe, balistique r�
 make jouer                                          # les chapitres de l'histoire
 make exercice                                       # le stand d'exercice : choix du stand, de l'arme et des conditions
 make grigori                                        # le chapitre 1, sans passer par le choix
+go run ./cmd/volkov -mode prologue                  # le prologue, aux jumelles
 go run ./cmd/volkov -chapitre 1                     # un chapitre, même pas encore ouvert
+go run ./cmd/volkov -chapitre 7 -fin baisse         # l'épilogue, comme si Lina avait baissé son fusil au chapitre 6
 go run ./cmd/volkov -stand tour -calibre 308win -lunette tactique-525   # sans passer par le choix
 go run ./cmd/volkov -stand montee -neige -temp -8   # le versant enneigé
 go run ./cmd/volkov -calme                          # sans vent, pour régler l'arme
@@ -99,6 +101,12 @@ Chaque cran s'entend : le clic sec des tourelles, le cran plus sourd du tambour 
 
 La parallaxe : l'image de la cible ne se forme dans le plan du réticule qu'à la distance de mise au point de la lunette. Ailleurs, quand l'œil n'est pas centré derrière l'oculaire, l'image glisse sous le réticule et le tir part à côté, d'autant plus que l'objectif est grand et la cible loin de la distance de mise au point : jusqu'à 0,25 mrad, 25 cm à 1 000 m, pour la lunette tactique (objectif de 56 mm) réglée à 100 m. Une ombre en croissant au bord du champ montre que l'œil est décentré ; retenir son souffle stabilise la tête. Les lunettes militaires et la TOZ ont une mise au point fixe (300 m et 50 m) ; la lunette tactique a une molette, de 10 m à l'infini, qu'on règle sur la distance de la cible.
 
+### Les jumelles
+
+Partout où l'on tire, J lève les jumelles, et les baisse : des 8×30 au champ de 7°, bien plus large que la lunette à fort grossissement, tenues à main levée (le tremblement se voit). On y cherche les cibles, on lit les drapeaux et les cerfs-volants d'un bout à l'autre de la ligne, on repère un reflet. Leur échelle en millièmes, horizontale de −40 à +40 et verticale de 0 à 20, sert à estimer une distance : la taille en mètres, fois mille, divisée par les millièmes. On ne tire pas aux jumelles : le clic droit passe à la lunette, à la même visée. Le conseil (R) se donne aussi aux jumelles, pour la plaque visée.
+
+![La vallée aux jumelles : les plaques, les drapeaux et l'échelle en millièmes](assets/stand-jumelles.png)
+
 ### Lire le vent
 
 Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est sa force, comme sur un vrai pas de tir :
@@ -109,13 +117,29 @@ Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est s
 
 ### Le réglage conseillé
 
-Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand, le vent du moment, la dérive gyroscopique et Coriolis, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+
+### La balle qui tourne, la Terre qui tourne, l'arme qui disperse
+
+Le canon rayé fait tourner la balle sur elle-même ; elle en tient sa stabilité, et elle dérive du côté où elle tourne : à droite, pour toutes les armes du jeu. Le facteur de stabilité vient de la formule de Miller (masse, diamètre, longueur de la balle, pas de rayure du canon, vitesse et densité de l'air), la dérive de celle de Litz, 1,25 (SG + 1,2) t^1,83 pouces. La longueur de la balle est estimée d'après sa masse ; le pas de rayure est celui des armes de chaque calibre (`internal/munitions/rayures.go`). Toutes les munitions sont stables, de 1,4 (la 105 gr en .243) à 4,7 (la 7,62×39) ; l'air mince de la montagne les stabilise encore. À 1 000 m, la .308 de 175 gr part de 36 cm à droite ; à 1 500 m, la .338 de 300 gr, de 84 cm, vent compris.
+
+La Terre tourne sous la balle : à 36,5° de latitude nord, celle de la vallée, l'accélération de Coriolis (−2 Ω × v) la pousse à droite, de 7 cm à 1 000 m quelle que soit la direction, et, tirée vers l'est, elle tombe 10 cm moins bas que vers l'ouest. La ligne de tir des stands suit le nord.
+
+Chaque arme disperse d'elle-même, même tenue parfaitement : l'angle de départ s'écarte au hasard, selon une loi normale, de quoi faire en moyenne, sur cinq coups, un groupe de 0,5 minute d'angle pour la .308 de Lina, 0,8 pour le M24, 1 pour la TOZ, 1,1 pour la SVD, 1,5 pour le Mosin et 2,5 pour la VSS (`internal/jeu/armes.go`).
+
+Le conseil (R) et `go run ./cmd/table` tiennent compte de la dérive gyroscopique et de Coriolis, comme un calculateur balistique ; les tambours de hausse et les tables des fiches, non : à 1 000 m, le repère 10 de la PSO-1 tombe à la bonne hauteur, mais un demi-mètre à droite.
 
 ### Les chapitres
 
-Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, en pied sur un rocher au-dessus de la vallée, dans sa tenue de camouflage (`internal/rendu/modeles/lina.jpg`, embarqué dans le binaire). Le portrait reste entier à droite, devant la même image floue qui remplit la place libre. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; ceux qui restent à écrire sont « à venir ». Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
+Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, en pied sur un rocher au-dessus de la vallée, dans sa tenue de camouflage (`internal/rendu/modeles/lina.jpg`, embarqué dans le binaire). Le portrait reste entier à droite, devant la même image floue qui remplit la place libre. Chaque chapitre montre son arme, ce qu'on y apprend, et ce que le carnet en garde : pas encore joué, le nombre d'essais, ou la réussite avec le moins de cartouches qu'il a fallu. Un chapitre s'ouvre quand le précédent est réussi ; le prologue se joue si l'on veut, le chapitre 1 est ouvert d'emblée. Entrée, ou un double clic, lance le chapitre choisi ; Tab passe au stand d'exercice, et revient.
 
 ![Les chapitres](assets/chapitres.png)
+
+### Prologue : l'arrivée
+
+Lina vient de monter avec le convoi de *Pierres Claires*. Bilal, le fils du meunier, l'emmène sur une butte au-dessus de Darra-ye Sang, à 2 200 m. Pas d'arme : des jumelles 8×30, au champ de 7°, dont l'échelle compte en millièmes (un millième : un mètre vu à mille mètres). On ne tire pas. Il faut repérer le village et l'homme qui guette près du pick-up des Hommes du Col, en les gardant deux secondes dans les jumelles, et estimer trois distances : celle du camion de l'ONG (3,3 m de haut, à 420 m), du pick-up (1,85 m, à 650 m) et de la maison du meunier (6 m jusqu'au toit, à 900 m). La règle : la taille en mètres, fois mille, divisée par les millièmes lus dans l'échelle. L'échelle verticale, au milieu, se pose sur la base de l'objet ; les jumelles sur l'objet, on choisit parmi trois distances avec 1, 2 ou 3. Une mauvaise réponse ne fait pas échouer : Lina redit la taille, et l'on mesure à nouveau. Au-dessus des toits volent les cerfs-volants des enfants.
+
+![Le camion de Pierres Claires dans les jumelles, l'échelle en millièmes posée dessus](assets/prologue-jumelles.png)
 
 ### La route en lacets
 
@@ -156,6 +180,12 @@ Le chapitre 6 : le col, à 3 400 m, −8 °C, sous la neige. D'une épaule du co
 D'abord le repérer : sa lunette renvoie le soleil, un éclat bref toutes les sept secondes. Il faut garder le réticule sur lui, dans la lunette, deux secondes. Puis faire taire la radio. Après le premier coup, et après le troisième, l'Écho répond : une balle dans le sac, à un mètre de Lina, et jamais de détonation. Le dernier objectif est un choix : briser son fusil en visant la cloche de sa lunette, un disque de 8 cm à 46 cm du sol, ou baisser le sien (B). Les deux fins réussissent la mission ; le carnet retient laquelle. Toucher Youssef la fait échouer. Couché, il ne dépasse pas 40 cm : une balle qui manque le fusil de côté passe au-dessus de lui.
 
 ![Le fusil de l'Écho, sur ses sacs, à 779 m, dans la lunette à 25×](assets/chapitre6-lunette.png)
+
+### Épilogue : le col
+
+Le lendemain, la neige tombe sur le col, −4 °C, presque sans vent. Le convoi de *Pierres Claires* s'est arrêté dans l'ensellement, à 360 m, pour mettre les chaînes ; après lui, le col fermera jusqu'au printemps. On ne tire plus : le premier coup fait échouer l'épilogue. Il faut regarder, dans la lunette, deux secondes chaque fois : le premier camion, l'autre épaule, le dernier camion. L'autre épaule dépend de la fin du chapitre 6, que le carnet a retenue : Youssef debout près de ses sacs, si Lina a baissé son fusil ; ses sacs et son fusil brisé, laissés là, si elle a tiré. Grigori le dit autrement dans chaque cas.
+
+![Épilogue : Youssef debout sur l'autre épaule, sous la neige, à 25×](assets/epilogue-baisse.png)
 
 ### L'écran de choix
 
@@ -298,8 +328,7 @@ docs/                 histoire et fiches
    1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. **L'épilogue et le prologue** : le col sous la neige, où passe le convoi, selon la fin choisie ; l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
-3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+2. Plus tard : la dispersion propre à chaque lot de munitions (une 7N1 de tireur d'élite groupe mieux qu'une LPS ordinaire), et l'écart de vitesse d'un coup à l'autre, qui disperse en hauteur au loin.
 
 ## Licence
 
