@@ -71,6 +71,7 @@ captures: build
 	cd assets && ../bin/volkov -calibre 308win -lunette tactique-525 -pluie 3 -vent 6 -heure 3 -vue-lunette -grossissement 10 -cible 8 -hausse 70 -capture exercice-averse-lunette.png
 	cd assets && ../bin/volkov -stand foret -calibre 308win -lunette tactique-525 -cible 4 -capture stand-foret.png
 	cd assets && ../bin/volkov -stand tour -calibre 308win -lunette tactique-525 -cible 4 -capture stand-tour.png
+	cd assets && ../bin/volkov -stand tour -calibre 308win -lunette tactique-525 -vue-lunette -grossissement 12 -cible 11 -calme -capture stand-tour-toit.png
 	cd assets && ../bin/volkov -stand montee -calibre 308win -lunette tactique-525 -cible 4 -neige -temp -8 -capture stand-versant-neige.png
 	cd assets && ../bin/volkov -mode grigori -capture stand-vue.png
 	cd assets && ../bin/volkov -mode grigori -vue-lunette -capture stand-lunette.png

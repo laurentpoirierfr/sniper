@@ -64,7 +64,9 @@ func TestStands(t *testing.T) {
 				}
 				var nominal float64
 				if _, err := fmt.Sscanf(c.Nom, "Plaque de %f m", &nominal); err != nil {
-					t.Fatal(err)
+					if _, err := fmt.Sscanf(c.Nom, "Toit à %f m", &nominal); err != nil {
+						t.Fatal(c.Nom, err)
+					}
 				}
 				if math.Abs(c.Distance-nominal) > 2 {
 					t.Errorf("%s à %.1f m en ligne droite", c.Nom, c.Distance)

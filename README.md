@@ -47,7 +47,7 @@ On choisit d'abord le stand, puis le calibre, la munition et la lunette dans des
 | La forêt de cèdres | couloirs de tir dans la forêt ; les troncs arrêtent la balle | 10, de 50 à 500 m |
 | Le versant | tir vers le haut, de +12° à +30° | 8, de 100 à 800 m |
 | La crête | tir vers le bas, de −25° à −14°, depuis le rebord | 8, de 100 à 800 m |
-| La tour | sur le toit d'une tour de 60 m en lisière de ville ; les immeubles arrêtent la balle | 8, de 100 à 800 m |
+| La tour | sur le toit d'une tour de 60 m en lisière de ville ; les immeubles arrêtent la balle | 8 au sol, de 100 à 800 m, et 6 sur les toits, de 150 à 700 m |
 | Le stand du vieil homme | le stand de Grigori, vallée étroite | 3, à 50, 100 et 150 m |
 
 En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composante horizontale du trajet : il faut moins de hausse qu'à plat pour la même distance, à peu près dans le rapport du cosinus de l'angle (la règle du tireur). Chaque stand a sa météo, que l'on règle ensuite ; avec « Sol : enneigé », n'importe quel stand passe sous la neige, et sous 1 °C la pluie tombe en neige.
@@ -55,6 +55,10 @@ En pente, vers le haut comme vers le bas, la pesanteur ne courbe que la composan
 ![La forêt de cèdres](assets/stand-foret.png)
 
 ![La tour : la ville vue du toit](assets/stand-tour.png)
+
+À la tour, six plaques de plus sont posées au milieu des toits, de 150 à 700 m, un immeuble haut puis un bas, à l'écart de la cage d'escalier et des réservoirs : de 5 à 30 m au-dessus des rues, le tir descend de 5 à 27 %. Chaque plaque est choisie visible du poste, et les immeubles d'entre-deux arrêtent la balle : un entraînement au tir urbain, de toit à toit.
+
+![Une plaque sur le toit d'une tour, à 351 m, dans la lunette à 12×](assets/stand-tour-toit.png)
 
 ![Le versant enneigé, tir vers le haut](assets/stand-versant-neige.png)
 
@@ -295,8 +299,7 @@ docs/                 histoire et fiches
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
 2. **L'épilogue et le prologue** : le col sous la neige, où passe le convoi, selon la fin choisie ; l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
-3. **Le stand de la tour : des cibles sur les toits.** Des plaques posées sur les toits des immeubles, à différentes hauteurs et distances : on tire de toit à toit, vers le bas, vers le haut ou à niveau, entre les immeubles qui arrêtent la balle. Un entraînement au tir urbain.
-4. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+3. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
 
 ## Licence
 

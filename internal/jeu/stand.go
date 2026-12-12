@@ -49,6 +49,9 @@ type plan struct {
 	conditions Conditions
 	defaut     [3]string // calibre, munition, lunette par défaut
 	premiere   int       // cible visée au départ
+	// toits : au stand de la tour, les distances des plaques posées sur les
+	// toits des immeubles.
+	toits []float64
 	// peupler pose les objets et leurs cibles, une fois le relief fait.
 	peupler func(p *Partie, tx float64)
 	// cerfsVolants : les drapeaux sont des cerfs-volants.
@@ -255,6 +258,7 @@ func planTour() plan {
 		drapeaux:    drapeauxJusqua(800),
 		decalDrap:   32,
 		hauteurTour: 60,
+		toits:       []float64{150, 250, 350, 450, 550, 700},
 		sansTable:   true,
 		paysage:     Ville,
 		conditions:  Conditions{AltitudeM: 1800, TempC: 24, HumiditePct: 30, VentMS: 5, VentHeure: 3, Rafales: RafalesMoyennes},
@@ -375,6 +379,7 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 		p.planterForet(pl.vallee.Graine, portee, pl.vallee.DemiCouloir+60)
 	case Ville:
 		p.batirVille(pl.vallee.Graine, portee)
+		p.poserSurLesToits(pl.toits)
 	}
 	switch p.Paysage {
 	case Aride:
