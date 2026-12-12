@@ -7,6 +7,7 @@ import "fmt"
 var Missions = map[string]func(p *Partie) *Mission{
 	"chapitre1": lecon,
 	"chapitre2": routeEnLacets, "chapitre3": airMince, "chapitre4": nuitSansLune, "chapitre5": valleeContreVallee,
+	"chapitre6": lEcho,
 }
 
 // routeEnLacets : le chapitre 2. Depuis la crête, Lina met hors d'usage

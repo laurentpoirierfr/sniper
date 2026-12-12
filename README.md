@@ -117,7 +117,7 @@ Le jeu s'ouvre sur les chapitres de l'histoire, à côté du portrait de Lina, e
 
 Le chapitre 2 : à 2 600 m, au rebord d'une crête, au-dessus de la route en lacets qui descend vers la vallée. Les Hommes du Col ont barré le deuxième lacet avec des fûts, et le convoi de *Pierres Claires* attend plus bas. Au Dragounov et à la PSO-1, dix cartouches de 7N1, il faut mettre hors d'usage leur matériel sans toucher personne : le moteur du pick-up (323 m), la radio (450 m), sous son abri de bâche bleue, et le générateur (515 m), devant la tente, de 21° à 18° sous l'horizon. Toucher un des deux hommes du barrage, ou un camion du convoi, fait échouer la mission. Le matériel touché fume. Le vent remonte la vallée ; les cerfs-volants de Bilal, au bout de leur ficelle, le montent : plus il souffle, plus ils se couchent.
 
-Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente, comme le panneau solaire, la parabole et le relais du chapitre 3 et les projecteurs du chapitre 4 et la mitrailleuse du chapitre 5, sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
+Le pick-up, la radio, le générateur, les fûts, les camions, les hommes, l'abri et la tente, comme le panneau solaire, la parabole et le relais du chapitre 3 et les projecteurs du chapitre 4 et la mitrailleuse du chapitre 5, et l'Écho couché derrière son fusil et ses sacs au chapitre 6, sont des modèles de `blender/col.py`. Pour la balle, chacun est une boîte tournée comme lui ; la partie à toucher (le moteur sous le capot, le poste de radio, le groupe) est un disque invisible posé là où la ligne de visée entre dans l'objet.
 
 ![La radio, sous son abri de bâche bleue, dans la PSO-1](assets/chapitre2-lunette.png)
 
@@ -144,6 +144,14 @@ Le chapitre 5 : un après-midi chaud, à 1 900 m, 24 °C. Lina tire d'un versant
 Le vent change le long de la ligne de tir : sur notre versant, 3 m/s de la gauche ; au fond, 6 m/s de la droite, qui remonte la rivière à contre-sens ; en face, 2,5 m/s de la gauche. Chaque zone a ses rafales, décalées, et ses drapeaux ; la balle, en vol pendant plus de deux secondes, traverse les trois. Le conseil (R) ne connaît que le vent du poste : il fait manquer de 2 à 2,7 m sur le côté. Restent les drapeaux de chaque zone, le mirage de la chaleur, qui ondule avec le vent de là où l'on regarde, et la correction d'après l'impact (T).
 
 ![La mitrailleuse, à 1 240 m, dans la lunette à 25×](assets/chapitre5-lunette.png)
+
+### L'Écho
+
+Le chapitre 6 : le col, à 3 400 m, −8 °C, sous la neige. D'une épaule du col à l'autre, à 780 m, par-dessus l'ensellement où le vent s'engouffre. En face, Youssef est couché derrière son fusil, posé sur des sacs de sable, sa radio à côté. À la .338 Lapua Magnum, huit cartouches. Trois vents : 4 m/s de la droite sur notre épaule ; 8,5 m/s dans le couloir, en fortes rafales ; 3,5 m/s sur la sienne, à l'abri.
+
+D'abord le repérer : sa lunette renvoie le soleil, un éclat bref toutes les sept secondes. Il faut garder le réticule sur lui, dans la lunette, deux secondes. Puis faire taire la radio. Après le premier coup, et après le troisième, l'Écho répond : une balle dans le sac, à un mètre de Lina, et jamais de détonation. Le dernier objectif est un choix : briser son fusil en visant la cloche de sa lunette, un disque de 8 cm à 46 cm du sol, ou baisser le sien (B). Les deux fins réussissent la mission ; le carnet retient laquelle. Toucher Youssef la fait échouer. Couché, il ne dépasse pas 40 cm : une balle qui manque le fusil de côté passe au-dessus de lui.
+
+![Le fusil de l'Écho, sur ses sacs, à 779 m, dans la lunette à 25×](assets/chapitre6-lunette.png)
 
 ### L'écran de choix
 
@@ -286,6 +294,6 @@ docs/                 histoire et fiches
    1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. **Chapitre 6** : l'Écho, le duel dans le vent du col, puis un choix.
+2. **L'épilogue et le prologue** : le col sous la neige, où passe le convoi, selon la fin choisie ; l'arrivée, aux jumelles, pour estimer les distances avec l'échelle du réticule.
 3. **Le stand de la tour : des cibles sur les toits.** Des plaques posées sur les toits des immeubles, à différentes hauteurs et distances : on tire de toit à toit, vers le bas, vers le haut ou à niveau, entre les immeubles qui arrêtent la balle. Un entraînement au tir urbain.
 4. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.

@@ -644,6 +644,90 @@ def homme(chemise, gilet, pantalon, bonnet):
     kalachnikov(Matrix((axe, cote, haut)).transposed(), (-0.17, 0.02, 1.22))
 
 
+
+NEIGE_CLAIR = (0.80, 0.81, 0.82)  # la tenue de neige
+NEIGE_GRIS = (0.58, 0.60, 0.62)
+TOILE = (0.56, 0.49, 0.36)  # la toile des sacs
+
+
+def couche():
+    """L'Écho, couché sur le ventre derrière son fusil, en tenue de neige,
+    capuche relevée, le visage dans un chèche. Il regarde +x ; le fusil
+    (« arme ») se pose à 1,15 m devant lui, la crosse à son épaule. Il ne
+    dépasse pas 40 cm du sol."""
+    y0 = 0.06  # le corps, un peu à gauche du fusil, la joue sur la crosse
+    # Le torse, relevé sur les coudes : des hanches aux épaules.
+    _aplatir(c.tour("torse", (-0.16, y0, 0.13), (0.62, y0, 0.2), [
+        (0, 0.13), (0.15, 0.16), (0.6, 0.18), (0.88, 0.17), (1, 0.1)], NEIGE_CLAIR, 16), (0.23, y0, 0.16), 1.0, 1.15, 0.62)
+    for s in (-1, 1):
+        y = y0 + s * 0.1
+        # Les jambes écartées, les pieds à plat, pointes en dehors.
+        hanche, genou, cheville = Vector((-0.12, y, 0.1)), Vector((-0.5, y0 + s * 0.19, 0.075)), Vector((-0.84, y0 + s * 0.25, 0.065))
+        c.tour(f"cuisse{s}", hanche, genou, [(0, 0.085), (0.4, 0.075), (0.42, 0.06)], NEIGE_GRIS, 10)
+        c.tour(f"tibia{s}", genou - Vector((-0.02, 0, 0)), cheville, [(0, 0.062), (0.34, 0.05), (0.36, 0.04)], NEIGE_GRIS, 10)
+        ovoide(f"botte{s}", cheville + Vector((-0.07, s * 0.01, 0.0)), (0.1, 0.05, 0.06), NOIR)
+        # Les bras : le coude dans la neige, la main au fusil.
+        epaule = Vector((0.52, y0 + s * 0.17, 0.21))
+        coude = Vector((0.6, y0 + s * 0.2, 0.055))
+        main = Vector((0.82, -0.05, 0.27)) if s < 0 else Vector((0.74, 0.03, 0.22))
+        c.tour(f"bras{s}", epaule, coude, [(0, 0.065), (0.15, 0.06), (0.17, 0.05)], NEIGE_CLAIR, 10)
+        c.tour(f"avant-bras{s}", coude, main, [(-0.03, 0.05), (0.0, 0.055), (0.24, 0.045), (0.27, 0.035)], NEIGE_CLAIR, 10)
+        ovoide(f"gant{s}", main + (main - coude).normalized() * 0.04, (0.05, 0.035, 0.03), NEIGE_GRIS)
+    # La tête, la capuche par-dessus, le chèche devant le bas du visage.
+    ovoide("capuche", (0.83, 0.04, 0.29), (0.115, 0.1, 0.103), NEIGE_CLAIR)
+    ovoide("visage", (0.9, 0.04, 0.285), (0.055, 0.07, 0.065), PEAU)
+    ovoide("cheche", (0.905, 0.04, 0.255), (0.05, 0.075, 0.045), NEIGE_GRIS)
+    for s in (-1, 1):
+        ovoide(f"oeil{s}", (0.947, 0.04 + s * 0.026, 0.297), (0.006, 0.011, 0.006), NOIR)
+    # Le sac à dos, plat, et la pelle pliée dessus.
+    c.pave("sac-a-dos", (0.15, y0, 0.27), (0.4, 0.28, 0.1), NEIGE_GRIS, 0.03)
+    c.pave("pelle", (0.15, y0, 0.33), (0.3, 0.12, 0.025), OLIVE, 0.008)
+
+
+def arme():
+    """Un fusil de précision lourd, posé sur des sacs : la bouche vers +x,
+    la lunette à 46 cm du sol, sa cloche à x = 0,25 : c'est elle qui brille
+    et c'est elle qu'on vise. La crosse, en arrière, va à l'épaule de
+    l'homme couché derrière."""
+    CANON = (0.12, 0.12, 0.11)
+    z = 0.365  # l'axe du canon
+    # La crosse squelette, la poignée, la boîte de culasse, le garde-main.
+    c.paves("crosse", [
+        ((-0.47, 0, 0.31), (0.16, 0.05, 0.12), None),
+        ((-0.33, 0, 0.375), (0.3, 0.045, 0.04), None),
+        ((-0.33, 0, 0.29), (0.22, 0.04, 0.035), None),
+        ((-0.22, 0, 0.31), (0.05, 0.045, 0.09), None)], OLIVE)
+    c.pave("poignee", (-0.24, 0, 0.29), (0.05, 0.035, 0.1), NOIR, 0.01)
+    c.pave("boite", (-0.04, 0, z), (0.34, 0.06, 0.06), NOIR, 0.008)
+    c.pave("chargeur", (-0.02, 0, 0.31), (0.1, 0.04, 0.08), NOIR, 0.006)
+    c.pave("garde-main", (0.22, 0, z - 0.01), (0.26, 0.065, 0.06), OLIVE, 0.01)
+    c.tour("canon", (0.12, 0, z), (0.6, 0, z), [(0, 0.015), (0.3, 0.013), (0.48, 0.013)], CANON, 12)
+    c.tour("frein", (0.56, 0, z), (0.66, 0, z), [(0, 0.021), (0.1, 0.021)], NOIR, 10)
+    c.cylindre("levier", (-0.1, -0.02, z + 0.01), (-0.1, -0.07, z - 0.01), 0.006, NOIR, 6)
+    # La lunette, la cloche vers l'avant, sur ses deux colliers.
+    zl = 0.46
+    c.tour("lunette", (-0.15, 0, zl), (0.25, 0, zl), [
+        (0, 0.022), (0.05, 0.022), (0.08, 0.017), (0.27, 0.017), (0.33, 0.028), (0.4, 0.028)], NOIR, 16)
+    c.cylindre("tourelle", (0.03, 0, zl + 0.015), (0.03, 0, zl + 0.032), 0.012, NOIR, 10)
+    for x in (-0.06, 0.1):
+        c.pave(f"collier{x}", (x, 0, (zl + z + 0.03) / 2), (0.025, 0.04, zl - z - 0.03), NOIR, 0.004)
+    vitre("objectif", [Vector((0.252, 0.024 * math.cos(a), zl + 0.024 * math.sin(a))) for a in [k * math.pi / 6 for k in range(12)]],
+          (0.1, 0.13, 0.16))
+    # Le bipied replié sous le garde-main, et des bandes de toile blanche.
+    for s in (-1, 1):
+        c.cylindre(f"bipied{s}", (0.3, s * 0.02, z - 0.04), (0.08, s * 0.03, z - 0.045), 0.006, NOIR, 6)
+    for x in (0.3, 0.42):
+        c.tour(f"bande{x}", (x, 0, z), (x + 0.04, 0, z), [(0, 0.017), (0.04, 0.017)], NEIGE_CLAIR, 10)
+
+
+def sacs():
+    """Deux sacs de sable côte à côte, un troisième par-dessus au milieu,
+    où repose le fusil. La neige a pris sur le dessus."""
+    c.sac("sac-g", (0, 0.2, 0), 0.48, 0.38, 0.16, 90, TOILE, 3)
+    c.sac("sac-d", (0, -0.2, 0), 0.48, 0.38, 0.16, 90, TOILE, 7)
+    c.sac("sac-haut", (0, 0, 0.15), 0.44, 0.36, 0.15, 90, TOILE, 11, noeud=False)
+
+
 MODELES = [
     ("pickup-1", pickup, 0.4, 3.5),
     ("radio-1", radio, 0.15, 1.2),
@@ -660,6 +744,9 @@ MODELES = [
     ("mitrailleuse-1", mitrailleuse, 0.25, 2.0),
     ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
     ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
+    ("couche-1", couche, 0.3, 1.4),
+    ("arme-1", arme, 0.2, 0.9),
+    ("sacs-1", sacs, 0.25, 0.8),
 ]
 
 

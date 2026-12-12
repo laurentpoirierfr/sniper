@@ -59,6 +59,8 @@ type Resultat struct {
 	Essais  int       `json:"essais"`
 	Coups   int       `json:"coups,omitempty"` // le moins de cartouches pour la réussir
 	Date    time.Time `json:"date"`
+	// Fin : pour une mission à choix, la fin de la dernière réussite.
+	Fin string `json:"fin,omitempty"`
 }
 
 // Carnet : tout ce qui se garde.
@@ -147,6 +149,21 @@ func (c *Carnet) Terminer(mission string, reussie bool, coups int, quand time.Ti
 	c.Missions[mission] = r
 	return c.Enregistrer()
 }
+
+// NoterFin retient la fin choisie à la dernière réussite d'une mission à
+// choix, et enregistre.
+func (c *Carnet) NoterFin(mission, fin string) error {
+	if c.Missions == nil {
+		c.Missions = map[string]Resultat{}
+	}
+	r := c.Missions[mission]
+	r.Fin = fin
+	c.Missions[mission] = r
+	return c.Enregistrer()
+}
+
+// Fin renvoie la fin retenue pour une mission à choix ("" : aucune).
+func (c *Carnet) Fin(mission string) string { return c.Missions[mission].Fin }
 
 // Reussie dit si la mission a déjà été réussie.
 func (c *Carnet) Reussie(mission string) bool { return c.Missions[mission].Reussie }

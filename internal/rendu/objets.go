@@ -14,7 +14,7 @@ import (
 // cerfs-volants de Bilal.
 
 // modelesObjets : les modèles des objets, dans l'ordre où on les dessine.
-var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente", "panneau", "parabole", "relais", "projecteur", "mitrailleuse"}
+var modelesObjets = []string{"pickup", "radio", "generateur", "fut", "camion", "homme", "abri", "tente", "panneau", "parabole", "relais", "projecteur", "mitrailleuse", "couche", "arme", "sacs"}
 
 // placerObjets renvoie, pour chaque modèle, les matrices de placement de
 // ses variantes : tourné vers son cap, posé sur son pied.
@@ -111,6 +111,22 @@ func avecRoute(p *jeu.Partie, sol func(x, z, h, pente float64) rl.Color) func(x,
 		}
 		return melange(c, terre, 1-lisse(2.8, 4.2, d))
 	}
+}
+
+// dessinerReflets : le soleil dans une lunette, un éclat bref qui garde la
+// même taille apparente à toute distance.
+func dessinerReflets(p *jeu.Partie, cam rl.Camera3D) {
+	rl.BeginBlendMode(rl.BlendAdditive)
+	for _, r := range p.Reflets {
+		a := r.Eclat(p.Temps)
+		if a <= 0 {
+			continue
+		}
+		d := float32(r.Pos.Sub(vec{X: float64(cam.Position.X), Y: float64(cam.Position.Y), Z: float64(cam.Position.Z)}).Norme())
+		rl.DrawSphere(v3(r.Pos), 0.0006*d*float32(a), rl.NewColor(255, 255, 245, 255))
+		rl.DrawSphere(v3(r.Pos), 0.0016*d*float32(a), rl.Fade(rl.NewColor(255, 240, 200, 255), 0.35))
+	}
+	rl.EndBlendMode()
 }
 
 // dessinerLumieres : le halo des projecteurs allumés, et le feu, ses

@@ -1,5 +1,7 @@
 package jeu
 
+import "math"
+
 // Une mission donne un but à la partie : des cibles à toucher, un nombre
 // de cartouches, des cibles interdites (un civil, une maison : Nasrin l'a
 // dit), et ce que disent les personnages, au début et selon les tirs.
@@ -25,7 +27,32 @@ const (
 	PremierObjectif // le premier objectif est atteint
 	// ManqueBas : comme ManqueHaut, en passant au-dessous.
 	ManqueBas
+	// Repere : l'objectif d'observation d'indice Cible est atteint.
+	Repere
+	// ChoixOuvert : il ne reste que le dernier objectif, et on peut choisir
+	// de baisser le fusil (Mission.Choix).
+	ChoixOuvert
+	// Baisse : le tireur a baissé le fusil plutôt que de tirer le dernier coup.
+	Baisse
+	// Riposte : une balle de l'adversaire arrive près du poste.
+	Riposte
 )
+
+// Les fins d'une mission à choix (Mission.Fin).
+const (
+	FinTir    = "tir"    // le dernier objectif est atteint
+	FinBaisse = "baisse" // le tireur a baissé le fusil
+)
+
+// Observation : un objectif atteint en gardant le réticule, dans la
+// lunette, sur un point (un homme, un reflet) pendant Duree s ; on ne tire
+// pas.
+type Observation struct {
+	Point vec
+	// Rayon : jusqu'où, en m autour du point, le réticule compte.
+	Rayon, Duree float64
+	tenu         float64
+}
 
 // ZoneCalme : là où un impact se fait entendre (des gardes autour d'un
 // feu) : une balle qui tombe à moins de Rayon m de Centre fait échouer la
@@ -44,17 +71,19 @@ const SeuilHaut = 0.2
 // (ou à chaque fois si Toujours).
 type Declencheur struct {
 	Quand     Evenement
-	Cible     int // pour Touche : l'indice de la cible
+	Cible     int // pour Touche : l'indice de la cible ; pour Repere : de l'objectif
 	Repliques []Replique
 	Toujours  bool
 	dit       bool
 }
 
-// Objectif : toucher une cible.
+// Objectif : toucher une cible, ou en observer une (Observe non nil, Cible
+// à −1).
 type Objectif struct {
-	Texte string
-	Cible int
-	Fait  bool
+	Texte   string
+	Cible   int
+	Observe *Observation
+	Fait    bool
 }
 
 // EtatMission : en cours, réussie ou échouée.
@@ -80,11 +109,23 @@ type Mission struct {
 	ObjetsInterdits map[int]string
 	Calme           []ZoneCalme
 	Repliques       []Declencheur
+	// Choix : le dernier objectif se choisit : quand c'est le seul qui
+	// reste, on peut aussi baisser le fusil (Baisser), et la mission est
+	// réussie autrement. Fin dit laquelle.
+	Choix bool
+	// Ripostes : après ces coups (1 = le premier), une balle de
+	// l'adversaire arrive en RipostePos, un peu plus tard.
+	Ripostes   []int
+	RipostePos vec
 
 	Etat   EtatMission
 	Raison string // pourquoi elle a échoué, en minuscules et sans point
+	Fin    string // pour une mission à choix réussie : FinTir ou FinBaisse
 	Coups  int
 	aDire  []Replique
+	choix  bool // le choix est ouvert
+	// riposte : une riposte est due (le coup qui l'appelle est parti).
+	riposte bool
 }
 
 // Restantes renvoie le nombre de cartouches qui restent, ou −1 sans limite.
@@ -130,6 +171,55 @@ func (m *Mission) tir() {
 	m.Coups++
 	if m.Coups == 1 {
 		m.dire(PremierTir, -1)
+	}
+	for _, k := range m.Ripostes {
+		if k == m.Coups {
+			m.riposte = true
+		}
+	}
+}
+
+// ChoixOuvert dit si l'on peut baisser le fusil.
+func (m *Mission) ChoixOuvert() bool { return m.Etat == EnCours && m.choix }
+
+// Baisser : le tireur baisse le fusil au lieu de tirer le dernier coup ;
+// la mission est réussie, autrement. Sans choix ouvert, rien ne se passe.
+func (m *Mission) Baisser() bool {
+	if !m.ChoixOuvert() {
+		return false
+	}
+	m.Etat, m.Fin = Reussie, FinBaisse
+	m.dire(Baisse, -1)
+	m.dire(Reussite, -1)
+	return true
+}
+
+// observer fait avancer les objectifs d'observation : le réticule (la
+// direction dir depuis oeil) est-il sur leur point, dans la lunette ?
+func (m *Mission) observer(oeil, dir vec, lunette bool, dt float64) {
+	if m.Etat != EnCours {
+		return
+	}
+	for k := range m.Objectifs {
+		o := &m.Objectifs[k]
+		if o.Fait || o.Observe == nil {
+			continue
+		}
+		ob := o.Observe
+		v := ob.Point.Sub(oeil)
+		d := v.Norme()
+		ecart := math.Acos(math.Min(1, v.Dot(dir)/d))
+		if !lunette || ecart > math.Max(ob.Rayon/d, 0.001) {
+			ob.tenu = 0
+			continue
+		}
+		ob.tenu += dt
+		if ob.tenu >= ob.Duree {
+			avant := m.faits()
+			o.Fait = true
+			m.dire(Repere, k)
+			m.suite(avant)
+		}
 	}
 }
 
@@ -177,15 +267,13 @@ func (m *Mission) impact(cible, objet int, haut float64, pos vec) {
 	default:
 		m.dire(Manque, -1)
 	}
-	faits := m.faits()
-	if avant == 0 && faits > 0 {
-		m.dire(PremierObjectif, -1)
+	if m.suite(avant) {
+		return
 	}
-	fini := faits == len(m.Objectifs)
 	switch {
-	case fini:
-		m.Etat = Reussie
-		m.dire(Reussite, -1)
+	case m.Restantes() == 0 && m.choix:
+		// Plus de quoi tirer : il ne reste qu'à baisser le fusil.
+		m.Baisser()
 	case m.Restantes() == 0:
 		m.Etat = Echouee
 		m.Raison = "plus de cartouches"
@@ -193,6 +281,30 @@ func (m *Mission) impact(cible, objet int, haut float64, pos vec) {
 	case m.Restantes() == 1:
 		m.dire(DerniereBalle, -1)
 	}
+}
+
+// suite tient compte des objectifs atteints (avant : combien l'étaient) :
+// le premier, le choix qui s'ouvre, la réussite. Elle dit si la mission
+// est finie.
+func (m *Mission) suite(avant int) bool {
+	faits := m.faits()
+	if avant == 0 && faits > 0 {
+		m.dire(PremierObjectif, -1)
+	}
+	n := len(m.Objectifs)
+	if faits == n {
+		m.Etat = Reussie
+		if m.Choix {
+			m.Fin = FinTir
+		}
+		m.dire(Reussite, -1)
+		return true
+	}
+	if m.Choix && !m.choix && faits == n-1 && !m.Objectifs[n-1].Fait {
+		m.choix = true
+		m.dire(ChoixOuvert, -1)
+	}
+	return false
 }
 
 // faits renvoie le nombre d'objectifs atteints.
