@@ -51,7 +51,7 @@ func TestLacets(t *testing.T) {
 			t.Fatal("pas de conseil")
 		}
 		p.Appliquer(cs.Reglage)
-		imp, _ := tirerSur(t, p, i)
+		imp, _ := tirerTenu(t, p, i, &cs)
 		if imp.Cible != i || imp.Objet != c.Objet || p.Objets[c.Objet].Touches != 1 {
 			t.Fatalf("%s : impact %+v", c.Nom, imp)
 		}

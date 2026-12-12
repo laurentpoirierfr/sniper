@@ -86,9 +86,10 @@ func (m *mirage) fermer() {
 	rl.UnloadShader(m.shader)
 }
 
-// amplitudeMirage : le mirage ne se voit qu'à fort grossissement.
+// amplitudeMirage : le mirage ne se voit qu'à fort grossissement ; celui
+// du sol chaud, ou celui que fait au-dessus du canon chaud l'air qui monte.
 func (e *etat) amplitudeMirage() float32 {
-	f := e.p.Conditions.Mirage()
+	f := math.Max(e.p.Conditions.Mirage(), e.p.MirageCanon())
 	if !e.lunette || f < 0.02 {
 		return 0
 	}
