@@ -171,39 +171,83 @@ def pickup():
 
 
 def radio():
-    """Une radio de campagne sur une caisse, son antenne fouet, sa batterie."""
-    c.pave("caisse", (0, 0, 0.2), (0.6, 0.42, 0.4), BOIS, 0.01)["trame"] = 0.1
+    """Une radio de campagne sur une caisse en planches : façade à
+    molettes et cadran, antenne fouet sur son embase, combiné et son
+    cordon, batterie et ses bornes."""
+    caisse = c.pave("caisse", (0, 0, 0.2), (0.6, 0.42, 0.4), BOIS, 0.01)
+    caisse["trame"] = 0.1
+    caisse["veine"] = 0.06
+    c.poussiereux(caisse, 0.3, 0.1, 0.15)
+    # Les joints des planches et les poignées de corde.
+    c.paves("joints", [((0, s * 0.211, 0.07 + 0.13 * k), (0.6, 0.004, 0.008), None)
+                       for s in (-1, 1) for k in range(3)], c.teinte(BOIS, 0.6))
+    for s in (-1, 1):
+        c.pave(f"tasseau{s}", (s * 0.28, 0, 0.2), (0.04, 0.43, 0.4), c.teinte(BOIS, 0.85), 0.005)
     c.pave("poste", (0, 0, 0.53), (0.38, 0.26, 0.26), OLIVE, 0.015)
     c.pave("facade", (0.192, 0, 0.55), (0.01, 0.22, 0.18), NOIR)
-    for k, y in enumerate((-0.06, 0.0, 0.06)):
-        c.cylindre(f"bouton{k}", (0.195, y, 0.58), (0.22, y, 0.58), 0.016, JANTE, cotes=8)
-    c.cylindre("antenne", (-0.12, 0.08, 0.66), (-0.12, 0.08, 2.6), 0.012, NOIR, cotes=6, rayon_b=0.006)
-    c.pave("combine", (0.05, -0.2, 0.42), (0.2, 0.06, 0.06), NOIR)
+    for k, y in enumerate((-0.07, 0.0, 0.07)):
+        c.tour(f"molette{k}", (0.195, y, 0.6), (1, y, 0.6), [(0, 0.02), (0.02, 0.02, True), (0.026, 0.017)], JANTE, 16, 0.12)
+    c.pave("cadran", (0.198, -0.03, 0.51), (0.005, 0.12, 0.05), (0.7, 0.68, 0.55))
+    c.pave("aiguille", (0.201, -0.04, 0.51), (0.002, 0.003, 0.04), NOIR)
+    for k, y in enumerate((0.06, 0.09)):
+        c.cylindre(f"prise{k}", (0.198, y, 0.5), (0.215, y, 0.5), 0.01, JANTE, 8)
+    for s in (-1, 1):  # les loquets du couvercle
+        c.pave(f"loquet{s}", (0, s * 0.132, 0.62), (0.06, 0.01, 0.04), JANTE)
+    c.tour("embase", (-0.12, 0.08, 0.66), (-0.12, 0.08, 1), [(0, 0.03), (0.04, 0.025), (0.06, 0.014)], NOIR, 10)
+    c.cylindre("antenne", (-0.12, 0.08, 0.72), (-0.12, 0.08, 2.6), 0.008, NOIR, cotes=6, rayon_b=0.004)
+    c.pave("combine", (0.05, -0.2, 0.42), (0.2, 0.06, 0.05), NOIR, 0.012)
+    for k in range(4):  # le cordon spiralé, du combiné au poste
+        c.cylindre(f"cordon{k}", (0.12 - 0.02 * k, -0.18 + 0.01 * k, 0.43 + 0.02 * k),
+                   (0.1 - 0.02 * k, -0.17 + 0.01 * k, 0.45 + 0.02 * k), 0.008, NOIR, 6)
     c.pave("batterie", (-0.12, 0.36, 0.13), (0.26, 0.18, 0.26), NOIR, 0.01)
+    for k, coul in enumerate((ROUGE, NOIR)):
+        c.cylindre(f"borne{k}", (-0.18 + 0.12 * k, 0.36, 0.26), (-0.18 + 0.12 * k, 0.36, 0.29), 0.012, coul, 8)
 
 
 def generateur():
-    """Un groupe électrogène dans son cadre de tubes, réservoir rouge."""
+    """Un groupe électrogène dans son cadre de tubes : moteur à ailettes et
+    son lanceur, alternateur jaune, réservoir rouge et son bouchon,
+    tableau de prises, pot d'échappement et son écran."""
     for x in (-0.33, 0.33):
         for y in (-0.24, 0.24):
-            c.cylindre(f"montant{x}{y}", (x, y, 0.02), (x, y, 0.56), 0.018, NOIR, cotes=6)
-        c.cylindre(f"traverse{x}", (x, -0.24, 0.56), (x, 0.24, 0.56), 0.018, NOIR, cotes=6)
-        c.cylindre(f"semelle{x}", (x, -0.24, 0.03), (x, 0.24, 0.03), 0.018, NOIR, cotes=6)
+            c.cylindre(f"montant{x}{y}", (x, y, 0.02), (x, y, 0.56), 0.018, NOIR, cotes=8)
+        c.cylindre(f"traverse{x}", (x, -0.24, 0.56), (x, 0.24, 0.56), 0.018, NOIR, cotes=8)
+        c.cylindre(f"semelle{x}", (x, -0.24, 0.03), (x, 0.24, 0.03), 0.018, NOIR, cotes=8)
     for y in (-0.24, 0.24):
-        c.cylindre(f"longeron{y}", (-0.33, y, 0.56), (0.33, y, 0.56), 0.018, NOIR, cotes=6)
-        c.cylindre(f"patin{y}", (-0.33, y, 0.03), (0.33, y, 0.03), 0.018, NOIR, cotes=6)
-    c.pave("reservoir", (-0.02, 0, 0.47), (0.5, 0.4, 0.15), ROUGE, 0.03)
+        c.cylindre(f"longeron{y}", (-0.33, y, 0.56), (0.33, y, 0.56), 0.018, NOIR, cotes=8)
+        p = c.cylindre(f"patin{y}", (-0.33, y, 0.03), (0.33, y, 0.03), 0.018, NOIR, cotes=8)
+        c.poussiereux(p, 0.2, 0.05, 0.1)
+    r = c.pave("reservoir", (-0.02, 0, 0.47), (0.5, 0.4, 0.15), ROUGE, 0.03)
+    r["brillant"] = 0.15
+    c.tour("bouchon", (-0.15, 0.08, 0.545), (-0.15, 0.08, 1), [(0, 0.035), (0.025, 0.035, True), (0.03, 0.03)], NOIR, 14, 0.12)
     c.pave("moteur", (0.1, 0, 0.23), (0.32, 0.32, 0.3), (0.2, 0.2, 0.2), 0.02)
-    c.cylindre("alternateur", (-0.32, 0, 0.23), (-0.05, 0, 0.23), 0.13, JAUNE, cotes=14)
-    c.cylindre("pot", (0.2, 0.17, 0.3), (0.2, 0.17, 0.42), 0.04, NOIR, cotes=8)
-    c.cylindre("cable", (-0.33, 0.1, 0.25), (-1.2, 0.6, 0.02), 0.012, NOIR, cotes=5)
+    # La culasse à ailettes, inclinée, et le lanceur à l'avant.
+    c.paves("ailettes", [((0.2, 0.05, 0.25 + 0.025 * k), (0.14, 0.22, 0.01), None) for k in range(5)], (0.28, 0.28, 0.27))
+    c.tour("lanceur", (0.26, 0, 0.23), (1, 0, 0.23), [(0, 0.11), (0.04, 0.11), (0.05, 0.09), (0.06, 0.03)], (0.25, 0.25, 0.24), 18)
+    c.pave("poignee-lanceur", (0.33, 0.06, 0.3), (0.02, 0.06, 0.025), NOIR)
+    c.tour("alternateur", (-0.32, 0, 0.23), (1, 0, 0.23), [(0, 0.11), (0.01, 0.13), (0.24, 0.13), (0.27, 0.11)], JAUNE, 20)
+    c.paves("grille", [((-0.33, 0, 0.17 + 0.03 * k), (0.012, 0.16, 0.008), None) for k in range(5)], NOIR)
+    c.pave("tableau", (-0.18, -0.2, 0.3), (0.2, 0.02, 0.14), (0.25, 0.25, 0.24))
+    for k, x in enumerate((-0.23, -0.13)):
+        c.cylindre(f"prise{k}", (x, -0.21, 0.3), (x, -0.225, 0.3), 0.025, NOIR, 10)
+    c.cylindre("pot", (0.2, 0.17, 0.3), (0.2, 0.17, 0.42), 0.04, NOIR, cotes=10)
+    c.pave("ecran", (0.2, 0.22, 0.36), (0.12, 0.01, 0.14), (0.3, 0.3, 0.29))
+    c.cylindre("cable", (-0.23, -0.225, 0.3), (-1.2, 0.6, 0.02), 0.012, NOIR, cotes=5)
 
 
 def fut(couleur):
-    """Un fût de 200 l, avec ses deux cerclages."""
-    c.cylindre("fut", (0, 0, 0), (0, 0, 0.88), 0.29, couleur, cotes=16)["trame"] = 0.12
-    for z in (0.3, 0.6):
-        c.cylindre(f"cercle{z}", (0, 0, z - 0.015), (0, 0, z + 0.015), 0.297, c.teinte(couleur, 0.8), cotes=16)
+    """Un fût de 200 l en tôle : bords roulés, deux nervures de roulement,
+    le couvercle un peu creux et ses deux bouchons."""
+    r = 0.29
+    f = c.tour("fut", (0, 0, 0), (0, 0, 1), [
+        (0.0, r * 0.97), (0.012, r * 1.01), (0.02, r), (0.29, r), (0.3, r * 1.025), (0.32, r),
+        (0.58, r), (0.59, r * 1.025), (0.61, r), (0.86, r), (0.868, r * 1.01), (0.88, r * 0.98),
+        (0.875, r * 0.95), (0.868, r * 0.94)], couleur, 24)
+    f["trame"] = 0.12
+    f["brillant"] = 0.1
+    c.poussiereux(f, 0.35, 0.1, 0.15)
+    for k, (x, y, rb) in enumerate(((0.17, 0.05, 0.03), (-0.15, -0.1, 0.02))):
+        c.tour(f"bouchon{k}", (x, y, 0.866), (x, y, 2), [(0, rb), (0.012, rb * 0.95)], c.teinte(couleur, 0.7), 8)
 
 
 def abri():
@@ -227,6 +271,10 @@ def abri():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     c.objet("bache", bm)["couleur"] = bleu
     c.pave("couverture", (0.2, 0.3, 0.05), (1.6, 0.9, 0.1), (0.35, 0.18, 0.12), 0.02)
+    # Les haubans, de la tête des perches à leurs piquets.
+    for y in (-1.15, 1.15):
+        c.cylindre(f"hauban{y}", (-1.3, y, 1.9), (-2.05, y * 1.15, 0.0), 0.006, (0.6, 0.55, 0.42), 4)
+        c.cylindre(f"piquet-hauban{y}", (-2.05, y * 1.15, 0.0), (-2.07, y * 1.15, 0.12), 0.012, BOIS, 4)
 
 
 def tente():
@@ -246,6 +294,15 @@ def tente():
     t["couleur"] = kaki
     t["trame"] = 0.08
     c.pave("porte", (l + 0.005, 0, 0.55), (0.01, 0.7, 1.1), (0.12, 0.11, 0.08))
+    # Le pan de la porte, roulé et noué au-dessus, les mâts aux pignons, et
+    # les haubans tendus vers leurs piquets.
+    c.cylindre("rouleau", (l + 0.04, -0.3, 1.15), (l + 0.04, 0.3, 1.15), 0.06, c.teinte(kaki, 0.9), 10)
+    for x in (-l, l):
+        s = 1 if x > 0 else -1
+        c.cylindre(f"mat{x}", (x + s * 0.02, 0, 0), (x + s * 0.02, 0, h + 0.1), 0.02, BOIS, 6)
+        c.cylindre(f"hauban{x}", (x + s * 0.02, 0, h + 0.08), (x + s * 0.6, 0, 0), 0.005, (0.6, 0.55, 0.42), 4)
+        for y in (-1, 1):
+            c.cylindre(f"cordelette{x}{y}", (x * 0.6, y * d * 0.98, 0.25), (x * 0.6, y * (d + 0.3), 0), 0.004, (0.6, 0.55, 0.42), 4)
     for k, y in enumerate((-0.4, 0.5)):
         c.cylindre(f"jerrican{k}", (l + 0.5, y, 0), (l + 0.5, y, 0.46), 0.14, (0.3, 0.34, 0.2), cotes=6)
 
@@ -286,22 +343,48 @@ def panneau():
         c.cylindre(f"pied-av{y}", (bas[0] - 0.02, y, 0), (bas[0] - 0.02, y, bas[1] - 0.02), 0.025, ALU, cotes=6)
         c.cylindre(f"pied-ar{y}", (haut[0] + 0.03, y, 0), (haut[0] + 0.03, y, haut[1] - 0.03), 0.025, ALU, cotes=6)
         c.cylindre(f"jambe{y}", (bas[0] - 0.02, y, 0.05), (haut[0] + 0.03, y, 0.05), 0.02, ALU, cotes=6)
-    c.pave("coffre", (-0.1, 0, 0.17), (0.4, 0.5, 0.34), OLIVE, 0.02)
+    # Les cellules se lisent à leurs fins rubans d'argent, posés à plat
+    # sur le verre : six bandes dans la longueur, dix en travers.
+    u = Vector((haut[0] - bas[0], 0, haut[1] - bas[1]))
+    n = Vector((u.z, 0, -u.x)).normalized()  # vers le ciel et l'avant
+    rep = Matrix((u.normalized(), Vector((0, 1, 0)), n)).transposed()
+    rubans = []
+    for k in range(3):
+        y0 = -0.82 + k * 0.553
+        for j in range(1, 6):
+            centre = Vector((bas[0], 0, bas[1])) + u * 0.5 + n * 0.032 + Vector((0, y0 + 0.53 * j / 6, 0))
+            rubans.append((centre, (u.length * 0.94, 0.004, 0.002), rep))
+    for j in range(1, 10):
+        centre = Vector((bas[0], 0, bas[1])) + u * (0.03 + 0.94 * j / 10) + n * 0.032
+        rubans.append((centre, (0.004, 1.64, 0.002), rep))
+    c.paves("rubans", rubans, (0.55, 0.57, 0.6))
+    co = c.pave("coffre", (-0.1, 0, 0.17), (0.4, 0.5, 0.34), OLIVE, 0.02)
+    c.poussiereux(co, 0.3, 0.1, 0.15)
+    c.pave("coffre-boite", (-0.15, 0.1, 0.95), (0.04, 0.12, 0.1), NOIR)
     c.cylindre("cable", (-0.1, 0.2, 0.3), (-0.3, 0.6, 1.0), 0.012, NOIR, cotes=5)
 
 
 def parabole():
     """Une parabole de 1 m sur son poteau, tournée vers l'avant (+x) et un
-    peu vers le ciel, avec le bras de sa tête de réception."""
-    c.cylindre("poteau", (-0.15, 0, 0), (-0.15, 0, 1.5), 0.04, JANTE, cotes=8)
-    c.pave("socle", (-0.15, 0, 0.1), (0.5, 0.5, 0.2), (0.45, 0.44, 0.42), 0.02)
+    peu vers le ciel : la coupe creuse, son armature au dos, le bras et la
+    tête de réception avec son cornet."""
+    c.cylindre("poteau", (-0.15, 0, 0), (-0.15, 0, 1.5), 0.04, JANTE, cotes=10)
+    socle = c.pave("socle", (-0.15, 0, 0.1), (0.5, 0.5, 0.2), (0.45, 0.44, 0.42), 0.02)
+    c.poussiereux(socle, 0.2, 0.05, 0.1)
     centre, normale = Vector((0.0, 0, 1.55)), Vector((math.cos(0.35), 0, math.sin(0.35)))
-    c.cylindre("coque", centre - normale * 0.12, centre + normale * 0.06, 0.08, (0.86, 0.86, 0.83), cotes=20, rayon_b=0.52)
-    c.cylindre("dos", centre - normale * 0.12, centre - normale * 0.2, 0.08, JANTE, cotes=8)
+    # La coupe : une paraboloïde, profonde de 9 cm, avec son bord roulé et
+    # une épaisseur de tôle (le profil revient par le creux).
+    R, prof = 0.5, 0.09
+    ext = [(-0.1 + prof * (k / 8) ** 2, 0.06 + (R - 0.06) * k / 8) for k in range(9)]
+    profil = [(-0.12, 0.0), (-0.12, 0.06)] + ext + [(ext[-1][0] + 0.008, R + 0.01)] + \
+             [(d + 0.012, r) for d, r in reversed(ext)] + [(-0.088, 0.0)]
+    c.tour("coque", centre, centre + normale, profil, (0.86, 0.86, 0.83), 28)
+    c.cylindre("dos", centre - normale * 0.12, centre - normale * 0.2, 0.08, JANTE, cotes=10)
+    c.pave("bride", (-0.15, 0, 1.55), (0.06, 0.16, 0.2), JANTE, 0.01)
     foyer = centre + normale * 0.42
-    bas = centre + normale * 0.06 - Vector((-math.sin(0.35), 0, math.cos(0.35))) * 0.5
-    c.cylindre("bras", bas, foyer, 0.015, JANTE, cotes=6)
-    c.boule("tete", foyer, 0.05, NOIR)
+    bas = centre + normale * 0.0 - Vector((-math.sin(0.35), 0, math.cos(0.35))) * 0.46
+    c.cylindre("bras", bas, foyer, 0.015, JANTE, cotes=8)
+    c.tour("tete", foyer - normale * 0.07, foyer + normale, [(0, 0.045), (0.08, 0.04), (0.1, 0.025), (0.13, 0.03), (0.135, 0.0)], NOIR, 12)
 
 
 def relais():
@@ -320,6 +403,11 @@ def relais():
     c.pave("boitier", (0.38, 0, 2.05), (0.3, 0.4, 0.5), OLIVE, 0.02)
     c.pave("porte", (0.535, 0, 2.05), (0.01, 0.34, 0.42), c.teinte(OLIVE, 0.8))
     c.pave("voyant", (0.545, 0.12, 2.24), (0.01, 0.04, 0.04), ROUGE)
+    c.paves("ouies", [((0.542, -0.06, 1.9 + 0.03 * k), (0.006, 0.18, 0.012), None) for k in range(5)], NOIR)
+    for z in (1.88, 2.22):
+        c.pave(f"charniere{z}", (0.54, -0.175, z), (0.012, 0.02, 0.06), NOIR)
+    for z in (1.95, 2.15):  # les colliers qui le tiennent au mât
+        c.pave(f"collier{z}", (0.2, 0, z), (0.1, 0.06, 0.03), NOIR)
     c.cylindre("gaine", (0.38, 0, 2.3), (0.1, 0, 5.8), 0.015, NOIR, cotes=5)
     c.cylindre("fouet", (0, 0, 6.0), (0, 0, 6.4), 0.015, NOIR, cotes=6, rayon_b=0.006)
     c.cylindre("bome", (0.1, 0, 5.8), (0.9, 0, 5.8), 0.015, JANTE, cotes=6)
@@ -330,54 +418,132 @@ def relais():
 
 def projecteur():
     """Un projecteur de chantier sur son mât à trois pieds, tourné vers
-    l'avant (+x), à 3,3 m ; son câble descend vers le générateur."""
+    l'avant (+x), à 3,3 m : le boîtier à ailettes, la vitre derrière sa
+    grille, l'étrier et sa molette ; son câble descend vers le
+    générateur."""
     for k in range(3):
         a = k * 2 * math.pi / 3 + math.pi / 3
         c.cylindre(f"pied{k}", (0.32 * math.cos(a), 0.32 * math.sin(a), 0), (0, 0, 1.2), 0.018, NOIR, cotes=6)
-    c.cylindre("mat", (0, 0, 0), (0, 0, 3.15), 0.025, JANTE, cotes=8)
-    c.pave("etrier", (0, 0, 3.2), (0.06, 0.46, 0.06), NOIR)
+        c.pave(f"patin{k}", (0.32 * math.cos(a), 0.32 * math.sin(a), 0.01), (0.06, 0.06, 0.02), NOIR)
+    c.tour("mat", (0, 0, 0), (0, 0, 1), [(0, 0.03), (1.2, 0.03), (1.2, 0.025), (3.15, 0.025)], JANTE, 10)
+    c.tour("collier", (0, 0, 1.15), (0, 0, 2), [(0, 0.045), (0.08, 0.045)], NOIR, 10)
+    c.pave("etrier", (0, 0, 3.17), (0.06, 0.48, 0.04), NOIR)
+    for s in (-1, 1):
+        c.pave(f"branche{s}", (0, s * 0.235, 3.25), (0.04, 0.02, 0.16), NOIR)
+        c.tour(f"molette{s}", (0.02, s * 0.245, 3.3), (0.02, s * 2, 3.3), [(0, 0.03), (0.02, 0.03, True)], NOIR, 12, 0.15)
     c.pave("tete", (0.02, 0, 3.3), (0.22, 0.4, 0.3), (0.72, 0.6, 0.12), 0.02)
     c.pave("vitre", (0.135, 0, 3.3), (0.01, 0.34, 0.24), (0.95, 0.92, 0.78))
-    c.pave("ailettes", (-0.1, 0, 3.3), (0.04, 0.36, 0.26), NOIR)
+    c.paves("grille-vitre", [((0.142, 0, 3.2 + 0.05 * k), (0.006, 0.34, 0.006), None) for k in range(5)] +
+            [((0.142, -0.15 + 0.075 * k, 3.3), (0.006, 0.006, 0.24), None) for k in range(5)], NOIR)
+    c.paves("ailettes", [((-0.1, -0.16 + 0.04 * k, 3.3), (0.06, 0.012, 0.26), None) for k in range(9)], NOIR)
     c.cylindre("cable", (-0.1, 0, 3.2), (-0.03, 0, 0.6), 0.01, NOIR, cotes=5)
     c.cylindre("cable-sol", (-0.03, 0, 0.6), (-1.4, 0.3, 0.01), 0.01, NOIR, cotes=5)
 
 
 def mitrailleuse():
     """Une mitrailleuse lourde sur son affût trépied bas, le canon vers
-    l'avant (+x), et son caisson de bandes."""
+    l'avant (+x) : le radiateur à ailettes, le frein de bouche à fentes, le
+    boîtier et son couvercle, les poignées à bêche, la bande de
+    cartouches qui sort du caisson ; un muret de sacs devant."""
     arme = (0.16, 0.17, 0.15)
     for k, (x, y) in enumerate(((0.75, 0.0), (-0.55, 0.55), (-0.55, -0.55))):
-        c.cylindre(f"pied{k}", (x, y, 0.02), (0.0, 0, 0.5), 0.03, OLIVE, cotes=6)
-    c.cylindre("pivot", (0, 0, 0.45), (0, 0, 0.62), 0.05, NOIR, cotes=8)
+        c.cylindre(f"pied{k}", (x, y, 0.03), (0.0, 0, 0.5), 0.03, OLIVE, cotes=8)
+        c.pave(f"semelle{k}", (x, y, 0.015), (0.12, 0.08, 0.03), OLIVE)
+    c.tour("pivot", (0, 0, 0.45), (0, 0, 1), [(0, 0.06), (0.04, 0.06), (0.05, 0.045), (0.17, 0.045)], NOIR, 12)
+    c.pave("berceau", (-0.05, 0, 0.64), (0.3, 0.16, 0.06), OLIVE, 0.01)
     c.pave("boitier", (-0.15, 0, 0.72), (0.62, 0.2, 0.2), arme, 0.02)
-    c.pave("couvercle", (-0.1, 0, 0.84), (0.4, 0.18, 0.04), arme)
-    c.cylindre("canon", (0.16, 0, 0.74), (1.1, 0, 0.74), 0.035, arme, cotes=10)
-    c.cylindre("radiateur", (0.2, 0, 0.74), (0.55, 0, 0.74), 0.055, arme, cotes=10)
-    c.cylindre("frein", (1.1, 0, 0.74), (1.2, 0, 0.74), 0.05, arme, cotes=8)
+    c.pave("couvercle", (-0.1, 0, 0.84), (0.4, 0.18, 0.04), arme, 0.008)
+    c.pave("levier", (0.0, -0.11, 0.72), (0.12, 0.02, 0.03), arme)
+    c.cylindre("canon", (0.16, 0, 0.74), (1.1, 0, 0.74), 0.03, arme, cotes=12)
+    c.tour("radiateur", (0.2, 0, 0.74), (1, 0, 0.74), [(0, 0.04)] + [
+        (0.02 + 0.03 * k + d, r) for k in range(12) for d, r in ((0, 0.062), (0.012, 0.062), (0.014, 0.045), (0.028, 0.045))
+    ] + [(0.38, 0.04)], arme, 14)
+    c.tour("frein", (1.1, 0, 0.74), (2, 0, 0.74), [(0, 0.035), (0.01, 0.055), (0.1, 0.055), (0.11, 0.04)], arme, 12)
+    c.paves("fentes", [((1.155, 0, 0.74 + s * 0.05), (0.06, 0.05, 0.012), None) for s in (-1, 1)], NOIR)
+    c.cylindre("guidon", (0.98, 0, 0.775), (0.98, 0, 0.82), 0.008, arme, 6)
     for y in (-0.08, 0.08):
-        c.cylindre(f"poignee{y}", (-0.48, y, 0.72), (-0.6, y, 0.72), 0.02, arme, cotes=6)
-    c.cylindre("hausse", (-0.05, 0, 0.84), (-0.05, 0, 0.95), 0.01, arme, cotes=4)
-    c.pave("caisson", (-0.15, 0.28, 0.12), (0.3, 0.14, 0.22), OLIVE, 0.01)
-    c.cylindre("bande", (-0.12, 0.22, 0.24), (-0.12, 0.1, 0.72), 0.02, JAUNE, cotes=5)
+        c.cylindre(f"poignee{y}", (-0.48, y, 0.72), (-0.62, y, 0.7), 0.022, (0.25, 0.15, 0.08), cotes=8)
+    c.pave("detente", (-0.5, 0, 0.72), (0.03, 0.14, 0.04), arme)
+    c.tour("hausse", (-0.05, 0, 0.84), (-0.05, 0, 2), [(0, 0.012), (0.08, 0.012), (0.08, 0.025), (0.1, 0.025)], arme, 8)
+    cais = c.pave("caisson", (-0.15, 0.28, 0.12), (0.3, 0.14, 0.22), OLIVE, 0.01)
+    c.poussiereux(cais, 0.2, 0.05, 0.1)
+    c.pave("caisson-poignee", (-0.15, 0.28, 0.24), (0.1, 0.02, 0.015), NOIR)
+    # La bande : des cartouches en laiton, côte à côte, du caisson au boîtier.
+    a, b = Vector((-0.12, 0.25, 0.24)), Vector((-0.12, 0.1, 0.7))
+    balles = []
+    for k in range(9):
+        p = a.lerp(b, k / 8)
+        balles.append((p, (0.11, 0.022, 0.022), None))
+    c.paves("bande", balles, JAUNE)
     # Un muret de sacs devant.
     for k in range(4):
         c.sac(f"sac{k}", (0.62, -0.45 + k * 0.3, 0.12), 0.42, 0.26, 0.2, 90, (0.55, 0.5, 0.38), k)
 
 
 def camion():
-    """Un camion du convoi : cabine blanche, caisse bâchée avec une bande
-    bleue, trois essieux."""
-    c.pave("chassis", (0, 0, 0.85), (7.0, 2.2, 0.35), (0.15, 0.15, 0.15), 0.03)
-    c.pave("cabine", (2.75, 0, 1.75), (1.5, 2.3, 1.6), BACHE, 0.08)
-    c.pave("pare-brise", (3.51, 0, 2.05), (0.02, 2.0, 0.7), VITRE)
-    c.pave("caisse", (-0.85, 0, 2.15), (5.1, 2.45, 2.25), BACHE, 0.06)["trame"] = 0.05
-    c.pave("bande", (-0.85, 0, 1.75), (5.12, 2.47, 0.3), BLEU_ONG)
-    c.pave("pare-chocs", (3.55, 0, 0.8), (0.12, 2.35, 0.22), JANTE, 0.02)
+    """Un camion du convoi, à cabine avancée : cabine blanche, caisse
+    bâchée sur ses arceaux avec une bande bleue, trois essieux. La
+    poussière de la piste monte sur le bas."""
+    GRIS = (0.15, 0.15, 0.15)
+    BACHE_SOMBRE = c.teinte(BACHE, 0.86)
+    # Le châssis : longerons, réservoir, coffre, barres latérales.
+    ch = c.pave("chassis", (0, 0, 0.85), (7.0, 1.0, 0.3), GRIS, 0.02)
+    c.poussiereux(ch, 1.2, 0.15)
     for s in (-1, 1):
+        r = c.cylindre(f"reservoir{s}", (1.0, s * 0.82, 0.78), (1.9, s * 0.82, 0.78), 0.26, JANTE, 16)
+        c.poussiereux(r, 1.2)
+        for z in (0.55, 0.75):
+            c.pave(f"barre{s}{z}", (-0.35, s * 1.12, z), (1.6, 0.04, 0.06), GRIS)
+        c.pave(f"bavette{s}", (-3.45, s * 1.0, 0.6), (0.01, 0.34, 0.5), NOIR)
         for x in (2.6, -1.6, -2.9):
-            roue(f"roue{s}{x}", x, s * 1.0, 0.5, 0.32)
-        c.pave(f"phare{s}", (3.52, s * 0.85, 1.15), (0.03, 0.25, 0.15), (0.8, 0.78, 0.7))
+            pneu(f"roue{s}{x}", x, s * 1.0, 0.5, 0.32, s)
+    c.pave("coffre", (0.55, -0.85, 0.85), (0.6, 0.3, 0.4), GRIS, 0.02)
+    # La cabine, au front un peu incliné vers le toit.
+    cab = c.profile("cabine", [(2.0, 1.05, 2.78, 1.15), (3.42, 1.05, 2.78, 1.15), (3.58, 1.05, 2.5, 1.13)], BACHE, 0.15)
+    c.poussiereux(cab, 1.7, 0.15)
+    xf = 3.586
+    for s in (-1, 1):
+        # Le pare-brise en deux moitiés, les essuie-glaces.
+        q = [(xf, s * 0.04, 1.85), (xf, s * 1.0, 1.85), (xf, s * 0.98, 2.4), (xf, s * 0.04, 2.4)]
+        vitre(f"pare-brise{s}", q if s < 0 else list(reversed(q)))
+        c.cylindre(f"essuie{s}", (xf + 0.01, s * 0.15, 1.88), (xf + 0.01, s * 0.75, 2.05), 0.008, NOIR, 4)
+        # La vitre de portière, sa jointure, sa poignée, l'emblème.
+        y = s * 1.153
+        q = [(2.6, y, 1.85), (3.35, y, 1.85), (3.35, y, 2.42), (2.6, y, 2.42)]
+        vitre(f"vitre{s}", q if s > 0 else list(reversed(q)))
+        c.pave(f"jointure{s}", (2.52, s * 1.152, 1.75), (0.008, 0.01, 1.3), NOIR)
+        c.pave(f"poignee{s}", (2.7, s * 1.155, 1.7), (0.14, 0.02, 0.03), NOIR)
+        c.pave(f"embleme{s}", (3.0, s * 1.153, 1.45), (0.36, 0.01, 0.24), BLEU_ONG)
+        # Le grand rétroviseur sur son bras, le marchepied.
+        c.cylindre(f"retro-bras{s}", (3.45, s * 1.15, 2.3), (3.55, s * 1.24, 2.3), 0.012, NOIR, 6)
+        c.pave(f"retro{s}", (3.55, s * 1.235, 2.1), (0.05, 0.025, 0.4), NOIR, 0.01)
+        c.pave(f"marchepied{s}", (3.0, s * 1.1, 0.95), (0.5, 0.12, 0.04), GRIS)
+        # Les phares carrés dans le pare-chocs, le clignotant.
+        c.pave(f"phare{s}", (3.62, s * 0.85, 0.85), (0.02, 0.26, 0.14), PHARE)
+        c.pave(f"clignotant{s}", (3.62, s * 1.07, 0.85), (0.02, 0.1, 0.1), ORANGE)
+        # Les feux arrière.
+        c.pave(f"feu{s}", (-3.47, s * 0.95, 0.95), (0.02, 0.2, 0.1), (0.6, 0.08, 0.06))
+    c.pave("montant", (xf + 0.004, 0, 2.12), (0.01, 0.08, 0.56), BACHE)
+    c.pave("calandre", (3.585, 0, 1.45), (0.02, 1.6, 0.42), GRIS)
+    c.paves("lames", [((3.6, 0, 1.3 + k * 0.07), (0.02, 1.56, 0.025), None) for k in range(5)], NOIR)
+    pc = c.pave("pare-chocs", (3.57, 0, 0.85), (0.08, 2.3, 0.3), GRIS, 0.03)
+    c.poussiereux(pc, 1.2, 0.1)
+    # Le plateau, puis la bâche tendue sur ses arceaux.
+    pl = c.pave("plateau", (-0.78, 0, 1.15), (5.3, 2.46, 0.2), GRIS, 0.02)
+    c.poussiereux(pl, 1.4, 0.1)
+    b = c.profile("caisse", [(-3.42, 1.25, 3.26, 1.22), (1.88, 1.25, 3.26, 1.22)], BACHE, 0.1)
+    b["trame"] = 0.05
+    c.poussiereux(b, 1.9, 0.15)
+    # Les arceaux se devinent sous la bâche : de légers bourrelets.
+    for x in (-2.8, -1.6, -0.4, 0.8):
+        c.profile(f"arceau{x}", [(x - 0.03, 1.3, 3.275, 1.228), (x + 0.03, 1.3, 3.275, 1.228)], BACHE_SOMBRE, 0.1)
+    c.pave("bande", (-0.77, 0, 1.75), (5.32, 2.47, 0.3), BLEU_ONG)
+    # Les sangles qui tiennent la bâche au plateau.
+    sangles = [((x, s * 1.232, 1.4), (0.04, 0.012, 0.2), None) for s in (-1, 1) for x in [-3.2 + 0.5 * k for k in range(11)]]
+    c.paves("sangles", sangles, NOIR)
+    # L'arrière : les pans de la bâche, fermés, et leur laçage.
+    c.pave("pans", (-3.425, 0, 2.25), (0.01, 2.3, 1.9), BACHE_SOMBRE)
+    c.paves("lacage", [((-3.432, 0, 1.45 + 0.18 * k), (0.008, 0.08, 0.025), None) for k in range(10)], NOIR)
 
 
 def _aplatir(ob, centre, sx, sy, sz=1.0):
