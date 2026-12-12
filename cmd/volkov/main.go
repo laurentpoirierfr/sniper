@@ -24,6 +24,7 @@ var version = "dev"
 func main() {
 	mode := flag.String("mode", "", "vide : les chapitres ; exercice : le stand d'exercice ; prologue : le prologue, aux jumelles ; grigori : le chapitre 1")
 	chapitre := flag.Int("chapitre", 0, "joue ce chapitre tout de suite, même s'il n'est pas encore ouvert")
+	jumelles := flag.Bool("jumelles", false, "commence aux jumelles")
 	objectif := flag.Int("objectif", 0, "pointe ce que l'objectif n de la mission demande de regarder (1 = le premier)")
 	fin := flag.String("fin", "", "avec -chapitre : la fin choisie au chapitre 6, tir ou baisse, au lieu de celle du carnet")
 	stand := flag.String("stand", "", "stand de tir : vallee, foret, montee, descente, tour ou grigori")
@@ -76,7 +77,7 @@ func main() {
 		}
 	})
 	o := jeu.OptionsStand{SansVent: *calme, Calibre: *calibre, Munition: *munition, Lunette: *lunette, Conditions: cond}
-	opts := rendu.Options{Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol, PageCarnet: *pageCarnet, Wayland: *wayland}
+	opts := rendu.Options{Jumelles: *jumelles, Capture: *capture, Lunette: *vueLunette, CameraBalle: *cameraBalle, Grossissement: *grossissement, CaptureVol: *captureVol, PageCarnet: *pageCarnet, Wayland: *wayland}
 	// Le carnet se garde d'une partie à l'autre, sauf pour les captures.
 	chemin := *cheminCarnet
 	switch {

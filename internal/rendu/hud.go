@@ -299,17 +299,23 @@ func lignesVent(p *jeu.Partie) string {
 	return fmt.Sprintf("Vent : %s m/s, de %d h %02d", virgule("%.1f", v), heures, minutes)
 }
 
-func commandes(jumelles bool) []string {
+// commandes : l'aide, avec ou sans les jumelles devant les yeux ;
+// sansArme : au prologue, il n'y a que les jumelles.
+func commandes(jumelles, sansArme bool) []string {
 	if jumelles {
+		retour, choix := "J : baisser les jumelles · clic droit : la lunette", "R : réglage conseillé pour la plaque visée"
+		if sansArme {
+			retour, choix = "clic droit : jumelles", "1, 2, 3 : la distance de ce qu'on mesure"
+		}
 		return []string{
-			"Souris : regarder · clic droit : jumelles",
-			"1, 2, 3 : la distance de ce qu'on mesure",
+			"Souris : regarder · " + retour,
+			choix,
 			"Maj : retenir son souffle",
 			"V : aides (vent) · Tab : carnet · H : cette aide · Échap : retour",
 		}
 	}
 	return []string{
-		"Souris : viser · clic droit : lunette · clic gauche : tirer",
+		"Souris : viser · clic droit : lunette · clic gauche : tirer · J : jumelles",
 		"↑ ↓ : hausse · ← → : dérive · molette : grossissement",
 		"Maj : retenir son souffle · C : caméra qui suit la balle",
 		"R : réglage conseillé · T : correction du dernier tir",

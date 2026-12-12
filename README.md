@@ -101,6 +101,12 @@ Chaque cran s'entend : le clic sec des tourelles, le cran plus sourd du tambour 
 
 La parallaxe : l'image de la cible ne se forme dans le plan du réticule qu'à la distance de mise au point de la lunette. Ailleurs, quand l'œil n'est pas centré derrière l'oculaire, l'image glisse sous le réticule et le tir part à côté, d'autant plus que l'objectif est grand et la cible loin de la distance de mise au point : jusqu'à 0,25 mrad, 25 cm à 1 000 m, pour la lunette tactique (objectif de 56 mm) réglée à 100 m. Une ombre en croissant au bord du champ montre que l'œil est décentré ; retenir son souffle stabilise la tête. Les lunettes militaires et la TOZ ont une mise au point fixe (300 m et 50 m) ; la lunette tactique a une molette, de 10 m à l'infini, qu'on règle sur la distance de la cible.
 
+### Les jumelles
+
+Partout où l'on tire, J lève les jumelles, et les baisse : des 8×30 au champ de 7°, bien plus large que la lunette à fort grossissement, tenues à main levée (le tremblement se voit). On y cherche les cibles, on lit les drapeaux et les cerfs-volants d'un bout à l'autre de la ligne, on repère un reflet. Leur échelle en millièmes, horizontale de −40 à +40 et verticale de 0 à 20, sert à estimer une distance : la taille en mètres, fois mille, divisée par les millièmes. On ne tire pas aux jumelles : le clic droit passe à la lunette, à la même visée. Le conseil (R) se donne aussi aux jumelles, pour la plaque visée.
+
+![La vallée aux jumelles : les plaques, les drapeaux et l'échelle en millièmes](assets/stand-jumelles.png)
+
 ### Lire le vent
 
 Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est sa force, comme sur un vrai pas de tir :
