@@ -33,12 +33,14 @@ func boiteGLB(t *testing.T, chemin string) (mini, maxi [3]float64) {
 
 // Les modèles des immeubles ont les dimensions de la table : la balle bute
 // sur la boîte qu'on voit. Seuls dépassent les balcons, sur les longs côtés,
-// et ce qui est posé sur le toit.
+// ce qui est posé sur le toit, et les appuis des fenêtres, de quelques
+// centimètres (appui, ci-dessous).
 func TestModelesImmeubles(t *testing.T) {
+	const appui = 0.08
 	verifier := func(nom string, ty TypeImmeuble) {
 		mini, maxi := boiteGLB(t, "../rendu/modeles/"+nom+".glb")
 		lx, lz, h := ty.Longueur, ty.Largeur, ty.Hauteur()
-		if math.Abs(mini[0]+lx/2) > 0.01 || math.Abs(maxi[0]-lx/2) > 0.01 {
+		if mini[0] > -lx/2+0.01 || mini[0] < -lx/2-appui || maxi[0] < lx/2-0.01 || maxi[0] > lx/2+appui {
 			t.Errorf("%s : x de %.2f à %.2f, attendu ±%.2f", nom, mini[0], maxi[0], lx/2)
 		}
 		if mini[2] > -lz/2+0.01 || mini[2] < -lz/2-1.15 || maxi[2] < lz/2-0.01 || maxi[2] > lz/2+1.15 {

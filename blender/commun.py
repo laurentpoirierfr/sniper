@@ -309,6 +309,7 @@ def _rot_z(deg):
 
 NEIGE = Vector((0.90, 0.92, 0.95))
 POUSSIERE = Vector((0.50, 0.40, 0.28))  # la terre sèche des pistes
+ROUILLE = Vector((0.36, 0.17, 0.08))
 
 
 def _hemisphere(n):
@@ -399,6 +400,8 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
     brillant = ob.get("brillant", 0.0)
     strates = ob.get("strates", 0.0)
     poussiere = ob.get("poussiere", 0.0)
+    rouille = ob.get("rouille", 0.0)
+    coulures = ob.get("coulures", 0.0)
     attr = me.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
     normales = me.corner_normals  # lissées, sauf sur les arêtes vives
     mw = ob.matrix_world
@@ -432,6 +435,20 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
                 c *= 1 + veine * math.sin(co.y * 90 + 4 * noise.noise(co * Vector((2, 25, 25))))
             if strates:  # couches de la roche, presque horizontales
                 c *= 1 + strates * math.sin(co.z * 11 + co.x * 2 + 3 * noise.noise(co * 1.5))
+            if rouille:  # par plaques, plus fréquentes vers le bas
+                zr = (mw @ co).z
+                # Un bruit large : les sommets sont trop espacés pour un
+                # grain fin, qui ferait des rayures.
+                t = noise.noise(co * 2.5 + Vector((graine, 2, 9))) - 0.2 + 0.35 * max(0.0, 1 - zr / 0.5)
+                c = c.lerp(ROUILLE, rouille * min(1.0, max(0.0, t * 3)))
+            if coulures and ombres is not None and ombres.arbre is not None and abs(nm.z) < 0.4:
+                # Sous un rebord (appui, balcon, corniche), la pluie laisse
+                # une traînée sombre qui s'éclaircit en descendant.
+                pw = mw @ co + nm * 0.01
+                touche = ombres.arbre.ray_cast(pw, Vector((0, 0, 1)), coulures)
+                if touche[0] is not None:
+                    f = (1 - touche[3] / coulures) * min(1.0, max(0.0, 0.7 + 0.8 * noise.noise(pw * Vector((3, 3, 0.4)))))
+                    c *= 1 - 0.26 * f
             if poussiere:  # la poussière de la piste, qui monte du sol
                 z = (mw @ co).z
                 f = min(1.0, max(0.0, 2 * (1 - z / poussiere)))
