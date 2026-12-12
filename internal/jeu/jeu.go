@@ -6,6 +6,7 @@ package jeu
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 
 	"github.com/laurentpoirierfr/sniper/internal/balistique"
 	"github.com/laurentpoirierfr/sniper/internal/monde"
@@ -189,6 +190,14 @@ type Partie struct {
 	Jumelles bool
 	// Fins : les fins choisies aux chapitres déjà joués (OptionsStand.Fins).
 	Fins map[string]string
+	// Latitude : en degrés nord, pour l'effet de Coriolis.
+	Latitude float64
+	// Fusil : l'arme qui porte la lunette ; DispersionMrad, l'écart type de
+	// son angle de départ (0 : un tir parfait, sans tremblement).
+	Fusil          Fusil
+	DispersionMrad float64
+	alea           *rand.Rand
+	effets         balistique.Effets
 	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
 	riposteT float64
 }
@@ -281,6 +290,11 @@ func (p *Partie) Equiper(cat *munitions.Catalogue, lun *optiques.Catalogue, cali
 		return err
 	}
 	p.Calibre, p.Munition, p.Lunette = cal, mun, l
+	p.Fusil = Fusils[l.ID]
+	if p.Oscillation > 0 {
+		p.DispersionMrad = p.Fusil.DispersionMrad()
+	}
+	p.effets = p.effetsBalle()
 	p.Arme = balistique.Arme{HauteurLunetteM: 0.05, ZeroM: cal.ZeroM, AtmoZero: balistique.Standard()}
 	if p.angleZero, err = balistique.AngleZero(mun.Projectile(cal), p.Arme); err != nil {
 		return err
@@ -453,7 +467,8 @@ func (p *Partie) Tirer() bool {
 	bouche, vel := pt.Depart(tir, p.angleZero)
 	// Le vent est figé pendant le vol, qui dure moins d'une seconde au
 	// stand, deux à mille cinq cents mètres.
-	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, vel)
+	p.Balle = balistique.NouvelleBalleMonde(tir.Proj, p.Atmo, p.champVent(), bouche, p.disperser(vel))
+	p.Balle.AvecEffets(p.effets)
 	p.Trace = append(p.Trace[:0], bouche)
 
 	p.cibleVisee = p.CibleVisee()

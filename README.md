@@ -117,7 +117,17 @@ Outre les drapeaux, trois indicateurs disent d'où vient le vent et quelle est s
 
 ### Le réglage conseillé
 
-Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand et le vent du moment, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+Avec les aides (V), le jeu propose le réglage de la plaque visée, dans les unités de la lunette : clics de la tourelle, ou repère du tambour au quart près, et clics de dérive. Il le calcule en simulant le tir tel que le jeu le tire, avec la distance en ligne droite, l'angle de tir, l'air du stand, le vent du moment, la dérive gyroscopique et Coriolis, et cherche la hausse et la dérive qui mettent la balle au centre de la plaque. R règle la lunette ainsi. Après un tir, le carnet propose aussi la correction tirée de l'écart observé, comme le ferait un observateur : T l'applique. Les deux diffèrent quand les rafales changent le vent entre deux tirs. Sans les aides, à chacun de trouver son réglage.
+
+### La balle qui tourne, la Terre qui tourne, l'arme qui disperse
+
+Le canon rayé fait tourner la balle sur elle-même ; elle en tient sa stabilité, et elle dérive du côté où elle tourne : à droite, pour toutes les armes du jeu. Le facteur de stabilité vient de la formule de Miller (masse, diamètre, longueur de la balle, pas de rayure du canon, vitesse et densité de l'air), la dérive de celle de Litz, 1,25 (SG + 1,2) t^1,83 pouces. La longueur de la balle est estimée d'après sa masse ; le pas de rayure est celui des armes de chaque calibre (`internal/munitions/rayures.go`). Toutes les munitions sont stables, de 1,4 (la 105 gr en .243) à 4,7 (la 7,62×39) ; l'air mince de la montagne les stabilise encore. À 1 000 m, la .308 de 175 gr part de 36 cm à droite ; à 1 500 m, la .338 de 300 gr, de 84 cm, vent compris.
+
+La Terre tourne sous la balle : à 36,5° de latitude nord, celle de la vallée, l'accélération de Coriolis (−2 Ω × v) la pousse à droite, de 7 cm à 1 000 m quelle que soit la direction, et, tirée vers l'est, elle tombe 10 cm moins bas que vers l'ouest. La ligne de tir des stands suit le nord.
+
+Chaque arme disperse d'elle-même, même tenue parfaitement : l'angle de départ s'écarte au hasard, selon une loi normale, de quoi faire en moyenne, sur cinq coups, un groupe de 0,5 minute d'angle pour la .308 de Lina, 0,8 pour le M24, 1 pour la TOZ, 1,1 pour la SVD, 1,5 pour le Mosin et 2,5 pour la VSS (`internal/jeu/armes.go`).
+
+Le conseil (R) et `go run ./cmd/table` tiennent compte de la dérive gyroscopique et de Coriolis, comme un calculateur balistique ; les tambours de hausse et les tables des fiches, non : à 1 000 m, le repère 10 de la PSO-1 tombe à la bonne hauteur, mais un demi-mètre à droite.
 
 ### Les chapitres
 
@@ -318,7 +328,7 @@ docs/                 histoire et fiches
    1. **Des textures**, chantier à part : coordonnées UV dans les modèles, dans l'écriture des `.glb` (`blender/commun.py`) et dans le shader du jeu.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. Plus tard : dérive due à la rotation de la balle, effet de Coriolis et dispersion propre à chaque arme.
+2. Plus tard : la dispersion propre à chaque lot de munitions (une 7N1 de tireur d'élite groupe mieux qu'une LPS ordinaire), et l'écart de vitesse d'un coup à l'autre, qui disperse en hauteur au loin.
 
 ## Licence
 

@@ -29,10 +29,12 @@ func TestTambourAuNiveauDeLaMer(t *testing.T) {
 	// à 1 000 m ; à 2 200 m, la même visée passe au-dessus (TestTambourEnAltitude).
 	c := Prereglages[1].Conditions
 	p := exercice(t, OptionsStand{Conditions: &c, SansTremblement: true})
+	// La hauteur seulement : la balle tourne et part à droite, d'un demi-mètre
+	// à 1 000 m (dérive gyroscopique et Coriolis), que le tambour ignore.
 	p.TournerHausse(1000)
 	_, e := tirerSur(t, p, 9)
-	if !e.Touche {
-		t.Fatalf("au niveau de la mer, le repère 10 devrait toucher la plaque de 1 000 m : %s", e.Resume())
+	if math.Abs(e.EcartHaut) > p.Cibles[9].Plaque.Rayon || e.EcartDroite < 0.4 || e.EcartDroite > 0.8 {
+		t.Fatalf("au niveau de la mer, le repère 10 devrait tomber à hauteur de la plaque de 1 000 m, un peu à droite : %s", e.Resume())
 	}
 }
 

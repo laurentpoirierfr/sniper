@@ -62,6 +62,9 @@ type Tir struct {
 	AngleSiteDeg float64 // inclinaison de la ligne de visée : + vers le haut, − vers le bas
 	ElevMrad     float64 // correction de hausse affichée sur la tourelle (+ = vers le haut)
 	DeriveMrad   float64 // correction de dérive affichée (+ = vers la droite)
+	// Effets : dérive gyroscopique et rotation de la Terre, dans le repère
+	// du tireur (voir VersTireur) ; la valeur nulle n'en met aucun.
+	Effets Effets
 }
 
 // Point d'une trajectoire, exprimé par rapport à la ligne de visée.
@@ -86,6 +89,7 @@ type Balle struct {
 	proj     Projectile
 	rho, son float64
 	vent     ChampVent // nil = air calme
+	effets   Effets
 }
 
 // NouvelleBalle crée une balle tirée depuis l'origine du repère du tireur
@@ -107,7 +111,11 @@ func (b *Balle) acceleration(pos, vel Vec3) Vec3 {
 	}
 	v := rel.Norme()
 	k := b.rho * CdG1(v/b.son) * math.Pi / (8 * b.proj.BCG1 * bcVersSI)
-	return rel.Mul(-k * v).Add(Vec3{0, -gravite, 0})
+	a := rel.Mul(-k * v).Add(Vec3{0, -gravite, 0})
+	if b.effets.Terre != (Vec3{}) {
+		a = a.Sub(b.effets.Terre.Vectoriel(vel).Mul(2)) // Coriolis
+	}
+	return a
 }
 
 // Avancer fait progresser la balle de dt secondes en un seul pas
@@ -120,6 +128,14 @@ func (b *Balle) Avancer(dt float64) {
 	a2 := b.acceleration(midPos, midVel)
 	b.Pos = b.Pos.Add(midVel.Mul(dt))
 	b.Vel = b.Vel.Add(a2.Mul(dt))
+	if g := b.effets.Gyro; g != 0 {
+		// La dérive gyroscopique, sur le côté de la trajectoire.
+		droite := b.Vel.Vectoriel(Vec3{0, 1, 0})
+		if n := droite.Norme(); n > 0 {
+			d := g * (math.Pow(b.T+dt, 1.83) - math.Pow(b.T, 1.83))
+			b.Pos = b.Pos.Add(droite.Mul(d / n))
+		}
+	}
 	b.T += dt
 }
 
@@ -213,6 +229,7 @@ func Simuler(t Tir, pas, distanceMax float64) ([]Point, error) {
 func SimulerAvecZero(t Tir, az, pas, distanceMax float64) []Point {
 	vis := nouvelleVisee(t.AngleSiteDeg*math.Pi/180, t.Arme.HauteurLunetteM)
 	b := NouvelleBalle(t.Proj, t.Atmo, t.Vents, VitesseDepart(t, az))
+	b.AvecEffets(t.Effets)
 
 	var pts []Point
 	prochain := pas

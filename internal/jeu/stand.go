@@ -315,6 +315,8 @@ func construire(pl plan, cat *munitions.Catalogue, lun *optiques.Catalogue, o Op
 		SansTable:   pl.sansTable,
 		TableMer:    pl.tableMer,
 		Fins:        o.Fins,
+		Latitude:    LatitudeVallee,
+		alea:        rand.New(rand.NewPCG(pl.vallee.Graine, 13)),
 		Jumelles:    pl.jumelles,
 	}
 	if p.Paysage == "" {
