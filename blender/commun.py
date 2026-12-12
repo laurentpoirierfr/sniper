@@ -112,6 +112,54 @@ def cylindre(nom, a, b, rayon, couleur, cotes=12, rayon_b=None):
     return ob
 
 
+def tour(nom, a, b, profil, couleur, cotes=24, stries=0.06):
+    """Un solide de révolution, comme tourné sur un tour, le long de l'axe
+    de a vers b : profil [(d, r), …], le rayon r à d mètres de a. Une
+    section (d, r, True) est moletée : ses sommets alternent entre r et
+    r·(1 − stries), comme le caoutchouc strié d'une bague ou le bord d'une
+    molette. Deux sections au même d font un épaulement net."""
+    a, b = Vector(a), Vector(b)
+    u = (b - a).normalized()
+    t = u.orthogonal().normalized()
+    w = u.cross(t)
+    bm = bmesh.new()
+    anneaux = []
+    for s in profil:
+        d, r = s[0], s[1]
+        strie = len(s) > 2 and s[2]
+        anneau = []
+        for i in range(cotes):
+            ang = 2 * math.pi * i / cotes
+            rr = r * (1 - stries) if strie and i % 2 else r
+            anneau.append(bm.verts.new(a + u * d + (t * math.cos(ang) + w * math.sin(ang)) * rr))
+        anneaux.append(anneau)
+    for p, q in zip(anneaux, anneaux[1:]):
+        for i in range(cotes):
+            j = (i + 1) % cotes
+            bm.faces.new((p[i], p[j], q[j], q[i]))
+    bm.faces.new(list(reversed(anneaux[0])))
+    bm.faces.new(anneaux[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = objet(nom, bm)
+    ob["couleur"] = couleur
+    return ob
+
+
+def paves(nom, liste, couleur):
+    """Beaucoup de petits pavés en un seul objet (crans d'un rail,
+    graduations d'une tourelle) : liste de (centre, taille, repere), repere
+    étant une matrice 3×3 (les axes du pavé) ou None."""
+    bm = bmesh.new()
+    for centre, taille, repere in liste:
+        r = bmesh.ops.create_cube(bm, size=1.0)
+        for v in r["verts"]:
+            q = Vector((v.co.x * taille[0], v.co.y * taille[1], v.co.z * taille[2]))
+            v.co = Vector(centre) + (repere @ q if repere is not None else q)
+    ob = objet(nom, bm)
+    ob["couleur"] = couleur
+    return ob
+
+
 def boule(nom, centre, rayon, couleur):
     """Une sphère, en méridiens et parallèles. Elle est construite à la main :
     la sphère de Blender sort ses faces dans un ordre qui varie d'une fois
