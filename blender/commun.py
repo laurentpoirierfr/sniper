@@ -112,6 +112,51 @@ def cylindre(nom, a, b, rayon, couleur, cotes=12, rayon_b=None):
     return ob
 
 
+def extrusion(nom, contour, y0, y1, couleur):
+    """Un contour (x, z) dans le plan vertical, épaissi de y0 à y1 : la
+    caisse d'un véhicule vue de côté, avec ses passages de roue."""
+    bm = bmesh.new()
+    a = [bm.verts.new((x, y0, z)) for x, z in contour]
+    b = [bm.verts.new((x, y1, z)) for x, z in contour]
+    n = len(contour)
+    bm.faces.new(a)
+    bm.faces.new(list(reversed(b)))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = objet(nom, bm)
+    ob["couleur"] = couleur
+    return ob
+
+
+def poussiereux(ob, hauteur, pas=0.1, pas_x=0.25):
+    """La poussière monte du sol jusqu'à hauteur (en m) : l'objet est
+    tranché horizontalement tous les pas, pour avoir des sommets où la
+    poser, et en long tous les pas_x, pour qu'une ombre cuite sur un coin
+    ne s'étale pas sur tout un grand panneau."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+
+    def trancher(co, no):
+        geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no)
+
+    z = pas
+    while z < hauteur + pas:
+        trancher((0, 0, z), (0, 0, 1))
+        z += pas
+    xs = [v.co.x for v in bm.verts]
+    x = math.floor(min(xs) / pas_x + 1) * pas_x
+    while x < max(xs):
+        trancher((x, 0, 0), (1, 0, 0))
+        x += pas_x
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob["poussiere"] = hauteur
+    return ob
+
+
 def tour(nom, a, b, profil, couleur, cotes=24, stries=0.06):
     """Un solide de révolution, comme tourné sur un tour, le long de l'axe
     de a vers b : profil [(d, r), …], le rayon r à d mètres de a. Une
@@ -263,6 +308,7 @@ def _rot_z(deg):
 
 
 NEIGE = Vector((0.90, 0.92, 0.95))
+POUSSIERE = Vector((0.50, 0.40, 0.28))  # la terre sèche des pistes
 
 
 def _hemisphere(n):
@@ -352,6 +398,7 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
     graine = ob.get("graine", 0)
     brillant = ob.get("brillant", 0.0)
     strates = ob.get("strates", 0.0)
+    poussiere = ob.get("poussiere", 0.0)
     attr = me.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
     normales = me.corner_normals  # lissées, sauf sur les arêtes vives
     mw = ob.matrix_world
@@ -385,6 +432,11 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
                 c *= 1 + veine * math.sin(co.y * 90 + 4 * noise.noise(co * Vector((2, 25, 25))))
             if strates:  # couches de la roche, presque horizontales
                 c *= 1 + strates * math.sin(co.z * 11 + co.x * 2 + 3 * noise.noise(co * 1.5))
+            if poussiere:  # la poussière de la piste, qui monte du sol
+                z = (mw @ co).z
+                f = min(1.0, max(0.0, 2 * (1 - z / poussiere)))
+                f *= min(1.0, max(0.0, 0.65 + 0.6 * noise.noise(co * 3 + Vector((graine, 5, 0)))))
+                c = c.lerp(POUSSIERE, 0.75 * f)
             if neige:
                 # Par plaques : le dessus des branches, pas tout.
                 plaque = min(1.0, max(0.0, 0.5 + 1.5 * noise.noise(co * 0.9 + Vector((7, 3, 1)))))

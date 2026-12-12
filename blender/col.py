@@ -39,25 +39,135 @@ def roue(nom, x, y, r, larg):
     c.cylindre(nom + "-jante", (x, y - larg / 2 - 0.005, r), (x, y + larg / 2 + 0.005, r), r * 0.55, JANTE, cotes=10)
 
 
+CHROME = (0.55, 0.55, 0.53)
+ORANGE = (0.85, 0.45, 0.08)
+PHARE = (0.85, 0.85, 0.78)
+
+
+def pneu(nom, x, y, r, larg, cote):
+    """Une roue vue de son côté extérieur (cote : +1 à gauche, −1 à
+    droite) : le pneu avec ses flancs bombés et ses crampons, la jante au
+    voile creux, le moyeu et ses six écrous."""
+    a = Vector((x, y - cote * larg / 2, r))
+    b = a + Vector((0, cote, 0))
+    c.tour(nom, a, b, [(0, r * 0.6), (0.012, r * 0.88), (0.035, r * 0.985), (0.04, r, True),
+                       (larg - 0.04, r, True), (larg - 0.035, r * 0.985), (larg - 0.012, r * 0.88),
+                       (larg, r * 0.64)], PNEU, 32, 0.035)
+    j = c.tour(nom + "-jante", a, b, [(larg - 0.03, r * 0.63), (larg + 0.002, r * 0.63), (larg + 0.002, r * 0.58),
+                                       (larg - 0.03, r * 0.5), (larg - 0.026, r * 0.25), (larg + 0.006, r * 0.2),
+                                       (larg + 0.012, r * 0.1)], JANTE, 20)
+    j["brillant"] = 0.2
+    for k in range(6):
+        ang = 2 * math.pi * k / 6
+        p = a + Vector((math.cos(ang) * r * 0.32, 0, math.sin(ang) * r * 0.32))
+        c.cylindre(nom + f"-ecrou{k}", p + Vector((0, cote * (larg - 0.02), 0)),
+                   p + Vector((0, cote * (larg + 0.004), 0)), r * 0.045, JANTE, 6)
+
+
+def arc(xc, zc, r, a0, a1, n=10):
+    """Les points d'un arc de cercle dans le plan (x, z), de a0 à a1."""
+    return [(xc + r * math.cos(a0 + (a1 - a0) * k / n), zc + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+
+
+def vitre(nom, pts, couleur=VITRE):
+    """Une vitre : un polygone plat posé sur la carrosserie."""
+    import bmesh
+    bm = bmesh.new()
+    f = bm.faces.new([bm.verts.new(p) for p in pts])
+    f.smooth = False
+    ob = c.objet(nom, bm)
+    ob["couleur"] = couleur
+    ob["brillant"] = 0.5
+    return ob
+
+
 def pickup():
-    """Un pick-up à cabine simple, 5,2 m sur 1,85 m."""
-    c.pave("chassis", (0.05, 0, 0.62), (5.0, 1.8, 0.3), CARROSSERIE, 0.04)
-    c.pave("capot", (1.95, 0, 0.92), (1.3, 1.78, 0.42), CARROSSERIE, 0.06)
-    c.pave("cabine", (0.6, 0, 1.25), (1.6, 1.74, 1.08), CARROSSERIE, 0.07)
-    c.pave("pare-brise", (1.41, 0, 1.47), (0.02, 1.56, 0.48), VITRE)
+    """Un pick-up à cabine simple, 5,3 m sur 1,86 m : la caisse découpée
+    autour des roues, la cabine au pare-brise incliné, la benne. La
+    poussière de la piste monte sur le bas de caisse."""
+    R, ZR = 0.38, 0.38  # roues
+    XAV, XAR = 1.72, -1.45
+    RA = 0.44  # rayon des passages de roue
+    da = math.asin((0.5 - ZR) / RA)
+
+    def passage(xw):
+        return arc(xw, ZR, RA, math.pi - da, da)
+
+    # La caisse vue de côté : bas de caisse, passages de roue, la benne
+    # plus basse que le capot.
+    contour = [(-2.62, 0.5)] + passage(XAR) + passage(XAV) + [
+        (2.62, 0.5), (2.64, 0.98), (1.42, 1.02), (-0.25, 1.02), (-0.25, 0.9), (-2.62, 0.9)]
+    caisse = c.extrusion("caisse", contour, -0.9, 0.9, CARROSSERIE)
+    c.poussiereux(caisse, 0.8)
+    # Le dessous : châssis, essieux et l'ombre des passages de roue.
+    c.pave("chassis", (0.05, 0, 0.42), (4.6, 0.8, 0.16), NOIR)
+    for xw in (XAV, XAR):
+        c.pave("passage", (xw, 0, 0.6), (0.86, 1.3, 0.44), NOIR)
+        for s in (-1, 1):
+            pneu(f"roue{s}{xw}", xw, s * 0.8, R, 0.26, s)
+            # L'élargisseur, au ras du pneu.
+            bande = arc(xw, ZR, RA + 0.06, math.pi - da * 0.6, da * 0.6) + list(reversed(arc(xw, ZR, RA, math.pi - da, da)))
+            e = c.extrusion(f"elargisseur{s}{xw}", bande, s * 0.88, s * 0.93, c.teinte(CARROSSERIE, 0.92))
+            c.poussiereux(e, 0.8)
+            # La bavette, derrière la roue.
+            c.pave(f"bavette{s}{xw}", (xw - 0.5, s * 0.8, 0.36), (0.01, 0.24, 0.28), NOIR)
+    # Le capot, bombé, qui descend vers la calandre.
+    c.profile("capot", [(1.42, 0.97, 1.1, 0.88), (2.5, 0.97, 1.07, 0.88), (2.64, 0.95, 1.0, 0.87)], CARROSSERIE, 0.3)
+    # La cabine : le pare-brise incliné de (0,95 ; 1,84) à (1,42 ; 1,14).
+    c.profile("cabine", [(-0.25, 1.0, 1.84, 0.86), (0.95, 1.0, 1.84, 0.86), (1.42, 1.0, 1.14, 0.86)], CARROSSERIE, 0.12)
+    pente = Vector((0.47, 0, -0.7)).normalized()
+    nrm = Vector((0.7, 0, 0.47)).normalized() * 0.006
+    haut, bas = Vector((0.95, 0, 1.84)) + pente * 0.08, Vector((0.95, 0, 1.84)) + pente * 0.76
+    vitre("pare-brise", [haut + nrm + Vector((0, 0.74, 0)), haut + nrm + Vector((0, -0.74, 0)),
+                         bas + nrm + Vector((0, -0.78, 0)), bas + nrm + Vector((0, 0.78, 0))])
     for s in (-1, 1):
-        c.pave(f"vitre{s}", (0.65, s * 0.872, 1.47), (1.2, 0.02, 0.42), VITRE)
-        c.pave(f"ridelle{s}", (-1.42, s * 0.88, 0.98), (2.1, 0.05, 0.42), CARROSSERIE, 0.015)
-        c.pave(f"phare{s}", (2.61, s * 0.68, 0.95), (0.03, 0.22, 0.12), (0.8, 0.78, 0.7))
-        for x in (1.72, -1.45):
-            roue(f"roue{s}{x}", x, s * 0.8, 0.38, 0.26)
-    c.pave("plateau", (-1.42, 0, 0.8), (2.1, 1.76, 0.06), CARROSSERIE)
-    c.pave("hayon", (-2.45, 0, 0.98), (0.05, 1.8, 0.42), CARROSSERIE, 0.015)
-    c.pave("calandre", (2.61, 0, 0.92), (0.03, 1.1, 0.28), NOIR)
-    c.pave("pare-chocs", (2.64, 0, 0.62), (0.1, 1.86, 0.16), JANTE, 0.02)
+        y = s * 0.866
+        # La vitre de portière, qui suit le montant du pare-brise, et la
+        # petite vitre arrière de custode.
+        porte = [(0.22, 1.38), (1.17, 1.38), (0.93, 1.76), (0.22, 1.76)]
+        custode = [(-0.16, 1.38), (0.12, 1.38), (0.12, 1.76), (-0.16, 1.76)]
+        for nom, pts in (("vitre", porte), ("custode", custode)):
+            q = [(x, y, z) for x, z in pts]
+            vitre(f"{nom}{s}", q if s > 0 else list(reversed(q)))
+        # La portière : ses jointures, sa poignée, et le rétroviseur.
+        c.pave(f"jointure{s}", (0.17, s * 0.902, 1.2), (0.008, 0.01, 0.62), NOIR)
+        c.pave(f"jointure-av{s}", (1.3, s * 0.902, 1.03), (0.008, 0.01, 0.42), NOIR)
+        c.pave(f"seuil{s}", (0.74, s * 0.902, 0.62), (1.14, 0.01, 0.008), NOIR)
+        c.pave(f"poignee{s}", (0.32, s * 0.9, 1.3), (0.12, 0.02, 0.03), CHROME, 0.005)
+        c.pave(f"retro-bras{s}", (1.12, s * 0.9, 1.4), (0.04, 0.08, 0.03), NOIR)
+        c.pave(f"retro{s}", (1.1, s * 0.955, 1.45), (0.05, 0.08, 0.16), NOIR, 0.015)
+        # Les phares ronds et leur cerclage, le clignotant dessous.
+        cp = c.tour(f"phare{s}", (2.6, s * 0.66, 0.88), (3.6, s * 0.66, 0.88),
+                    [(0.0, 0.095), (0.045, 0.095), (0.05, 0.08), (0.045, 0.0)], CHROME, 20)
+        cp["brillant"] = 0.4
+        verre = [(2.652, s * 0.66 + 0.075 * math.cos(2 * math.pi * k / 16), 0.88 + 0.075 * math.sin(2 * math.pi * k / 16))
+                 for k in range(16)]
+        vitre(f"verre{s}", verre if s < 0 else list(reversed(verre)), PHARE)
+        c.pave(f"clignotant{s}", (2.64, s * 0.66, 0.74), (0.03, 0.14, 0.06), ORANGE)
+        # Les feux arrière, en haut des ridelles.
+        c.pave(f"feu{s}", (-2.635, s * 0.82, 1.1), (0.03, 0.12, 0.2), (0.6, 0.08, 0.06))
+        # Les ridelles de la benne, et leur rebord.
+        r = c.pave(f"ridelle{s}", (-1.42, s * 0.875, 1.075), (2.4, 0.05, 0.35), CARROSSERIE, 0.01)
+        c.pave(f"rebord{s}", (-1.42, s * 0.88, 1.255), (2.4, 0.08, 0.025), c.teinte(CARROSSERIE, 0.9), 0.008)
+    # La calandre et ses barreaux.
+    c.pave("calandre", (2.635, 0, 0.86), (0.03, 0.96, 0.24), NOIR)
+    c.paves("barreaux", [((2.655, 0, 0.77 + k * 0.045), (0.015, 0.94, 0.012), None) for k in range(5)], CHROME)
+    pc = c.pave("pare-chocs", (2.6, 0, 0.6), (0.12, 1.86, 0.17), CHROME, 0.03)
+    pc["brillant"] = 0.3
+    c.poussiereux(pc, 0.8, 0.05)
+    c.pave("plaque", (2.665, 0, 0.6), (0.01, 0.42, 0.1), (0.85, 0.85, 0.8))
+    # L'arrière : le hayon, sa poignée, le pare-chocs et la plaque.
+    c.pave("plateau", (-1.42, 0, 0.92), (2.4, 1.7, 0.04), c.teinte(CARROSSERIE, 0.85))
+    c.pave("hayon", (-2.6, 0, 1.075), (0.05, 1.8, 0.35), CARROSSERIE, 0.01)
+    c.pave("hayon-poignee", (-2.63, 0, 1.18), (0.02, 0.18, 0.04), NOIR)
+    pa = c.pave("pare-chocs-ar", (-2.58, 0, 0.58), (0.1, 1.8, 0.14), NOIR, 0.02)
+    c.poussiereux(pa, 0.8, 0.05)
+    c.pave("plaque-ar", (-2.635, 0, 0.72), (0.01, 0.42, 0.1), (0.85, 0.85, 0.8))
+    # L'antenne, sur l'aile avant gauche.
+    c.cylindre("antenne", (1.5, 0.82, 1.02), (1.4, 0.82, 1.85), 0.004, NOIR, 4)
     # Un bidon et une bâche roulée dans la benne.
-    c.cylindre("bidon", (-1.9, 0.45, 0.83), (-1.9, 0.45, 1.25), 0.15, (0.2, 0.32, 0.18))
-    c.cylindre("bache", (-1.1, -0.85, 1.0), (-1.1, 0.85, 1.0), 0.16, (0.35, 0.33, 0.25))
+    c.cylindre("bidon", (-1.9, 0.45, 0.94), (-1.9, 0.45, 1.36), 0.15, (0.2, 0.32, 0.18))
+    c.cylindre("bache", (-1.1, -0.82, 1.1), (-1.1, 0.82, 1.1), 0.16, (0.35, 0.33, 0.25))
 
 
 def radio():
