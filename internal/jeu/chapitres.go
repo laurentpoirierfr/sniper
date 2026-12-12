@@ -28,8 +28,9 @@ var Chapitres = []Chapitre{
 	{Numero: 5, Titre: "Vallée contre vallée", Arme: ".338 Lapua",
 		Resume:  "Au-delà de 1 200 m, trois vents à lire, et un homme sur la crête.",
 		Mission: "chapitre5", Stand: "versants"},
-	{Numero: 6, Titre: "L'Écho", Arme: ".338 ou 12,7×108",
-		Resume: "Le duel dans le vent du col, puis un choix."},
+	{Numero: 6, Titre: "L'Écho", Arme: ".338 Lapua",
+		Resume:  "Au col, dans le couloir du vent : repérer Youssef, faire taire sa radio, puis choisir.",
+		Mission: "chapitre6", Stand: "col"},
 }
 
 // Ouvert dit si le chapitre i (indice dans Chapitres) se joue : il

@@ -263,6 +263,13 @@ func (e *etat) image(dt float64) {
 	if imp, ok := p.Avancer(dt, ralenti); ok {
 		e.impact(imp)
 	}
+	p.Observer(dt*ralenti, e.lunette && !e.suivie && e.finSuivi == 0)
+	if imp, ok := p.Riposte(); ok {
+		// La balle de l'autre, dans le sac, à un mètre : le coup sourd du
+		// sable, et rien d'autre ; on n'entend jamais tirer l'Écho.
+		e.effets.impact(p, imp)
+		e.sons.jouer(e.sons.terre, 0.9)
+	}
 	e.suivreMission()
 	if !e.suivie && e.finSuivi > 0 && p.Temps >= e.finSuivi {
 		e.finSuivi = 0
@@ -343,6 +350,7 @@ func (e *etat) scene(cam rl.Camera3D) {
 	dessinerPoussieres(p, &e.effets)
 	dessinerFumees(p)
 	dessinerLumieres(p)
+	dessinerReflets(p, cam)
 	dessinerBouffees(p, e.bouffees)
 	dessinerBalle(p, e.balle, e.suivie || e.finSuivi > 0, p.Temps-e.dernierT)
 	rl.EndShaderMode()

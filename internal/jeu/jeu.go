@@ -67,6 +67,22 @@ func (v Vent) Au(t float64) (vitesse, provenance float64) {
 	return math.Max(0, v.VitesseMS*r), v.ProvenanceDeg + d
 }
 
+// Reflet : le soleil dans une lunette, qui brille par instants : ce qui
+// trahit un tireur. Toutes les Periode s, pendant Duree s.
+type Reflet struct {
+	Pos                   vec
+	Periode, Duree, Phase float64
+}
+
+// Eclat renvoie l'éclat du reflet à l'instant t, de 0 à 1.
+func (r Reflet) Eclat(t float64) float64 {
+	u := math.Mod(t+r.Phase, r.Periode)
+	if u < 0 || u >= r.Duree {
+		return 0
+	}
+	return math.Sin(math.Pi * u / r.Duree)
+}
+
 // Impact : ce que la balle a touché, pour les effets (poussière, son, plaque).
 type Impact struct {
 	Pos      vec
@@ -102,6 +118,8 @@ type Partie struct {
 	Drapeaux   []Drapeau
 	// Lumieres : les lampes et les feux, la nuit.
 	Lumieres []Lumiere
+	// Reflets : les lunettes qui brillent au soleil.
+	Reflets []Reflet
 	// Zones : le vent change le long de la ligne de tir ; vide, il est le
 	// même partout (Vent).
 	Zones []ZoneVent
@@ -167,6 +185,36 @@ type Partie struct {
 
 	Impacts []Impact
 	Carnet  []Entree
+	// riposteT : quand arrive la balle de l'adversaire (0 : aucune).
+	riposteT float64
+}
+
+// Observer fait avancer les objectifs d'observation de la mission : le
+// tireur regarde-t-il, dans la lunette, ce qu'il doit repérer ?
+func (p *Partie) Observer(dt float64, lunette bool) {
+	if p.Mission != nil {
+		p.Mission.observer(p.Oeil, p.Pointage().Visee(), lunette, dt)
+	}
+}
+
+// Riposte renvoie la balle de l'adversaire quand elle arrive : un impact
+// près du poste, qu'on voit sans l'entendre.
+func (p *Partie) Riposte() (Impact, bool) {
+	m := p.Mission
+	if m == nil || p.riposteT == 0 || p.Temps < p.riposteT {
+		return Impact{}, false
+	}
+	p.riposteT = 0
+	if m.Etat != EnCours {
+		return Impact{}, false
+	}
+	// Jamais deux fois au même endroit.
+	a := float64(m.Coups) * 2.4
+	pos := m.RipostePos.Add(vec{X: 0.12 * math.Cos(a), Z: 0.25 * math.Sin(a)})
+	imp := Impact{Pos: pos, Cible: -1, Objet: -1, Temps: p.Temps, Distance: pos.Sub(p.Oeil).Norme()}
+	p.Impacts = append(p.Impacts, imp)
+	m.dire(Riposte, -1)
+	return imp, true
 }
 
 // Obstacles renvoie ce que la balle peut toucher : le sol puis les plaques.
@@ -464,6 +512,11 @@ func (p *Partie) Avancer(dt, ralenti float64) (Impact, bool) {
 			haut = p.entree.EcartHaut
 		}
 		p.Mission.impact(res.Cible, res.Objet, haut, res.Pos)
+		if p.Mission.riposte {
+			// L'autre a vu d'où venait le coup : il répond, un peu après.
+			p.Mission.riposte = false
+			p.riposteT = p.Temps + 1.6
+		}
 	}
 	return res, true
 }

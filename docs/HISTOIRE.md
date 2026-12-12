@@ -36,10 +36,10 @@ Le jeu raconte la protection de cette vallée jusqu'à la réouverture du col, e
 | 3 | L'air mince | SVD et .308 de Lina | Tirer à 3 000 m d'altitude, où les réglages du niveau de la mer ne tombent plus juste, et tirer vers le haut. Grigori est blessé |
 | 4 | Nuit sans lune | VSS, 9×39 subsonique | S'infiltrer en silence et libérer les démineurs retenus en otage. Trajectoire très courbe |
 | 5 | Vallée contre vallée | .338 Lapua | Tirer au-delà de 1 200 m avec un vent différent par zones et lire le mirage de chaleur. Révélation de l'identité de l'Écho |
-| 6 | L'Écho | .338 ou 12,7×108 | Duel de contre-tireurs dans le vent du col, puis un choix final |
+| 6 | L'Écho | .338 Lapua | Repérer un tireur au reflet de sa lunette, tirer à travers le couloir de vent du col, puis un choix final |
 | Épilogue | Le col | — | La neige tombe et le convoi passe |
 
-**Fin à choix :** au dernier tir, Lina peut viser Youssef ou viser son arme pour la détruire. Ce tir non létal est beaucoup plus difficile, car la cible est petite et exposée au vent. Les deux fins existent, et Grigori réagit différemment selon le choix.
+**Fin à choix :** on ne tire jamais sur un homme, Youssef pas plus qu'un autre. Au dernier tir, Lina choisit : briser le fusil de Youssef, posé sur ses sacs, en visant la cloche de sa lunette (un tir difficile, car la cible est petite et le couloir souffle), ou baisser le sien. Les deux fins existent. Si elle tire, Youssef se relève sans arme et lève la main vers eux. Si elle baisse le fusil, Grigori se lève à découvert, et son fils range le sien. L'épilogue s'en souvient.
 
 ## Types de missions
 

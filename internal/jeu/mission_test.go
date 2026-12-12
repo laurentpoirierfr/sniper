@@ -106,9 +106,6 @@ func TestChapitres(t *testing.T) {
 			t.Fatalf("chapitre %d : ouverture", c.Numero)
 		}
 	}
-	if Ouvert(len(Chapitres)-1, toujours) {
-		t.Fatal("le dernier chapitre n'existe pas encore")
-	}
 }
 
 // Le chapitre 2 joué pour de vrai : les trois cibles de matériel touchées

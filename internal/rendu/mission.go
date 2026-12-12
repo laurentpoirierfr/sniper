@@ -59,6 +59,9 @@ func (e *etat) suivreMission() {
 	if m.Etat != jeu.EnCours && !e.mission.notee && e.carnet != nil {
 		e.mission.notee = true
 		_ = e.carnet.Terminer(m.ID, m.Etat == jeu.Reussie, m.Coups, time.Now())
+		if m.Fin != "" {
+			_ = e.carnet.NoterFin(m.ID, m.Fin)
+		}
 	}
 }
 
@@ -71,7 +74,10 @@ func resumeMission(m *jeu.Mission) string {
 		}
 	}
 	cartouches := fmt.Sprintf("%d cartouche%s", m.Coups, pluriel(m.Coups))
-	if m.Etat == jeu.Reussie {
+	switch {
+	case m.Fin == jeu.FinBaisse:
+		return fmt.Sprintf("« %s » : réussie, le fusil baissé, après %s.", m.Titre, cartouches)
+	case m.Etat == jeu.Reussie:
 		return fmt.Sprintf("« %s » : réussie en %s.", m.Titre, cartouches)
 	}
 	return fmt.Sprintf("« %s » : échouée (%s), %d objectif%s sur %d, %s.",
@@ -100,6 +106,11 @@ func (e *etat) commandesMission() bool {
 			e.mission.relancer = true
 		}
 		return true
+	case e.p.Mission != nil && e.p.Mission.ChoixOuvert() && rl.IsKeyPressed(rl.KeyB):
+		// Baisser le fusil : on quitte la lunette, et l'on ne tire plus.
+		e.p.Mission.Baisser()
+		e.lunette = false
+		return true
 	}
 	return false
 }
@@ -126,6 +137,9 @@ func (e *etat) dessinerMission(w, h float32) {
 	}
 	if r := m.Restantes(); r >= 0 {
 		lignes = append(lignes, fmt.Sprintf("Cartouches : %d", r))
+	}
+	if m.ChoixOuvert() {
+		lignes = append(lignes, "B : baisser le fusil")
 	}
 	larg := float32(0)
 	for _, l := range lignes {

@@ -90,6 +90,7 @@ var Stands = []Stand{
 	{"cirque", "Le cirque du col", "À 3 000 m, au fond d'un cirque enneigé : le relais des Hommes du Col sur la pente d'en face, de 500 à 700 m, de 23° à 28° au-dessus de l'horizon.", planCirque},
 	{"camp", "Le camp, de nuit", "Une nuit sans lune, depuis une butte : un camp éclairé par deux projecteurs et un feu, de 170 à 250 m. À la VSS, la balle tombe de près de 2 m.", planCamp},
 	{"versants", "Vallée contre vallée", "D'un versant à l'autre, par un après-midi chaud : trois cibles de 1 240 à 1 450 m, trois vents (notre versant, le fond, en face) et le mirage. Le conseil ne connaît que le vent du poste.", planVersants},
+	{"col", "Le col", "À 3 400 m, sous la neige : d'une épaule du col à l'autre, près de 800 m au-dessus de l'ensellement. Trois vents, dont celui du couloir, fort et en rafales. Le conseil ne connaît que le vent du poste.", planCol},
 }
 
 // Conditions renvoie la météo et l'altitude propres au stand.
