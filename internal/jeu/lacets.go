@@ -96,7 +96,7 @@ func peuplerLacets(p *Partie, tx float64) {
 	_, _ = hommes, camions // la mission les retrouve par leur modèle
 
 	// Les cibles : le moteur sous le capot, le poste de radio, le groupe.
-	p.viserObjet(pickup, "Le moteur du pick-up", 1.95, 0, 0.95, 0.32)
+	p.viserObjet(pickup, "Le moteur du pick-up", 1.25, 0, 0.95, 0.32)
 	p.viserObjet(radio, "La radio", 0, 0, 0.53, 0.15)
 	p.viserObjet(gen, "Le générateur", 0, 0, 0.3, 0.24)
 }

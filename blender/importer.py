@@ -197,6 +197,8 @@ def simplifier(pieces):
     taux = min(1.0, SOMMETS_MAX / (3 * tris))
     if taux < 1.0:
         for ob in pieces:
+            if len(ob.data.polygons) < 4:
+                continue
             mod = ob.modifiers.new("simplifier", "DECIMATE")
             mod.ratio = taux
     return tris, taux
@@ -305,7 +307,47 @@ def svd(pieces):
     bois_svd(pieces)
 
 
-PLACEMENTS = {"fusil-svd": svd}
+def poser(pieces, hauteur=None, tourner=0.0):
+    """Un modèle posé au sol : centré sur l'origine, la base à z = 0,
+    tourné de tourner (radians, autour de z) pour que l'avant regarde +x,
+    et mis à la hauteur donnée (en m) s'il n'est pas à l'échelle."""
+    mn, mx = boite(pieces)
+    echelle = hauteur / (mx.z - mn.z) if hauteur else 1.0
+    centre = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
+    m = Matrix.Rotation(tourner, 4, "Z") @ Matrix.Scale(echelle, 4) @ Matrix.Translation(-centre)
+    for ob in pieces:
+        ob.data.transform(m)
+    mn, mx = boite(pieces)
+    print(f"gabarit : {mx.x - mn.x:.2f} de long, {mx.y - mn.y:.2f} de large, {mx.z - mn.z:.2f} de haut")
+
+
+def matieres(pieces, regles):
+    """Donne à chaque pièce la matière que regles associe à celle déduite
+    de sa couleur (bois, metal, plastique)."""
+    for ob in pieces:
+        m = regles.get(ob["matiere"], ob["matiere"])
+        ob["matiere"] = m
+        ob["brillant"] = 0.2 if m == "metal" else 0.0
+
+
+def soldat(pieces):
+    """Le soldat en camouflage urbain : 1,78 m ; tout de toile, sauf le
+    métal de son arme, que sa couleur ne distingue pas : toile aussi."""
+    poser(pieces, hauteur=1.78, tourner=TOURNER.get("soldat", 0.0))
+    matieres(pieces, {"metal": "toile", "bois": "toile", "plastique": "toile"})
+
+
+def humvee(pieces):
+    """Le Humvee M998 pick-up, à sa taille : la carrosserie de métal, les
+    pneus et ce qui est noir, de caoutchouc."""
+    poser(pieces, tourner=TOURNER.get("humvee", 0.0))
+    matieres(pieces, {"bois": "metal", "plastique": "caoutchouc"})
+
+
+# L'orientation de chaque modèle, pour que son avant regarde +x.
+TOURNER = {"soldat": math.pi / 2, "humvee": 0.0}
+
+PLACEMENTS = {"fusil-svd": svd, "homme-1": soldat, "homme-2": soldat, "pickup-1": humvee}
 
 
 def main():
@@ -331,4 +373,5 @@ def main():
     print(f"{nom} : {tris} triangles, simplifiés à {taux:.0%}, source dans {dossier}")
 
 
-main()
+if __name__ == "__main__":
+    main()

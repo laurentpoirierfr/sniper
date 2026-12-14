@@ -63,5 +63,5 @@ func peuplerVersants(p *Partie, tx float64) {
 
 	p.viserObjet(mitrailleuse, "La mitrailleuse", -0.15, 0, 0.72, 0.35)
 	p.viserObjet(gen, "Le générateur", 0, 0, 0.3, 0.3)
-	p.viserObjet(pickup, "Le moteur du pick-up", 1.95, 0, 0.95, 0.35)
+	p.viserObjet(pickup, "Le moteur du pick-up", 1.25, 0, 0.95, 0.35)
 }

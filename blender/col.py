@@ -775,7 +775,9 @@ def sacs():
 
 
 MODELES = [
-    ("pickup-1", pickup, 0.4, 3.5),
+    # Le pick-up et les hommes viennent de modèles importés
+    # (blender/importer.py, « make importes ») ; pickup() et homme() restent
+    # pour mémoire.
     ("radio-1", radio, 0.15, 1.2),
     ("generateur-1", generateur, 0.15, 1.0),
     ("fut-1", lambda: fut((0.14, 0.27, 0.48)), 0.2, 1.0),
@@ -788,8 +790,6 @@ MODELES = [
     ("relais-1", relais, 0.2, 5.0),
     ("projecteur-1", projecteur, 0.2, 3.5),
     ("mitrailleuse-1", mitrailleuse, 0.25, 2.0),
-    ("homme-1", lambda: homme((0.55, 0.5, 0.42), (0.2, 0.22, 0.16), (0.5, 0.46, 0.38), (0.45, 0.4, 0.32)), 0.3, 1.4),
-    ("homme-2", lambda: homme((0.3, 0.3, 0.32), (0.12, 0.1, 0.08), (0.28, 0.28, 0.3), (0.2, 0.18, 0.15)), 0.3, 1.4),
     ("couche-1", couche, 0.3, 1.4),
     ("arme-1", arme, 0.2, 0.9),
     ("arme-2", lambda: arme(brise=True), 0.2, 0.9),

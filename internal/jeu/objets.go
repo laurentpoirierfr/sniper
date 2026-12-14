@@ -22,14 +22,15 @@ type Objet struct {
 // Gabarit : longueur, largeur et hauteur d'un modèle, en m.
 type Gabarit struct{ Long, Large, Haut float64 }
 
-// Gabarits : ceux des modèles de blender/col.py.
+// Gabarits : ceux des modèles de blender/col.py et des modèles importés
+// (blender/importer.py).
 var Gabarits = map[string]Gabarit{
-	"pickup":       {5.3, 1.86, 1.85},
+	"pickup":       {3.56, 2.14, 1.88}, // le Humvee M998 importé
 	"radio":        {0.6, 0.42, 0.68},
 	"generateur":   {0.7, 0.52, 0.6},
 	"fut":          {0.6, 0.6, 0.88},
 	"camion":       {7.2, 2.5, 3.3},
-	"homme":        {0.35, 0.55, 1.78},
+	"homme":        {0.72, 0.95, 1.78}, // le soldat importé, bras écartés
 	"abri":         {2.9, 2.45, 1.95},
 	"tente":        {3.3, 2.5, 1.8},
 	"panneau":      {0.95, 1.75, 1.35},

@@ -64,3 +64,30 @@ func TestModelesImmeubles(t *testing.T) {
 		t.Fatalf("tour du stand %+v", k)
 	}
 }
+
+// Les modèles importés (blender/importer.py) ont les dimensions de leur
+// gabarit, à 5 % près : la balle bute sur la boîte qu'on voit (glTF : x en
+// long, z en large, y en haut). Les objets des scripts de blender/col.py
+// dépassent encore de leur gabarit (haubans, antennes, mâts…).
+func TestModelesObjets(t *testing.T) {
+	for _, nom := range []string{"homme", "pickup"} {
+		g := Gabarits[nom]
+		vus := 0
+		for v := 1; v <= 4; v++ {
+			chemin := fmt.Sprintf("../rendu/modeles/%s-%d.glb", nom, v)
+			if _, err := os.Stat(chemin); err != nil {
+				continue
+			}
+			vus++
+			mini, maxi := boiteGLB(t, chemin)
+			for k, attendu := range []float64{g.Long, g.Haut, g.Large} {
+				if l := maxi[k] - mini[k]; math.Abs(l-attendu) > math.Max(0.05*attendu, 0.03) {
+					t.Errorf("%s-%d : %.2f m sur l'axe %d, gabarit %.2f m", nom, v, l, k, attendu)
+				}
+			}
+		}
+		if vus == 0 {
+			t.Errorf("%s : aucun modèle", nom)
+		}
+	}
+}

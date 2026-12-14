@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer sources exporter svd
+.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer sources exporter svd importes
 
 ## help : liste les cibles
 help:
@@ -40,6 +40,12 @@ exporter:
 svd:
 	@blender -b --factory-startup -P blender/importer.py -- $(CURDIR)/blender/models/svd_dragunov_sniper_rifle.glb fusil-svd 2>&1 | grep -E 'triangles|Error|usage|manque'
 	@$(MAKE) --no-print-directory exporter M=fusil-svd
+
+## importes : refait les sources et les modèles des hommes (soldat) et du pick-up (Humvee) depuis blender/models/
+importes:
+	@for m in homme-1 homme-2; do blender -b --factory-startup -P blender/importer.py -- $(CURDIR)/blender/models/soldier_in_urban_camouflage_from_the_90s.glb $$m 2>&1 | grep -E 'triangles|Error'; done
+	@blender -b --factory-startup -P blender/importer.py -- $(CURDIR)/blender/models/ukrainian_m998_humvee_pickup.glb pickup-1 2>&1 | grep -E 'triangles|Error'
+	@$(MAKE) --no-print-directory exporter M="homme-1 homme-2 pickup-1"
 
 ## icone : redessine l'icône du jeu (internal/rendu/icone.png)
 icone:
