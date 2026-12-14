@@ -474,6 +474,9 @@ func (e *etat) commandes() {
 	if rl.IsKeyPressed(rl.KeyC) {
 		e.cameraBalle = !e.cameraBalle
 	}
+	if rl.IsKeyPressed(rl.KeyN) {
+		p.Nettoyer() // l'écouvillon : le canon redevient propre
+	}
 	// Régler la lunette comme conseillé, ou corriger d'après le dernier tir.
 	if regarde && (rl.IsKeyPressed(rl.KeyR) || rl.IsKeyPressed(rl.KeyT)) {
 		if c, ok := p.Conseiller(); ok {

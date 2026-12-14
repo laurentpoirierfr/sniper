@@ -118,8 +118,9 @@ func TestCanonChaud(t *testing.T) {
 	if err := p.Viser(0); err != nil {
 		t.Fatal(err)
 	}
+	tirerSur(t, p, 0) // le coup à canon froid, à part
 	_, froid := tirerSur(t, p, 0)
-	for range 8 {
+	for range 7 {
 		tirerSur(t, p, 0)
 	}
 	_, chaud := tirerSur(t, p, 0)
@@ -133,5 +134,43 @@ func TestCanonChaud(t *testing.T) {
 	}
 	if p.Excedent() > 10 || p.MirageCanon() > 0 {
 		t.Fatalf("après dix minutes : +%.1f °C", p.Excedent())
+	}
+}
+
+// Le canon froid, le canon propre, le canon encrassé : avec la SVD, le
+// premier coup s'écarte des suivants ; nettoyé, le canon écarte le premier
+// coup plus encore, vers le bas ; après soixante coups, il disperse plus.
+func TestCanonFroidPropreEncrasse(t *testing.T) {
+	p := ouvrir(t, "vallee", OptionsStand{Calibre: "762x54r", Munition: "7n1", Lunette: "pso1", SansVent: true})
+	p.Oscillation, p.DispersionMrad, p.EcartVitesseMS = 0, 0, 0
+	if err := p.Viser(0); err != nil {
+		t.Fatal(err)
+	}
+	_, e1 := tirerSur(t, p, 0)
+	_, e2 := tirerSur(t, p, 0)
+	froid := math.Hypot(e1.EcartDroite-e2.EcartDroite, e1.EcartHaut-e2.EcartHaut) * 1000
+	t.Logf("canon froid : le premier coup à %.0f mm du deuxième, à 100 m", froid)
+	if froid < 20 || froid > 40 {
+		t.Fatalf("canon froid : %.1f mm", froid)
+	}
+	// Refroidi et nettoyé : le premier coup tombe encore plus bas.
+	for range 600 * 60 {
+		p.Avancer(1.0/60, 1)
+	}
+	p.Nettoyer()
+	_, e3 := tirerSur(t, p, 0)
+	if bas := (e1.EcartHaut - e3.EcartHaut) * 1000; bas < 15 {
+		t.Fatalf("canon propre : %.1f mm plus bas que le coup froid", bas)
+	}
+	if p.Encrassement() != 0 {
+		t.Fatalf("encrassé après un coup : %.2f", p.Encrassement())
+	}
+	p.CoupsDepuisNettoyage = 90
+	if e := p.Encrassement(); math.Abs(e-0.5) > 1e-9 {
+		t.Fatalf("encrassement à 90 coups : %.2f", e)
+	}
+	p.CoupsDepuisNettoyage = 200
+	if p.Encrassement() != 1 {
+		t.Fatalf("encrassement à 200 coups : %.2f", p.Encrassement())
 	}
 }

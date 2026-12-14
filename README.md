@@ -34,6 +34,7 @@ go run ./cmd/volkov -calibre 308win -lunette tactique-525 -pluie 3     # sous un
 | L | intensité du réticule éclairé (éteint, puis 1 à 5) |
 | R | régler la lunette comme conseillé pour la plaque visée |
 | T | corriger d'après l'écart du dernier tir sur la plaque visée |
+| N | nettoyer le canon (l'écouvillon) : il redevient propre, et son premier coup s'écartera |
 | Tab | ouvrir ou refermer le carnet ; ← → tournent les pages |
 | H | afficher ou masquer l'aide |
 | Échap | revenir au choix de l'arme, ou quitter |
@@ -139,6 +140,8 @@ Chaque arme disperse d'elle-même, même tenue parfaitement : l'angle de départ
 La poudre brûle plus vite quand elle est chaude : la vitesse à la bouche gagne ou perd, par degré au-dessus ou au-dessous de 15 °C, de 0,4 m/s pour une poudre de match peu sensible à 1 m/s pour une poudre de guerre. Les armes sont réglées à 15 °C ; au col, à −8 °C, la 7N1 part à 812 m/s au lieu de 830 et tombe, à 800 m, 34 cm plus bas. La poudre est à la température de l'air, plus un quart de la chaleur du canon, où la cartouche attend son tour. Le conseil connaît la température de l'air, comme un calculateur, et `go run ./cmd/table -temp -8` aussi (`-poudre` pour une autre température de poudre).
 
 Le canon chauffe à chaque coup (4 °C ; un demi-degré pour la .22 de la TOZ) et revient à l'air en quelques minutes (constante de temps de six minutes). Chaud, il se dilate et se cintre : le point d'impact monte et part un peu de côté, de 0,008 mrad par degré pour le canon fin de la SVD, de 0,003 pour le canon lourd de la .308 de Lina, et le groupe s'élargit. Dix coups de SVD tirés d'affilée font 40 °C de plus et 27 mm plus haut à 100 m. Au-delà de 10 °C, l'air qui monte du canon fait onduler l'image dans la lunette, comme le mirage d'un sol chaud. La ligne de l'optique indique la chaleur du canon ; le conseil l'ignore : à chacun de laisser refroidir.
+
+Le premier coup à canon froid ne tombe pas tout à fait avec les suivants : il s'écarte, d'un écart propre à chaque fusil, de 0,1 mrad pour la .308 de Lina et la TOZ à 0,35 pour le Mosin, toujours du même côté (avec la SVD, 29 mm à 100 m, en haut à gauche). Le canon est froid à moins de 2 °C de l'air : après quelques minutes sans tirer, le premier coup redevient un coup froid. La ligne de l'optique dit « canon froid ». Un canon qu'on vient de nettoyer (N, l'écouvillon) écarte son premier coup plus encore, vers le bas ; c'est pourquoi on tire d'abord une ou deux balles d'encrassement, et c'est ce que le tireur a fait avant d'arriver au poste. Le canon s'encrasse ensuite au fil des coups : au-delà de 30 coups pour la VSS, dont le silencieux encrasse vite, 40 pour le Mosin, 50 pour la TOZ, 60 pour la SVD, 80 pour la .308 et le M24, le groupe s'élargit peu à peu, jusqu'à 60 % de plus au double ; N le nettoie.
 
 Le conseil (R) et `go run ./cmd/table` tiennent compte de la dérive gyroscopique et de Coriolis, comme un calculateur balistique ; les tambours de hausse et les tables des fiches, non : à 1 000 m, le repère 10 de la PSO-1 tombe à la bonne hauteur, mais un demi-mètre à droite.
 
@@ -342,7 +345,7 @@ docs/                 histoire et fiches
 1. **Des modèles plus réalistes** : fait, jusqu'au grain des matières. Pour aller plus loin, de vraies textures dépliées en UV, cuites dans Blender ; le grain calculé leur a été préféré, pour garder des modèles légers et un même style.
 
    Contraintes : au plus 65 535 sommets par modèle (raylib) ; la végétation et les rochers, dessinés par centaines, restent légers ; les boîtes sur lesquelles bute la balle gardent les dimensions des modèles (étendre aux objets des chapitres le test des immeubles) ; un même style pour tous. Les modèles viennent des scripts de `blender/` et de leurs sources dans `blender/sources/` ; les bibliothèques d'objets et les générateurs 3D payants restent écartés. Pour les vues sous plusieurs angles et les rendus depuis Blender piloté à distance (MCP for Blender), installer numpy dans le Python de Blender.
-2. Plus tard : le premier coup à canon froid et propre, qui ne tombe pas tout à fait avec les suivants ; l'encrassement du canon au fil des coups.
+2. Plus tard : les munitions qui vieillissent ou ont pris l'humidité, et le mirage du canon chaud qui déplace l'image du point visé.
 
 ## Licence
 
