@@ -3,7 +3,7 @@ GOLANGCI_IMAGE := docker.io/golangci/golangci-lint:v2.15.0
 # Podman sans root : keep-id garde l'identité de l'utilisateur dans le conteneur.
 CONTAINER_USER := $(if $(shell docker --version 2>/dev/null | grep -i podman),--userns=keep-id,--user $(shell id -u):$(shell id -g))
 
-.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer sources exporter
+.PHONY: help build instantane test check lint vuln cover clean doc jouer exercice grigori captures modeles icone installer sources exporter svd
 
 ## help : liste les cibles
 help:
@@ -35,6 +35,11 @@ sources:
 ## exporter : refait les modèles (.glb) à partir des sources Blender retouchées (blender/sources/) ; un seul avec M=pickup-1
 exporter:
 	@blender -b --factory-startup -P blender/exporter.py -- $(CURDIR)/blender/sources $(CURDIR)/internal/rendu/modeles $(M) 2>&1 | grep -E 'faces|exporté|Error|aucun|pas de source'
+
+## svd : refait la source du Dragounov (blender/sources/fusil-svd.blend) depuis le modèle importé blender/models/svd_dragunov_sniper_rifle.glb, puis son .glb
+svd:
+	@blender -b --factory-startup -P blender/importer.py -- $(CURDIR)/blender/models/svd_dragunov_sniper_rifle.glb fusil-svd 2>&1 | grep -E 'triangles|Error|usage|manque'
+	@$(MAKE) --no-print-directory exporter M=fusil-svd
 
 ## icone : redessine l'icône du jeu (internal/rendu/icone.png)
 icone:

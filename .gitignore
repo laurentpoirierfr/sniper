@@ -25,3 +25,6 @@ __pycache__/
 
 agent.sh
 dist/
+
+# Modèles venus d'ailleurs, lourds : leurs sources Blender sont dans le dépôt
+/blender/models/

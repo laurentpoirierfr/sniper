@@ -1,4 +1,5 @@
 Required Notice: Copyright (c) 2026 Laurent Poirier (https://github.com/laurentpoirierfr/sniper)
+Required Notice: The SVD rifle model (internal/rendu/modeles/fusil-svd.glb, blender/sources/fusil-svd.blend) is adapted from "SVD (Dragunov sniper rifle)" by LeroyCake (https://sketchfab.com/3d-models/svd-dragunov-sniper-rifle-2ac78fb5a0eb40f5a02a5b0a9f566abf), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), not under the license below. Changes: texture colours baked into vertex colours, mesh simplified, black polymer stock and handguard repainted as laminated wood, darker metal, scaled and placed for the game.
 
 # PolyForm Noncommercial License 1.0.0
 

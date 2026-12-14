@@ -403,6 +403,10 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
     rouille = ob.get("rouille", 0.0)
     coulures = ob.get("coulures", 0.0)
     attr = me.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
+    # Un objet importé (blender/importer.py) : ses couleurs, venues de sa
+    # texture, remplacent sa couleur, et l'éclairage se cuit par-dessus. (Lues
+    # après la création du calque, qui déplace les autres en mémoire.)
+    peint = me.color_attributes["Peint"].data if ob.get("peint") and "Peint" in me.color_attributes else None
     normales = me.corner_normals  # lissées, sauf sur les arêtes vives
     mw = ob.matrix_world
     rot = mw.to_3x3()
@@ -428,7 +432,7 @@ def cuire(ob, ombre_sol=0.0, neige=False, ombres=None):
                 lum = 0.45 + 0.65 * max(0.0, n.dot(SOLEIL))
             if brillant:  # reflet du ciel sur l'acier et le verre
                 lum += brillant * ciel * max(0.0, n.z) ** 4
-            c = base.copy()
+            c = Vector(peint[li].color[:3]) if peint is not None else base.copy()
             if trame:
                 c *= 1 + trame * noise.noise(co * 60 + Vector((graine, 0, 0)))
             if veine:  # veines du bois, dans le sens de la longueur (x)

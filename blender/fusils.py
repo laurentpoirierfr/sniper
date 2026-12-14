@@ -305,7 +305,8 @@ def toz():
 FUSILS = {
     "fusil-tactique": tactique,
     "fusil-m24": m24,
-    "fusil-svd": svd,
+    # Le Dragounov vient d'un modèle importé (blender/importer.py, « make
+    # svd ») ; svd() ne dessine plus que la VSS, sa cousine.
     "fusil-vss": lambda: svd(court=True),
     "fusil-mosin": mosin,
     "fusil-toz": toz,
